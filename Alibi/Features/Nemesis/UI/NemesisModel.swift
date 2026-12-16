@@ -15,6 +15,8 @@ final class NemesisModel {
     /// Debug only: `-AlibiNemesisSeed YES` replaces the profile with two sample past cases, so the
     /// callbacks can be seen on the first launch.
     nonisolated static let seedArgument = "-AlibiNemesisSeed"
+    /// Debug only: `-AlibiNemesisGallery YES` opens a sheet with every callback surface, for screenshots.
+    nonisolated static let galleryArgument = "-AlibiNemesisGallery"
 
     nonisolated static func isEnabled(_ arguments: [String] = ProcessInfo.processInfo.arguments) -> Bool {
         flag(featureArgument, in: arguments) ?? true

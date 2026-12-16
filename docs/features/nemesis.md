@@ -43,7 +43,9 @@ Engine truth stays in charge. The model only writes the wording, and only from f
    once. Rival and fixer lines are saved with their record, so the next title card can quote the fixer's
    last word. Three slot views draw the feature and draw nothing when it is off:
    `NemesisDossierSlot` (title card), `NemesisArrivalsSlot` (briefing), `NemesisEpilogueSlot` (verdict).
-   While a line is being written, the scripted line shows as a redacted placeholder.
+   While a line is being written, the scripted line shows as a redacted placeholder. Returning suspects
+   pick between two scripted lines by their ID, and an old false accusation overrides whatever happened
+   since ("I keep count, detective").
 
 Layering: the model and planner use Foundation only. FoundationModels is imported only in
 `AI/Live/Nemesis/LiveCallbackDriver.swift`. Nothing in `Contracts/` or `Scene/` changed.
@@ -60,6 +62,9 @@ Shared files touched, one line each: `App/AlibiApp.swift` (`.nemesis(environment
   - `-AlibiNemesisReset YES` forgets every past case at launch.
   - `-AlibiNemesisSeed YES` (Debug builds) loads two sample past nights (one wrong accusation, one
     solved) so the callbacks show on the first launch.
+  - `-AlibiNemesisGallery YES` (Debug builds) opens a sheet with all three surfaces at once, for
+    screenshots. With `-AlibiAutoplay verdict -AlibiForceLayout split` it shows the epilogue, the
+    arrivals and the rival's file for a fresh verdict.
   - Combine with `-AlibiForceScripted YES` for the scripted lines, and `-AlibiAutoplay briefing` or
     `-AlibiAutoplay verdict` to jump to the briefing or the epilogue.
 - Tests: `AlibiTests/Nemesis/NemesisTests.swift` (records from a real scripted playthrough, treatment
@@ -70,6 +75,8 @@ Shared files touched, one line each: `App/AlibiApp.swift` (`.nemesis(environment
 
 - The game ships one case, so "returning characters" are the same three suspects on a replay. The memory
   is keyed by suspect ID, so it carries over to any future case that reuses a character's ID.
+- On the title card floating over the scene (compact width) the rival's file is shortened to one row
+  (monogram, record and the quote) so the Open Case button stays on screen.
 - Callbacks are flavour: they do not change how suspects answer questions. Feeding the treatment into the
   suspect's instructions would be the natural next step, but it touches the interrogation prompt.
 - The guard checks names and numbers, not every claim. A model line can still say something vague that

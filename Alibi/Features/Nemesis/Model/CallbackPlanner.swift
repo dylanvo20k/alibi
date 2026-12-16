@@ -61,7 +61,7 @@ enum CallbackPlanner {
         }
         let fallback: String = switch last.outcome {
         case .solved where profile.solvedStreak >= 2:
-            "\(profile.solvedStreak) in a row. Don't get comfortable, detective. The county is watching, and so am I."
+            "That's \(profile.solvedStreak) in a row. Don't get comfortable, detective. The county is watching, and so am I."
         case .solved:
             "You got \(last.culpritName) last time. Fine. Let's see if it was skill or luck."
         case .rightCulpritWeakCase:
@@ -105,7 +105,7 @@ enum CallbackPlanner {
                 speaker: CallbackSpeaker(name: suspect.name, role: suspect.role, voice: suspect.persona.voice),
                 subject: suspect.id,
                 facts: facts,
-                fallback: arrivalFallback(last, record: record),
+                fallback: arrivalFallback(last, record: record, wronglyAccused: accusedCount),
                 allowedNames: allowed
             )
         }
@@ -202,22 +202,36 @@ enum CallbackPlanner {
         }
     }
 
-    private static func arrivalFallback(_ t: SuspectTreatment, record: CaseRecord) -> String {
-        switch t.treatment {
-        case .caught: "You again. You made your case against me last time. I suppose you will try to make another."
-        case .wronglyAccused: "Last time you accused me in front of everyone, and I was innocent. I have not forgotten."
-        case .escaped: "Detective. You were so sure it was \(record.accusedName). How is that working out?"
-        case .cracked: "You caught me out last time. This time I have nothing to hide. Mostly."
-        case .grilled: "\(t.questions) questions last time. Shall we try for a record tonight?"
-        case .ignored: "You never said a word to me last time. Perhaps tonight you will ask."
-        case .heard: "We meet again. You were polite last time. I remember that."
+    private static func arrivalFallback(_ t: SuspectTreatment, record: CaseRecord, wronglyAccused: Int) -> String {
+        // An old false accusation outweighs whatever happened since.
+        if wronglyAccused > 0, t.treatment != .wronglyAccused {
+            return "You called me a thief once, in front of everyone, and you were wrong. I keep count, detective."
         }
+        // Two lines per treatment, picked by the suspect's ID so a cast does not all say the same thing.
+        let variants: [String] = switch t.treatment {
+        case .caught: ["You again. You made your case against me last time. I suppose you will try to make another.",
+                       "Detective. I would say it is good to see you, but you know better."]
+        case .wronglyAccused: ["Last time you accused me in front of everyone, and I was innocent. I have not forgotten.",
+                               "Come to accuse me again? You were wrong last time. Be careful tonight."]
+        case .escaped: ["Detective. You were so sure it was \(record.accusedName). How is that working out?",
+                        "Detective. Still thinking about \(record.accusedName)? I would not, if I were you."]
+        case .cracked: ["You caught me out last time. This time I have nothing to hide. Mostly.",
+                        "Back again? You broke my story last time. I have had a while to think about that."]
+        case .grilled: ["\(t.questions) questions last time. Shall we try for a record tonight?",
+                        "You pressed me hard last time, detective. I am still a little sore about it."]
+        case .ignored: ["You never said a word to me last time. Perhaps tonight you will ask.",
+                        "Oh, you know my name this time? Last time you walked straight past me."]
+        case .heard: ["We meet again. You were polite last time. I remember that.",
+                      "Detective. You were civil last time. Let us keep it that way."]
+        }
+        let pick = t.id.rawValue.unicodeScalars.reduce(0) { $0 + Int($1.value) } % variants.count
+        return variants[pick]
     }
 
     private static func rivalFallback(_ record: CaseRecord, streak: Int) -> String {
         switch record.outcome {
         case .solved where streak >= 2:
-            "\(streak) in a row. I am starting to take you seriously, detective. Don't let it go to your head."
+            "That's \(streak) in a row. I am starting to take you seriously, detective. Don't let it go to your head."
         case .solved:
             "\(record.culpritName), with the proof to back it. I'd have got there first, but well done."
         case .rightCulpritWeakCase:

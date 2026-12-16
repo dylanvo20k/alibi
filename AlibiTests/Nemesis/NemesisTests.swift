@@ -167,7 +167,7 @@ struct NemesisPlannerTests {
         let bell = try #require(arrivals.first { $0.subject == N.bell })
         #expect(bell.speaker.name == "Marcus Bell")
         #expect(bell.facts.contains { $0.id == "grudge" })
-        #expect(bell.fallback.contains("innocent"))
+        #expect(bell.fallback.contains("wrong"))
         let vance = try #require(arrivals.first { $0.subject == N.vance })
         // Vance got away: she may name the person blamed instead.
         #expect(vance.allowedNames.contains("Marcus Bell"))
@@ -176,6 +176,24 @@ struct NemesisPlannerTests {
             #expect(CallbackGuard.accept(request.fallback, request: request, knownNames: N.known) != nil,
                     "fallback for \(request.speaker.name) fails its own guard")
         }
+    }
+
+    @Test func anOldFalseAccusationIsNeverForgotten() throws {
+        var p = N.profile([.wrongCulprit])        // Bell wrongly accused
+        p.append(N.record(.solved))                // then Bell ignored
+        let bell = try #require(CallbackPlanner.arrivals(for: try N.caseFile(), profile: p).first { $0.subject == N.bell })
+        #expect(bell.facts.contains { $0.id == "grudge" && $0.text.contains("1 time") })
+        #expect(bell.fallback.contains("keep count"))
+    }
+
+    @Test func castMembersWithTheSameTreatmentSayDifferentThings() throws {
+        let suspects = [N.treatment(N.park, "Theo Park", .cracked, broken: 1),
+                        N.treatment(N.bell, "Marcus Bell", .cracked, broken: 1)]
+        var p = DetectiveProfile()
+        p.append(N.record(.solved, suspects: suspects))
+        let lines = CallbackPlanner.arrivals(for: try N.caseFile(), profile: p).map(\.fallback)
+        #expect(lines.count == 2)
+        #expect(Set(lines).count == 2)
     }
 
     @Test func strangersHaveNoArrivals() throws {

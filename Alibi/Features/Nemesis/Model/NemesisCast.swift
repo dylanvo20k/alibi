@@ -14,7 +14,7 @@ enum NemesisCast {
     /// The rival detective: keeps her own file on the player and comments on every verdict.
     static let rival = CallbackSpeaker(
         name: "Inspector Odile Marsh",
-        role: "County police inspector, and your rival",
+        role: "County police inspector",
         voice: "Dry, clipped and competitive. Never says please. Keeps score and enjoys reminding you of it."
     )
 

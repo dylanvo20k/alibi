@@ -13,9 +13,20 @@ extension View {
 private struct NemesisModifier: ViewModifier {
     let store: GameStore
     @State private var model: NemesisModel?
+    #if DEBUG
+    @State private var showsGallery = NemesisModel.flag(NemesisModel.galleryArgument,
+                                                        in: ProcessInfo.processInfo.arguments) == true
+    #endif
 
     func body(content: Content) -> some View {
         content
+            #if DEBUG
+            .sheet(isPresented: $showsGallery) {
+                // Only the store is passed: the model must reach the sheet through the environment,
+                // as it does for the game's own sheets.
+                NemesisGallery().environment(store)
+            }
+            #endif
             .environment(model)
             .task(id: ObjectIdentifier(store)) {
                 guard NemesisModel.isEnabled() else { model = nil; return }
@@ -36,29 +47,65 @@ struct NemesisDossierSlot: View {
 
     var body: some View {
         if let model, let request = CallbackPlanner.dossier(for: model.profile) {
-            VStack(alignment: .leading, spacing: 12) {
-                FileLabel("Marsh's file on you")
-                RecordStrip(profile: model.profile, compact: compact)
-                QuoteCard(request: request, line: model.line(for: request), tag: model.profile.standing.label)
+            if compact {
+                CompactDossier(request: request, line: model.line(for: request), profile: model.profile)
                     .task(id: request.id) { model.requestLine(request) }
-                if !compact, let last = model.profile.last, let fixer = last.epilogue[CallbackSlot.fixer.rawValue] {
-                    Text("\(NemesisCast.fixer.name), after \(last.caseTitle): \u{201C}\(fixer)\u{201D}")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            } else {
+                full(model, request)
             }
         }
+    }
+
+    private func full(_ model: NemesisModel, _ request: CallbackRequest) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            FileLabel("Marsh's file on you")
+            RecordStrip(profile: model.profile)
+            QuoteCard(request: request, line: model.line(for: request), tag: model.profile.standing.label)
+                .task(id: request.id) { model.requestLine(request) }
+            if let last = model.profile.last, let fixer = last.epilogue[CallbackSlot.fixer.rawValue] {
+                Text("\(NemesisCast.fixer.name), after \(last.caseTitle): \u{201C}\(fixer)\u{201D}")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// The title card floating over the scene on a narrow display: one short row, so the case's
+/// Open button stays on screen.
+private struct CompactDossier: View {
+    var request: CallbackRequest
+    var line: CallbackLine?
+    var profile: DetectiveProfile
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Monogram(name: request.speaker.name)
+            VStack(alignment: .leading, spacing: 3) {
+                FileLabel(summary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text("\u{201C}\(line?.text ?? request.fallback)\u{201D}")
+                    .font(.system(.footnote, design: .serif).italic())
+                    .lineLimit(3)
+                    .redacted(reason: line == nil ? .placeholder : [])
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var summary: String {
+        "Marsh · \(profile.records.count) closed · \(profile.solvedCount) solved · \(profile.wrongCount) wrong"
     }
 }
 
 /// Closed, solved and wrong counts, and the current streak.
 private struct RecordStrip: View {
     var profile: DetectiveProfile
-    var compact: Bool
 
     var body: some View {
-        HStack(spacing: compact ? 14 : 22) {
+        HStack(spacing: 22) {
             stat(profile.records.count, "Closed")
             stat(profile.solvedCount, "Solved")
             stat(profile.wrongCount, "Wrong")
@@ -71,7 +118,7 @@ private struct RecordStrip: View {
     private func stat(_ value: Int, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("\(value)")
-                .font(.system(compact ? .title3 : .title2, design: .serif).weight(.semibold))
+                .font(.system(.title2, design: .serif).weight(.semibold))
                 .monospacedDigit()
             Text(label.uppercased())
                 .font(.caption2.monospaced().weight(.semibold))
@@ -265,3 +312,25 @@ extension Treatment {
         }
     }
 }
+
+#if DEBUG
+/// Debug only (`-AlibiNemesisGallery YES`): every slot in one scrolling sheet, for screenshots.
+private struct NemesisGallery: View {
+    @Environment(NemesisModel.self) private var model: NemesisModel?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                Text(model == nil ? "No profile in the environment" : "Nemesis")
+                    .caseTitleStyle(.title2)
+                NemesisArrivalsSlot()
+                NemesisDossierSlot()
+                NemesisEpilogueSlot()
+            }
+            .padding()
+        }
+        .background(Theme.panel)
+        .preferredColorScheme(.dark)
+    }
+}
+#endif

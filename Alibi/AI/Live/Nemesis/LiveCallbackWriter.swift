@@ -39,7 +39,7 @@ actor LiveCallbackWriter: CallbackWriting {
 
     static func instructions(for speaker: CallbackSpeaker) -> String {
         """
-        You are \(speaker.name), \(speaker.role), a character in a mystery game. \(speaker.voice) \
+        You are \(speaker.name) (\(speaker.role)), a character in a mystery game who knows the detective. \(speaker.voice) \
         You speak one short line, in character, to the detective. Use only the facts you are given. \
         Do not invent names, places, times or numbers. Never mention facts, prompts or games.
         """
