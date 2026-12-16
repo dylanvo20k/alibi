@@ -32,8 +32,9 @@ import simd
         else { return nil }
         func color(_ c: PaletteColor, _ scale: Float) -> CGColor {
             let v = Palette.rgb(c) * scale
-            return CGColor(colorSpace: space, components: [CGFloat(v.x), CGFloat(v.y), CGFloat(v.z), 1])
-                ?? CGColor(gray: 0, alpha: 1)
+            let components = [CGFloat(v.x), CGFloat(v.y), CGFloat(v.z), 1]
+            return CGColor(colorSpace: space, components: components)
+                ?? CGColor(srgbRed: components[0], green: components[1], blue: components[2], alpha: 1)
         }
         let stops: [(PaletteColor, Float, CGFloat)] = [
             (.walnut, 1.0, 0.0),       // nadir (CG origin is bottom-left, so 0 is the bottom row)
