@@ -71,7 +71,8 @@ struct SuspectPromptBuilder: Sendable {
 
     // MARK: Per-turn prompts
 
-    func questionPrompt(_ question: String, claims: [Claim], strict: Bool = false) -> String {
+    func questionPrompt(_ question: String, claims: [Claim], strict: Bool = false,
+                        stance: PressureStance = .steady) -> String {
         var lines = [LiveTuning.promptPrefix]
         let served = Array(claims.prefix(LiveTuning.maxClaimsPerTurn))
         if served.isEmpty {
@@ -80,12 +81,14 @@ struct SuspectPromptBuilder: Sendable {
             lines.append(contentsOf: served.map { "- \($0.text)" })
         }
         if strict { lines.append(Self.strictLine) }
+        if let directive = PressureVoice.directive(for: stance) { lines.append(directive) }
         lines.append("")
         lines.append("Detective: \(Self.sanitize(question))")
         return lines.joined(separator: "\n")
     }
 
-    func presentationPrompt(title: String, comment: String?, result: PresentationResult, strict: Bool = false) -> String {
+    func presentationPrompt(title: String, comment: String?, result: PresentationResult, strict: Bool = false,
+                            stance: PressureStance = .steady) -> String {
         var lines = [LiveTuning.promptPrefix]
         switch result {
         case .broke(let claims):
@@ -96,6 +99,7 @@ struct SuspectPromptBuilder: Sendable {
             lines.append("The detective has shown you \(Self.sanitize(title)). This does not change anything for you. You might say something like: \"\(suspect.fallbackLines.noEffect)\"")
         }
         if strict { lines.append(Self.strictLine) }
+        if let directive = PressureVoice.directive(for: stance) { lines.append(directive) }
         lines.append("")
         lines.append("Detective: \(Self.detectiveLine(title: title, comment: comment))")
         return lines.joined(separator: "\n")

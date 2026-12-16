@@ -36,7 +36,11 @@ extension GameStore {
             revealBeat: revealBeat)
     }
 
-    var sceneSnapshot: SceneSnapshot { SceneDirector.snapshot(from: sceneInput) }
+    var sceneSnapshot: SceneSnapshot {
+        let snapshot = SceneDirector.snapshot(from: sceneInput)
+        guard phase == .investigation, !accusationOpen else { return snapshot }
+        return PressurePosture.apply(pressure.stances, to: snapshot)
+    }
 
     /// Evidence taken into the notebook, out of everything in the case.
     var evidenceProgress: (found: Int, total: Int) {
