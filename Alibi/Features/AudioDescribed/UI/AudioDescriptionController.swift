@@ -65,6 +65,13 @@ final class AudioDescriptionController {
 
     private func present(_ narration: SceneNarration, voiceOver: Bool) {
         caption = narration
+        // The caption goes once it has had time to be read (about 2.5 words a second, plus a moment).
+        let words = narration.text.split(separator: " ").count
+        let shown = narration
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Double(words) / 2.5 + 3))
+            if let self, self.caption == shown { self.caption = nil }
+        }
         if voiceOver {
             announce(narration.text, important: true)
         } else {

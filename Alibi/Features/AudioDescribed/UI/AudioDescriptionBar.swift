@@ -29,15 +29,27 @@ struct AudioDescriptionBar: View {
                 }
             }
             .animation(.snappy, value: narration.caption)
+            #if DEBUG
+            .task(id: store.sceneSnapshot.focus) {
+                // Screenshot aid: describe each new shot without a tap.
+                guard AudioDescribedFeature.describesOnLaunch else { return }
+                try? await Task.sleep(for: .seconds(1.5))
+                if !Task.isCancelled { describe(layout) }
+            }
+            #endif
         }
     }
 
     private func captionCard(_ caption: SceneNarration) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            Text(caption.text)
-                .font(.footnote)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 340, alignment: .leading)
+            ScrollView {
+                Text(caption.text)
+                    .font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxWidth: 300, maxHeight: 96)
+            .scrollBounceBehavior(.basedOnSize)
             Button(action: narration.dismiss) {
                 Label("Close description", systemImage: "xmark")
                     .labelStyle(.iconOnly)

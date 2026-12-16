@@ -8,7 +8,11 @@ enum AudioDescribedFeature {
     /// DEBUG aid: draws the accessibility frames over the stage so their placement can be checked by eye.
     static let showFramesArgument = "-AlibiAudioDescribedShowFrames"
 
+    /// DEBUG aid: reads the narration for every new shot, as if Describe had been tapped.
+    static let autoDescribeArgument = "-AlibiAudioDescribedAuto"
+
     static let isEnabled: Bool = isEnabled(ProcessInfo.processInfo.arguments)
+    static let describesOnLaunch: Bool = flag(autoDescribeArgument, in: ProcessInfo.processInfo.arguments, default: false)
     static let showsFrames: Bool = flag(showFramesArgument, in: ProcessInfo.processInfo.arguments, default: false)
 
     /// Enabled unless the launch argument is followed by a falsy value.

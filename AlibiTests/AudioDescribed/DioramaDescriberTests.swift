@@ -223,6 +223,21 @@ struct DioramaDescriberTests {
         }
     }
 
+    @Test func closeUpsSkipTheRoomAndWideShotsSummariseTheGlints() throws {
+        let vanceShot = SceneNarrationFactsBuilder.facts(for: try scene {
+            $0.focus = .suspect(SuspectID(rawValue: "vance")); $0.lighting = .interrogation(SuspectID(rawValue: "vance"))
+        })
+        #expect(vanceShot.isCloseUp)
+        let closeUp = ScriptedSceneNarrator().narration(vanceShot).text
+        #expect(!closeUp.contains("telescope"))
+        #expect(closeUp.contains("Dr. Imogen Vance, the curator of Pinecrest Observatory"))
+        let room = ScriptedSceneNarrator().narration(SceneNarrationFactsBuilder.facts(for: try scene { $0.focus = .room(.domeRoom) })).text
+        #expect(room.contains("telescope"))
+        let wide = ScriptedSceneNarrator().narration(SceneNarrationFactsBuilder.facts(for: try scene())).text
+        #expect(wide.contains("Something glints in the"))
+        #expect(wide.contains("Evidence found: 0 of 5."))
+    }
+
     @Test func guardRejectsJudgementsAbsentPeopleAndMarkup() throws {
         let facts = SceneNarrationFactsBuilder.facts(for: try scene { $0.focus = .room(.keyNook) })
         let ok = "In the Key Nook, Theo Park fidgets near the front while a log glints on the cabinet behind him."

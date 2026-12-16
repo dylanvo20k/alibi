@@ -34,6 +34,8 @@ struct SceneNarrationFacts: Hashable, Sendable {
     var happening: String?
     var evidenceFound: Int
     var evidenceTotal: Int
+    /// A close-up of one person or object: the room around it is not narrated.
+    var isCloseUp = false
     /// Every person's name in the case, so a model reply naming anyone else can be rejected.
     var allNames: [String]
 
@@ -97,7 +99,15 @@ enum SceneNarrationFactsBuilder {
             figures: figures, props: props, presented: presented, happening: happening(scene),
             evidenceFound: scene.phase == .investigation ? scene.evidenceFound : 0,
             evidenceTotal: scene.phase == .investigation ? scene.items.count : 0,
+            isCloseUp: isCloseUp(scene.snapshot.focus),
             allNames: scene.people.map(\.name))
+    }
+
+    static func isCloseUp(_ focus: CameraFocus) -> Bool {
+        switch focus {
+        case .suspect, .evidence, .reveal(.accused), .reveal(.lensFound): true
+        default: false
+        }
     }
 
     /// Rooms whose contents the shot shows.
@@ -136,7 +146,7 @@ enum SceneNarrationFactsBuilder {
         case .gala: "Warm gala lamps in every room."
         case .lineup: "House lights down; only the beams on the figures."
         case .judging: "House lights down while the case is weighed; the dome slit glows."
-        case .interrogation(let id): "A spotlight on \(scene.name(of: id)); the other rooms dimmed."
+        case .interrogation: "A spotlight picks them out; the other rooms are dimmed."
         case .reveal(.solved): "Warm light."
         case .reveal: "Cool light."
         }
@@ -170,7 +180,7 @@ struct ScriptedSceneNarrator: SceneNarrating {
     func narration(_ facts: SceneNarrationFacts) -> SceneNarration {
         var sentences = ["We see \(facts.shot).", facts.lighting]
         if let happening = facts.happening { sentences.append(happening) }
-        if facts.roomOrder.count == 1, let room = facts.roomOrder.first, let dressing = facts.rooms[room] {
+        if !facts.isCloseUp, facts.roomOrder.count == 1, let room = facts.roomOrder.first, let dressing = facts.rooms[room] {
             sentences.append("The \(room) holds \(dressing).")
         }
         for f in facts.figures {
