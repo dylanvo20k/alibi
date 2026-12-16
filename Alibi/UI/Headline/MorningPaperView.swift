@@ -100,9 +100,13 @@ struct MorningPaperSheet: View {
     static func saveForInspection(_ page: FrontPage) {
         let renderer = ImageRenderer(content: BroadsheetView(page: page).frame(width: 390))
         renderer.scale = 2
-        guard let data = renderer.uiImage?.pngData(),
-              let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
-        try? data.write(to: folder.appendingPathComponent("morning-paper.png"))
+        guard let cgImage = renderer.cgImage, let data = UIImage(cgImage: cgImage).pngData() else {
+            print("MorningPaper: render failed")
+            return
+        }
+        let url = URL.documentsDirectory.appendingPathComponent("morning-paper.png")
+        do { try data.write(to: url); print("MorningPaper: wrote \(url.path)") }
+        catch { print("MorningPaper: \(error)") }
     }
     #endif
 
