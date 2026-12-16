@@ -241,7 +241,7 @@ struct ScriptedMonologueTests {
         _ = state.pin(messageID: id)
         let brief = MonologuePlanner.brief(caseFile: caseFile, state: state)
         let recap = ScriptedMonologue.recap(brief, hintNumber: 1)
-        #expect(recap.contains("one piece of paper"))
+        #expect(recap.contains("one piece of evidence"))
         #expect(recap.contains("one statement"))
         #expect(MonologueGuard.accepts(recap, brief: brief, caseFile: caseFile))
     }

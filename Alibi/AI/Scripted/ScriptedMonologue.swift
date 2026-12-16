@@ -27,7 +27,7 @@ struct ScriptedMonologue: Monologuing {
             return "\(opener) My notebook was as empty as a pocket on payday."
         }
         var parts: [String] = []
-        if evidence > 0 { parts.append(count(evidence, "piece of paper", "pieces of paper")) }
+        if evidence > 0 { parts.append(count(evidence, "piece of evidence", "pieces of evidence")) }
         if statements > 0 { parts.append(count(statements, "statement", "statements")) }
         if conflicts > 0 { parts.append(count(conflicts, "story that didn't fit", "stories that didn't fit")) }
         return "\(opener) The notebook held \(list(parts)). Somewhere in there, something wasn't adding up."
