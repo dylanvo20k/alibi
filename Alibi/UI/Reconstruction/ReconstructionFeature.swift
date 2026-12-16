@@ -24,4 +24,13 @@ enum ReconstructionFeature {
 
     /// The replay starts on its own after the reveal only when the case was solved; otherwise it is offered.
     static func playsAutomatically(after outcome: Outcome) -> Bool { outcome == .solved }
+
+    /// The replay is the solution. It is offered for a solved or weak case; after a wrong accusation only
+    /// once the player has explicitly asked to see the solution, so it never spoils a retry by accident.
+    static func offersReplay(after outcome: Outcome, solutionRequested: Bool) -> Bool {
+        switch outcome {
+        case .solved, .rightCulpritWeakCase: true
+        case .wrongCulprit: solutionRequested
+        }
+    }
 }

@@ -216,4 +216,21 @@ import simd
         #expect(!ReconstructionFeature.isEnabled(defaults))
         defaults.removePersistentDomain(forName: "reconstruction-flag-test")
     }
+
+    @Test func replayIsOfferedOnlyWhenItSpoilsNothing() {
+        #expect(ReconstructionFeature.offersReplay(after: .solved, solutionRequested: false))
+        #expect(ReconstructionFeature.offersReplay(after: .rightCulpritWeakCase, solutionRequested: false))
+        #expect(!ReconstructionFeature.offersReplay(after: .wrongCulprit, solutionRequested: false))
+        #expect(ReconstructionFeature.offersReplay(after: .wrongCulprit, solutionRequested: true))
+        #expect(!ReconstructionFeature.playsAutomatically(after: .wrongCulprit))
+        #expect(!ReconstructionFeature.playsAutomatically(after: .rightCulpritWeakCase))
+    }
+
+    @Test func resetForgetsTheSolutionRequest() {
+        let director = ReconstructionDirector()
+        director.requestSolution()
+        #expect(director.solutionRequested)
+        director.reset()
+        #expect(!director.solutionRequested)
+    }
 }

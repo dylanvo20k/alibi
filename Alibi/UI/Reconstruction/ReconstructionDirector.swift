@@ -9,6 +9,8 @@ final class ReconstructionDirector {
     private(set) var playback: ReconstructionPlayback?
     /// True once the replay has started on its own for the current verdict (it only does that once).
     private(set) var hasAutoPlayed = false
+    /// The player chose "Show the Solution" after a wrong accusation; unlocks the replay for this verdict.
+    private(set) var solutionRequested = false
     @ObservationIgnored private var endTask: Task<Void, Never>?
     @ObservationIgnored private let now: @MainActor () -> Date
 
@@ -43,6 +45,11 @@ final class ReconstructionDirector {
         play(caseFile: caseFile, layout: layout)
     }
 
+    /// Unlocks the replay after a wrong accusation.
+    func requestSolution() {
+        solutionRequested = true
+    }
+
     func stop() {
         endTask?.cancel()
         endTask = nil
@@ -53,6 +60,7 @@ final class ReconstructionDirector {
     func reset() {
         stop()
         hasAutoPlayed = false
+        solutionRequested = false
     }
 
     /// The beat the captions show at `date`, with its index and the count, for the overlay.

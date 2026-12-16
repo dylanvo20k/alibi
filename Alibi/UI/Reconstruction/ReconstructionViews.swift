@@ -56,22 +56,46 @@ struct ReconstructionCaptionOverlay: View {
     }
 }
 
-/// On the verdict: replays the evening on demand.
+/// On the verdict: replays the evening on demand. Offered only when the outcome allows it (solved or a
+/// weak case); after a wrong accusation the player first has to ask for the solution. Closes the rewind
+/// first, so the rewind puts the figures back before the replay saves where they stand.
 struct ReconstructionReplayButton: View {
     @Environment(GameStore.self) private var store
     @Environment(ReconstructionDirector.self) private var director: ReconstructionDirector?
+    @Environment(RewindModel.self) private var rewind: RewindModel?
+    @State private var confirmSolution = false
 
     var body: some View {
-        if ReconstructionFeature.isEnabled, let director, let caseFile = store.caseFile, let layout = store.sceneLayout {
-            Button {
-                director.play(caseFile: caseFile, layout: layout)
-            } label: {
-                Label(director.isPlaying ? "Replaying the Evening…" : "Replay the Evening", systemImage: "film")
-                    .frame(maxWidth: .infinity)
+        if ReconstructionFeature.isEnabled, let director, let caseFile = store.caseFile, let layout = store.sceneLayout,
+           let outcome = store.state?.verdict?.rules.outcome {
+            if ReconstructionFeature.offersReplay(after: outcome, solutionRequested: director.solutionRequested) {
+                Button {
+                    rewind?.close()
+                    director.play(caseFile: caseFile, layout: layout)
+                } label: {
+                    Label(director.isPlaying ? "Replaying the Evening…" : "Replay the Evening", systemImage: "film")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .disabled(director.isPlaying)
+            } else {
+                Button { confirmSolution = true } label: {
+                    Label("Show the Solution", systemImage: "eye")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .confirmationDialog("Show the solution?", isPresented: $confirmSolution, titleVisibility: .visible) {
+                    Button("Replay the Evening") {
+                        director.requestSolution()
+                        rewind?.close()
+                        director.play(caseFile: caseFile, layout: layout)
+                    }
+                } message: {
+                    Text("The night replays as it really happened, culprit included.")
+                }
             }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
-            .disabled(director.isPlaying)
         }
     }
 }
