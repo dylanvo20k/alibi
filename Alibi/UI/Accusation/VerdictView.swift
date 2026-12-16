@@ -7,7 +7,6 @@ struct VerdictView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 VerdictSummaryView()
-                MonologueRatingCard()
                 CitedProofListView()
             }
             .padding()
@@ -48,6 +47,8 @@ struct VerdictSummaryView: View {
                 }
                 .padding(.horizontal)
                 .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 14))
+
+                MonologueRatingCard()
 
                 VStack(alignment: .leading, spacing: 8) {
                     FileLabel("The judge")
