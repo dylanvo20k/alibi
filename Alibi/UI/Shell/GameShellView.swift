@@ -5,6 +5,7 @@ import SwiftUI
 /// is a standard `Label`, so the system can move them to the vertical strip on the inner display.
 struct GameShellView: View {
     @Environment(GameStore.self) private var store
+    @Environment(DetectiveMonologue.self) private var monologue
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var detent: PresentationDetent = .medium
     @State private var sheetHeight: CGFloat = 0
@@ -44,6 +45,7 @@ struct GameShellView: View {
                 .presentationContentInteraction(.resizes)
                 .interactiveDismissDisabled()
                 .environment(store)
+                .environment(monologue)
         }
         .confirmationDialog("Restart the case?", isPresented: $confirmRestart, titleVisibility: .visible) {
             Button("Restart", role: .destructive, action: store.restart)
@@ -152,6 +154,17 @@ struct GameShellView: View {
                 }
             }
             ToolbarOverflowMenu {
+                if monologue.isEnabled {
+                    Button {
+                        store.dismissExamine()
+                        store.boardTab = .notebook
+                        if isCompact { detent = .large }
+                        monologue.think(in: store)
+                    } label: {
+                        Label("Think It Over (\(monologue.budget.remaining) left)", systemImage: "cloud.fog")
+                    }
+                    .disabled(!monologue.canThink(in: store) || store.isAnswering)
+                }
                 Button(action: store.reviewBriefing) {
                     Label("Case Briefing", systemImage: "doc.richtext")
                 }

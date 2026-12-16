@@ -3,8 +3,16 @@ import SwiftUI
 /// The app's root: one game shell for every phase, so the 3D stage is created once and phases only
 /// change what it shows. The app runs in dark appearance to match the night scene.
 struct RootView: View {
+    @Environment(GameStore.self) private var store
+    @State private var monologue = DetectiveMonologue()
+
     var body: some View {
         GameShellView()
+            .environment(monologue)
+            .onChange(of: store.phase) { old, new in
+                // A new game starts from home (and restart returns there): fresh hints.
+                if old == .home || new == .home { monologue.reset() }
+            }
             .modifier(ForcedLayout())
             .preferredColorScheme(.dark)
             .tint(Theme.accent)

@@ -7,6 +7,7 @@ struct VerdictView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 VerdictSummaryView()
+                MonologueRatingCard()
                 CitedProofListView()
             }
             .padding()
