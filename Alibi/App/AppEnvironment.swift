@@ -26,6 +26,12 @@ struct AppEnvironment {
             provider = ScriptedAIProvider(reason: reason)
         }
         let store = GameStore(provider: provider, repository: CaseRepository())
+        if OverheardFeature.isEnabled(arguments) {
+            let isLive = mode == .live
+            store.overheard = OverheardDesk { caseFile in
+                isLive ? LiveOverheard.dialogue(for: caseFile) : ScriptedOverheard()
+            }
+        }
         return AppEnvironment(store: store, gate: gate(for: mode, isDebugBuild: isDebugBuild))
     }
 

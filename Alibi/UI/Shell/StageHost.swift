@@ -74,7 +74,7 @@ struct StageHost: View {
                                                  reconstruction: reconstruction?.playback),
                            onTap: { if !isRewinding, reconstruction?.isPlaying != true { onTap($0) } })
         } else if StageLaunch.usesStub {
-            StageStub(caseFile: store.caseFile, snapshot: store.sceneSnapshot, coverage: coverage, onTap: onTap)
+            StageStub(caseFile: store.caseFile, snapshot: store.stagedSceneSnapshot, coverage: coverage, onTap: onTap)
         } else {
             ZStack {
                 Theme.night
@@ -84,7 +84,9 @@ struct StageHost: View {
     }
 
     private var stageSnapshot: SceneSnapshot {
-        isRewinding ? RewindFeature.snapshot(store.sceneSnapshot) : store.sceneSnapshot
+        // Director, then overheard staging, then the rewind override.
+        let staged = store.stagedSceneSnapshot
+        return isRewinding ? RewindFeature.snapshot(staged) : staged
     }
 
     private var rewindFrame: RewindFrame? {

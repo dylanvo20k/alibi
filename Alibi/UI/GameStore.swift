@@ -62,13 +62,15 @@ final class GameStore {
     var sceneLayout: SceneLayout?
     /// Advances the reveal beats. Internal so tests can await it.
     var revealTask: Task<Void, Never>?
+    /// Overheard conversations between neighbouring suspects; nil when the feature is off.
+    var overheard: OverheardDesk?
     let revealBeatDuration: Duration
 
     // MARK: Private
 
     private let provider: any AIProvider
     private let repository: CaseRepository
-    private var minds: [SuspectID: SuspectMind] = [:]
+    private(set) var minds: [SuspectID: SuspectMind] = [:]
     private var interrogators: [SuspectID: any Interrogating] = [:]
     private var judge: (any Judging)?
     private var turnID = UUID()
@@ -107,6 +109,7 @@ final class GameStore {
         lastFinding = nil
         lastAccusation = nil
         deflectionStreak = [:]
+        overheard?.reset()
         phase = .briefing
     }
 
@@ -136,6 +139,7 @@ final class GameStore {
         lastFinding = nil
         lastAccusation = nil
         deflectionStreak = [:]
+        overheard?.reset()
         phase = .home
     }
 
@@ -178,6 +182,12 @@ final class GameStore {
 
     func pin(messageID: UUID) {
         _ = state?.pin(messageID: messageID)
+    }
+
+    /// Adds a line overheard between two suspects to the notebook. Its claims come from the engine.
+    func noteOverheard(_ statement: Statement) {
+        guard state?.verdict == nil else { return }
+        _ = state?.note(statement)
     }
 
     func compare(_ a: NotebookEntry, _ b: NotebookEntry) async {

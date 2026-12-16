@@ -19,6 +19,7 @@ struct PanelHost: View {
                     .presentationBackground(Theme.panel)
                     .environment(store)
             }
+            .overheardSheet()
     }
 
     @ViewBuilder private var content: some View {
