@@ -39,28 +39,36 @@ private struct TurnBar: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Label(match.active.title, systemImage: match.active.systemImage)
-                .font(.headline)
-                .foregroundStyle(match.active.tint)
-                .lineLimit(1)
-            Text(detail)
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Spacer(minLength: 4)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    title(match.active.title)
+                    detailText(detail)
+                }
+                HStack(spacing: 8) {
+                    title(match.active.shortTitle)
+                    detailText(detail)
+                }
+                HStack(spacing: 8) {
+                    title(match.active.shortTitle)
+                    detailText(shortDetail)
+                }
+                title(match.active.shortTitle)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if !match.isPlayingAlone {
                 if match.turnSpent {
                     Button(action: controller.endTurn) {
                         Label("Pass", systemImage: "arrow.left.arrow.right")
                     }
                     .buttonStyle(.lamp)
+                    .fixedSize()
                     .accessibilityHint("Hides your notebook and hands the turn to \(match.active.other.title).")
                 } else {
                     Button(action: controller.endTurn) {
                         Label("End Turn", systemImage: "arrow.left.arrow.right")
                     }
                     .buttonStyle(.bordered)
+                    .fixedSize()
                 }
             }
         }
@@ -68,6 +76,29 @@ private struct TurnBar: View {
         .padding(.vertical, 8)
         .background(match.active.tint.opacity(0.14))
         .background(Theme.panel)
+    }
+
+    private func title(_ text: String) -> some View {
+        Label(text, systemImage: match.active.systemImage)
+            .font(.headline)
+            .foregroundStyle(match.active.tint)
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    private func detailText(_ text: String) -> some View {
+        Text(text)
+            .font(.subheadline.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    /// The narrow form: just what is left.
+    private var shortDetail: String {
+        if match.isPlayingAlone { return "Alone" }
+        if match.turnSpent { return "Turn over" }
+        return "\(match.movesLeftThisTurn) left"
     }
 
     private var detail: String {

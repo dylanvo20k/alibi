@@ -69,6 +69,8 @@ private struct DetectivePaneContent: View {
             .frame(width: wide ? size.width * 0.5 : nil, height: wide ? nil : size.height * 0.38)
             .clipped()
             .allowsHitTesting(!benched)
+            // Each half renders its own copy of the diorama, with its own camera following its detective.
+            .environment(\.stageSlot, detective.rawValue)
     }
 
     @ViewBuilder private var panel: some View {
@@ -109,16 +111,15 @@ private struct PaneHeader: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Label(detective.title, systemImage: detective.systemImage)
-                .font(.headline)
-                .foregroundStyle(detective.tint)
-                .lineLimit(1)
-            Text(status)
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Spacer(minLength: 4)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    title(detective.title)
+                    statusText
+                }
+                title(detective.title)
+                title(detective.shortTitle)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if store.phase == .investigation, store.canStepBack, !store.accusationOpen {
                 Button(action: store.stepBack) {
                     Label("Back", systemImage: "chevron.backward").labelStyle(.iconOnly)
@@ -135,6 +136,7 @@ private struct PaneHeader: View {
                 }
                 .buttonStyle(.lamp)
                 .tint(detective.tint)
+                .fixedSize()
                 .disabled(store.isJudging)
             }
             Menu {
@@ -160,6 +162,22 @@ private struct PaneHeader: View {
         } message: {
             Text("Both notebooks will be cleared.")
         }
+    }
+
+    private func title(_ text: String) -> some View {
+        Label(text, systemImage: detective.systemImage)
+            .font(.headline)
+            .foregroundStyle(detective.tint)
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    private var statusText: some View {
+        Text(status)
+            .font(.subheadline.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .fixedSize()
     }
 
     private var status: String {

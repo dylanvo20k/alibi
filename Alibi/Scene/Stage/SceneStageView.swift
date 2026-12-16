@@ -20,6 +20,7 @@ struct SceneStageView: View {
 
     @State private var holder = StageHolder()
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.stageSlot) private var slot
 
     init(blueprint: SceneBlueprint, snapshot: SceneSnapshot, options: StageOptions,
          onTap: @escaping @MainActor (SceneTarget) -> Void) {
@@ -39,6 +40,7 @@ struct SceneStageView: View {
         GeometryReader { geometry in
             let size = SIMD2<Float>(Float(geometry.size.width), Float(geometry.size.height))
             let holder = holder
+            let slot = slot
             let blueprint = blueprint
             let snapshot = snapshot
             let options = effectiveOptions
@@ -46,7 +48,7 @@ struct SceneStageView: View {
                 RealityView { content in
                     content.camera = .virtual
                     content.renderingEffects.antialiasing = .multisample4X
-                    guard let coordinator = holder.coordinator(for: blueprint) else { return }
+                    guard let coordinator = holder.coordinator(for: blueprint, slot: slot) else { return }
                     // Each host gets its own anchor; the long-lived root and camera move under it. When a
                     // previous host is torn down it removes only its own anchor, not the shared entities.
                     let anchor = Entity()
@@ -63,7 +65,7 @@ struct SceneStageView: View {
                         MainActor.assumeIsolated { coordinator?.tick(dt: event.deltaTime) }
                     }
                 } update: { _ in
-                    holder.coordinator(for: blueprint)?.apply(snapshot, options: options, viewSize: size)
+                    holder.coordinator(for: blueprint, slot: slot)?.apply(snapshot, options: options, viewSize: size)
                 } placeholder: {
                     ZStack {
                         StageMaterials.swiftUIColor(.night)
@@ -140,10 +142,10 @@ private struct TapModifier: ViewModifier {
     /// True when this host adopted a stage built by an earlier host.
     @ObservationIgnored private(set) var isRehost = false
 
-    func coordinator(for blueprint: SceneBlueprint) -> StageCoordinator? {
+    func coordinator(for blueprint: SceneBlueprint, slot: Int = 0) -> StageCoordinator? {
         if let coordinator { return coordinator }
         guard !failed else { return nil }
-        if let cached = StageCache.coordinator, cached.blueprint == blueprint {
+        if let cached = StageCache.coordinator(slot: slot), cached.blueprint == blueprint {
             isRehost = true
             adopt(cached)
             StageDebug.emit("ALIBI_STAGE_REHOST builds=\(StageDebug.counters.stageBuilds)")
@@ -152,7 +154,7 @@ private struct TapModifier: ViewModifier {
         do {
             let made = try StageCoordinator(blueprint: blueprint)
             made.sceneLabel = StageDebug.Launch.current.scene
-            StageCache.coordinator = made
+            StageCache.store(made, slot: slot)
             adopt(made)
             return made
         } catch {
@@ -176,7 +178,23 @@ private struct TapModifier: ViewModifier {
     }
 }
 
-/// One stage per process: the realized scene survives view re-hosting.
+/// One stage per process (per slot): the realized scene survives view re-hosting.
 @MainActor enum StageCache {
     static var coordinator: StageCoordinator?
+    /// Further stages for views that show the same diorama twice at once (slot 1 and up).
+    static var others: [Int: StageCoordinator] = [:]
+
+    static func coordinator(slot: Int) -> StageCoordinator? {
+        slot == 0 ? coordinator : others[slot]
+    }
+
+    static func store(_ made: StageCoordinator, slot: Int) {
+        if slot == 0 { coordinator = made } else { others[slot] = made }
+    }
+}
+
+extension EnvironmentValues {
+    /// Selects an independent stage (own entities and camera) for hosts that must render side by side.
+    /// 0, the default, is the one shared stage of the single-player shell.
+    @Entry var stageSlot: Int = 0
 }
