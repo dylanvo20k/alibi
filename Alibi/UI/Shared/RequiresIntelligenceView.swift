@@ -34,11 +34,14 @@ struct RequiresIntelligenceView: View {
                     HStack(alignment: .top, spacing: 40) {
                         VStack(alignment: .leading, spacing: 20) {
                             vignette(height: 130)
-                            header
+                            title
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 20) { actions }
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 20) {
+                            explanation
+                            actions
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .frame(maxWidth: 960)
                 } else {
@@ -74,17 +77,27 @@ struct RequiresIntelligenceView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
+            title
+            explanation
+        }
+    }
+
+    private var title: some View {
+        VStack(alignment: .leading, spacing: 12) {
             FileLabel(copy.label)
             Text(copy.headline)
                 .caseTitleStyle(.largeTitle)
                 .foregroundStyle(Color(palette: .paper))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            Text(copy.explanation)
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private var explanation: some View {
+        Text(copy.explanation)
+            .font(.body)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder private var actions: some View {
@@ -187,9 +200,8 @@ struct IntelligenceGateCopy: Equatable {
         case .deviceNotEligible:
             label = "Apple Intelligence required"
             headline = "This iPhone can't run Alibi"
-            explanation = "Every suspect in Alibi is performed live by Apple Intelligence, running privately on the iPhone itself. "
-                + "This iPhone doesn't support Apple Intelligence, so Alibi can't run here. "
-                + "It needs iPhone 15 Pro or a later model that supports Apple Intelligence."
+            explanation = "Every suspect in Alibi is performed live by Apple Intelligence, privately on the iPhone itself, "
+                + "and this iPhone doesn't support it. Alibi needs iPhone 15 Pro or a later model with Apple Intelligence."
             steps = []
             offersSettings = false
         case .intelligenceOff:
