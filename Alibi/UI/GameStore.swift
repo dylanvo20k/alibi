@@ -6,7 +6,7 @@ import Observation
 @MainActor @Observable
 final class GameStore {
     enum Phase: Hashable, Sendable { case home, briefing, investigation, verdict }
-    enum BoardTab: Hashable, Sendable { case suspects, notebook }
+    enum BoardTab: Hashable, Sendable { case talk, notebook, people }
 
     static let draftLimit = 200
     static let theoryLimit = 200
@@ -30,7 +30,7 @@ final class GameStore {
     // MARK: Additions
 
     private(set) var phase: Phase = .home
-    var boardTab: BoardTab = .suspects
+    var boardTab: BoardTab = .people
     private(set) var answeringSuspect: SuspectID?
     /// The move being answered; recorded in `GameState` only when the reply completes.
     private(set) var pendingMove: PlayerMove?
@@ -42,6 +42,28 @@ final class GameStore {
     /// The in-flight turn. Internal so tests can await it.
     var activeTurn: Task<Void, Never>?
 
+    // MARK: Scene state (PLAN-3D 7.1)
+
+    /// The evidence whose close-up is open. Examining never collects; `take(_:)` does.
+    private(set) var examining: EvidenceID?
+    private(set) var focusedRoom: RoomID?
+    private(set) var revealBeat: RevealBeat?
+    /// True once the last reveal beat has played (or was skipped); the verdict panel shows then.
+    private(set) var isRevealComplete = false
+    /// The accusation sheet is open: the scene shows the lineup.
+    var accusationOpen = false {
+        didSet {
+            if !accusationOpen, !isJudging, state?.verdict == nil { accusationCulprit = nil }
+        }
+    }
+    /// The culprit picked in the accusation sheet (or by tapping a figure in the lineup).
+    var accusationCulprit: SuspectID?
+    /// Where things stand in the diorama, from the scene blueprint. Used to step back to a room.
+    var sceneLayout: SceneLayout?
+    /// Advances the reveal beats. Internal so tests can await it.
+    var revealTask: Task<Void, Never>?
+    let revealBeatDuration: Duration
+
     // MARK: Private
 
     private let provider: any AIProvider
@@ -51,10 +73,11 @@ final class GameStore {
     private var judge: (any Judging)?
     private var turnID = UUID()
 
-    init(provider: any AIProvider, repository: CaseRepository) {
+    init(provider: any AIProvider, repository: CaseRepository, revealBeatDuration: Duration = .seconds(2.6)) {
         self.provider = provider
         self.repository = repository
         self.mode = provider.mode
+        self.revealBeatDuration = revealBeatDuration
     }
 
     // MARK: Case lifecycle
@@ -78,7 +101,8 @@ final class GameStore {
         judge = provider.makeJudge(for: caseFile)
         selectedSuspect = nil
         draft = ""
-        boardTab = .suspects
+        boardTab = .people
+        clearScene()
         isJudging = false
         lastFinding = nil
         lastAccusation = nil
@@ -106,7 +130,8 @@ final class GameStore {
         judge = nil
         selectedSuspect = nil
         draft = ""
-        boardTab = .suspects
+        boardTab = .people
+        clearScene()
         isJudging = false
         lastFinding = nil
         lastAccusation = nil
@@ -120,6 +145,9 @@ final class GameStore {
         guard let caseFile, caseFile.suspects.contains(where: { $0.id == suspect }) else { return }
         if isAnswering, answeringSuspect != suspect { cancelTurn() }
         selectedSuspect = suspect
+        examining = nil
+        if let room = sceneLayout?.suspectRoom[suspect] { focusedRoom = room }
+        boardTab = .talk
         let interrogator = interrogator(for: suspect)
         Task { await interrogator?.prewarm() }
     }
@@ -179,6 +207,8 @@ final class GameStore {
               Self.citeRange.contains(accusation.cited.count)
         else { return }
         cancelTurn()
+        examining = nil
+        accusationCulprit = accusation.culprit
         isJudging = true
         defer { isJudging = false }
         var accusation = accusation
@@ -188,7 +218,100 @@ final class GameStore {
         guard state != nil, self.caseFile?.id == caseFile.id else { return }
         state?.close(with: verdict)
         lastAccusation = accusation
+        accusationOpen = false
         phase = .verdict
+        startReveal()
+    }
+
+    // MARK: Scene
+
+    /// Push in to a room. Clears the suspect and the close-up; a streaming reply still lands.
+    func focusRoom(_ room: RoomID) {
+        guard phase == .investigation else { return }
+        selectedSuspect = nil
+        examining = nil
+        focusedRoom = room
+    }
+
+    /// Opens the close-up of a piece of evidence. Does not collect it (product decision 8.4.2).
+    func examine(_ evidence: EvidenceID) {
+        guard phase == .investigation, state?.verdict == nil,
+              caseFile?.evidence.contains(where: { $0.id == evidence }) == true
+        else { return }
+        selectedSuspect = nil
+        examining = evidence
+        if let room = sceneLayout?.evidenceRoom[evidence] { focusedRoom = room }
+    }
+
+    /// Adds the evidence to the notebook. A second take is a no-op.
+    func take(_ evidence: EvidenceID) {
+        guard phase == .investigation, state?.verdict == nil,
+              caseFile?.evidence.contains(where: { $0.id == evidence }) == true
+        else { return }
+        _ = state?.collect(evidence)
+    }
+
+    func dismissExamine() {
+        examining = nil
+    }
+
+    /// One level out: evidence -> room, suspect -> room, room -> overview. Skips the reveal.
+    func stepBack() {
+        switch phase {
+        case .verdict:
+            skipReveal()
+        case .investigation:
+            if examining != nil {
+                dismissExamine()
+            } else if selectedSuspect != nil {
+                selectedSuspect = nil
+            } else {
+                focusedRoom = nil
+            }
+        case .home, .briefing:
+            break
+        }
+    }
+
+    var canStepBack: Bool {
+        phase == .investigation && (examining != nil || selectedSuspect != nil || focusedRoom != nil)
+    }
+
+    func skipReveal() {
+        guard phase == .verdict, !isRevealComplete else { return }
+        revealTask?.cancel()
+        revealTask = nil
+        revealBeat = .restored
+        isRevealComplete = true
+    }
+
+    private func startReveal() {
+        revealTask?.cancel()
+        revealBeat = .accused
+        isRevealComplete = false
+        let step = revealBeatDuration
+        revealTask = Task { [weak self] in
+            for beat in RevealBeat.allCases.dropFirst() {
+                try? await Task.sleep(for: step)
+                guard let self, !Task.isCancelled, self.phase == .verdict else { return }
+                self.revealBeat = beat
+            }
+            try? await Task.sleep(for: step)
+            guard let self, !Task.isCancelled, self.phase == .verdict else { return }
+            self.isRevealComplete = true
+            self.revealTask = nil
+        }
+    }
+
+    private func clearScene() {
+        revealTask?.cancel()
+        revealTask = nil
+        examining = nil
+        focusedRoom = nil
+        revealBeat = nil
+        isRevealComplete = false
+        accusationOpen = false
+        accusationCulprit = nil
     }
 
     // MARK: Turn pipeline

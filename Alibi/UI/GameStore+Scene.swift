@@ -1,0 +1,88 @@
+import Foundation
+
+/// The bridge from the store to the diorama: one way, store -> `SceneInput` -> `SceneDirector` -> snapshot.
+/// The stage sends back only taps, which land in `handleSceneTap(_:)`.
+extension GameStore {
+    /// True once the streamed reply has text (before that the suspect is thinking).
+    var isStreaming: Bool { !(streamingText ?? "").isEmpty }
+
+    /// Grows by one per streamed word, so the figure bobs in time with the text appearing.
+    var talkPulse: Int {
+        guard let text = streamingText else { return 0 }
+        return text.split(whereSeparator: \.isWhitespace).count
+    }
+
+    var sceneInput: SceneInput {
+        let scenePhase: SceneInput.Phase = switch phase {
+        case .home: .home
+        case .briefing: .briefing
+        case .investigation: .investigation
+        case .verdict: .verdict
+        }
+        return SceneInput(
+            phase: scenePhase,
+            caseFile: caseFile,
+            state: state,
+            selectedSuspect: selectedSuspect,
+            answeringSuspect: answeringSuspect,
+            isStreaming: isStreaming,
+            talkPulse: talkPulse,
+            pendingMove: pendingMove,
+            isJudging: isJudging,
+            examining: examining,
+            focusedRoom: focusedRoom,
+            accusationOpen: accusationOpen,
+            accusationCulprit: accusationCulprit,
+            revealBeat: revealBeat)
+    }
+
+    var sceneSnapshot: SceneSnapshot { SceneDirector.snapshot(from: sceneInput) }
+
+    /// Evidence taken into the notebook, out of everything in the case.
+    var evidenceProgress: (found: Int, total: Int) {
+        guard let caseFile else { return (0, 0) }
+        let found = caseFile.evidence.filter { state?.hasCollected($0.id) == true }.count
+        return (found, caseFile.evidence.count)
+    }
+
+    var isRevealRunning: Bool { phase == .verdict && !isRevealComplete }
+
+    func hasTaken(_ evidence: EvidenceID) -> Bool { state?.hasCollected(evidence) ?? false }
+
+    func handleSceneTap(_ target: SceneTarget) {
+        switch phase {
+        case .home, .briefing:
+            return
+        case .verdict:
+            if isRevealRunning { skipReveal() }
+            return
+        case .investigation:
+            break
+        }
+        if accusationOpen {
+            if case .suspect(let id) = target, suspect(id) != nil { accusationCulprit = id }
+            return
+        }
+        switch target {
+        case .suspect(let id):
+            select(id)
+        case .evidence(let id):
+            examine(id)
+        case .room(let room):
+            if focusedRoom == room && examining == nil && selectedSuspect == nil { return }
+            focusRoom(room)
+        case .background:
+            stepBack()
+        }
+    }
+
+    /// The room a figure or a prop stands in, from the scene layout.
+    func room(of target: SceneTarget) -> RoomID? {
+        switch target {
+        case .room(let room): room
+        case .suspect(let id): sceneLayout?.suspectRoom[id]
+        case .evidence(let id): sceneLayout?.evidenceRoom[id]
+        case .background: nil
+        }
+    }
+}
