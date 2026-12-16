@@ -47,6 +47,37 @@ struct DailyCaseCard: View {
 
     @ViewBuilder private func content(for draft: DailyCaseDraft) -> some View {
         let file = dressed ?? draft.caseFile
+        if compact {
+            compactContent(file)
+        } else {
+            fullContent(for: draft, file: file)
+        }
+    }
+
+    /// Floating over the scene on a narrow display: the title and the way in on one row.
+    @ViewBuilder private func compactContent(_ file: CaseFile) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(file.title)
+                    .caseTitleStyle(.title3)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                if let outcome = log.result(on: today) {
+                    Text(resultText(outcome))
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(outcome == .solved ? Theme.confirm : Theme.alarm)
+                }
+            }
+            Spacer(minLength: 0)
+            Button { store.start(file) } label: {
+                Text(log.result(on: today) == nil ? "Open" : "Replay")
+            }
+            .buttonStyle(.lamp)
+            .accessibilityLabel(log.result(on: today) == nil ? "Open today's case" : "Play today's case again")
+        }
+    }
+
+    @ViewBuilder private func fullContent(for draft: DailyCaseDraft, file: CaseFile) -> some View {
         Text(file.title)
             .caseTitleStyle(.title2)
         if !compact {
