@@ -48,7 +48,7 @@ import simd
             if playback != nil { stop(coordinator: coordinator) }
             if let new { start(new, coordinator: coordinator) }
         } else if reframe, isPlaying {
-            frameCurrentBeat(coordinator: coordinator, cut: coordinator.options.frozen)
+            frameCurrentBeat(coordinator: coordinator, cut: coordinator.options.frozen || coordinator.options.reduceMotion)
         }
     }
 
@@ -95,7 +95,10 @@ import simd
             lens.isEnabled = saved.lensEnabled
         }
         if let lid = scene.lensBoxLid, let t = saved.lidTransform { lid.transform = t }
-        setDust(saved.dustEmitting, coordinator: coordinator)
+        if var d = coordinator.effects.dust.components[ParticleEmitterComponent.self] {
+            d.isEmitting = saved.dustEmitting
+            coordinator.effects.dust.components.set(d)
+        }
         self.saved = nil
         playback = nil
         StageDebug.emit("ALIBI_RECONSTRUCTION_STOP")
@@ -113,14 +116,17 @@ import simd
         let script = playback.script
         let t = playback.time(at: Date())
         let frozen = coordinator.options.frozen || playback.fixedTime != nil
+        // Reduce Motion: no hop or waddle, headings and the lid snap, the camera cuts between beats and the
+        // lamps switch rather than fade. Figures still cross the rooms: where they go is the story.
+        let calm = frozen || coordinator.options.reduceMotion
         coordinator.camera.drift = 0
 
         // Figures: position, heading and walk, with acting held at calm.
-        let k = frozen ? 1 : Float(1 - exp(-dt / 0.1))
+        let k = calm ? 1 : Float(1 - exp(-dt / 0.1))
         for (id, entity) in figureEntities {
             guard let pose = script.pose(of: id, at: t) else { continue }
             let offset = offsets[id] ?? .zero
-            entity.setPosition(pose.feet + offset + [0, pose.hop, 0], relativeTo: scene.root)
+            entity.setPosition(pose.feet + offset + [0, calm ? 0 : pose.hop, 0], relativeTo: scene.root)
             let rotation: simd_quatf
             if pose.atRest, !pose.isWalking, let rest = saved?.restOrientation[id] {
                 rotation = rest
@@ -133,7 +139,7 @@ import simd
                 while delta < -.pi { delta += 2 * .pi }
                 current += delta * k
                 headings[id] = current
-                rotation = simd_quatf(angle: current, axis: [0, 1, 0]) * simd_quatf(angle: pose.waddle, axis: [0, 0, 1])
+                rotation = simd_quatf(angle: current, axis: [0, 1, 0]) * simd_quatf(angle: calm ? 0 : pose.waddle, axis: [0, 0, 1])
             }
             entity.setOrientation(rotation, relativeTo: scene.root)
             if let figureEntity = scene.figures[id], var figure = figureEntity.components[FigureComponent.self] {
@@ -155,18 +161,18 @@ import simd
                 target.rotation = rest.rotation * simd_quatf(angle: -0.9, axis: [1, 0, 0])
             }
             lid.transform = Transform(scale: target.scale,
-                                      rotation: simd_slerp(lid.transform.rotation, target.rotation, frozen ? 1 : Float(min(dt * 8, 1))),
+                                      rotation: simd_slerp(lid.transform.rotation, target.rotation, calm ? 1 : Float(min(dt * 8, 1))),
                                       translation: simd_mix(lid.transform.translation, target.translation,
-                                                            .init(repeating: frozen ? 1 : Float(min(dt * 8, 1)))))
+                                                            .init(repeating: calm ? 1 : Float(min(dt * 8, 1)))))
         }
 
         let beat = script.beatIndex(at: t)
         if lastBeat != .some(beat) {
             lastBeat = .some(beat)
-            frameCurrentBeat(coordinator: coordinator, cut: frozen)
+            frameCurrentBeat(coordinator: coordinator, cut: calm)
             if let beat { StageDebug.emit("ALIBI_RECONSTRUCTION_BEAT \(beat) \(script.beats[beat].fact.rawValue)") }
         }
-        applyLights(script.lighting(at: t), frozen: frozen)
+        applyLights(script.lighting(at: t), frozen: calm)
         followSpot(script.lighting(at: t).spotlight)
     }
 
@@ -260,7 +266,7 @@ import simd
 
     private func setDust(_ on: Bool, coordinator: StageCoordinator) {
         guard var d = coordinator.effects.dust.components[ParticleEmitterComponent.self] else { return }
-        d.isEmitting = on && !coordinator.options.frozen
+        d.isEmitting = on && !coordinator.options.frozen && !coordinator.options.reduceMotion
         coordinator.effects.dust.components.set(d)
     }
 
