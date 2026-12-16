@@ -161,7 +161,11 @@ The script creates its own simulators (iPhone 16 Pro Max for 6.9", iPhone 17 Pro
 Duo displays), sets the status bar to 9:41 with full bars, launches a Debug build with scripted suspects and
 `-AlibiAutoplay <step>` for each frame (title, overview, examine, question, a broken alibi, notebook, line-up,
 verdict), checks every image's size and alpha with `sips`, writes `build/appstore-shots/en-US/<set>/NN-<frame>.png`
-and deletes its simulators. It needs no UI test target. Pick the best 5 to 8 per set and upload them in App
+and deletes its simulators (one booted at a time). It needs no UI test target. simctl writes PNGs with an
+alpha channel, so the script flattens each one (through a maximum-quality JPEG) before checking it.
+`--landscape` adds a landscape set through the Debug-only `-AlibiOrientation` argument; screens that only allow
+portrait (the verdict, at the time of writing) stay portrait and are reported as the wrong size. Portrait is
+what the store needs. Pick the best 5 to 8 per set and upload them in App
 Store Connect > the version > Previews and Screenshots.
 
 ## 9. Submission checklist
