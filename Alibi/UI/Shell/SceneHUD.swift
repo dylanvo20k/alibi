@@ -21,6 +21,7 @@ struct SceneHUD: View {
                 if progress.found == 0, store.examining == nil, store.selectedSuspect == nil {
                     Chip(systemImage: "hand.tap", text: "Tap the display case", emphasized: false)
                 }
+                OverheardChip()
                 if store.isJudging {
                     Chip(systemImage: "scalemass",
                          text: store.accusationCulprit != nil ? "The judge is weighing your case…" : "Comparing statements…",

@@ -72,6 +72,14 @@ struct GameState: Codable, Sendable {
         return nil
     }
 
+    /// Adds a statement heard outside an interview (an overheard conversation). nil if already noted.
+    mutating func note(_ statement: Statement) -> NotebookEntry? {
+        guard !isPinned(statement.id) else { return nil }
+        let entry = NotebookEntry(id: UUID(), content: .statement(statement))
+        notebook.append(entry)
+        return entry
+    }
+
     /// `a` and `b` are notebook entry IDs (statement IDs also accepted). Only `.contradict`
     /// findings are added, once per unordered pair.
     mutating func addContradiction(_ finding: ContradictionFinding, a: UUID, b: UUID) {

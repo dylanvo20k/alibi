@@ -44,12 +44,12 @@ struct StageHost: View {
 
     @ViewBuilder private func stage(coverage: StageCoverage) -> some View {
         if let blueprint, !StageLaunch.usesStub {
-            SceneStageView(blueprint: blueprint, snapshot: StageLaunch.snapshot(store.sceneSnapshot),
+            SceneStageView(blueprint: blueprint, snapshot: StageLaunch.snapshot(store.stagedSceneSnapshot),
                            options: StageOptions(covered: coverage.covered, reduceMotion: reduceMotion,
                                                  frozen: StageLaunch.frozen),
                            onTap: onTap)
         } else if StageLaunch.usesStub {
-            StageStub(caseFile: store.caseFile, snapshot: store.sceneSnapshot, coverage: coverage, onTap: onTap)
+            StageStub(caseFile: store.caseFile, snapshot: store.stagedSceneSnapshot, coverage: coverage, onTap: onTap)
         } else {
             ZStack {
                 Theme.night
