@@ -1,7 +1,8 @@
 // AI/Live/LiveToneClassifier.swift
 // Reads the tone of the detective's question with the on-device model (Features/Pressure). Fresh session
-// per question, greedy sampling, a handful of response tokens. Any failure, or no answer within the time
-// limit, falls back to the keyword reader, so the turn is never held up for long.
+// per question, greedy sampling, a handful of response tokens. The keyword reader runs first and the model
+// is asked only when it hears nothing (neutral). Any failure, or no answer within the time limit (under a
+// second), falls back to the keyword reading, so the live reply is never held up for long.
 import Foundation
 import FoundationModels
 
@@ -21,10 +22,13 @@ struct LiveToneClassifier: ToneClassifying {
     let timeLimit: Duration
 
     init(model: SystemLanguageModel = SystemLanguageModel(useCase: .general, guardrails: .default),
-         timeLimit: Duration = .seconds(2)) {
+         timeLimit: Duration = Self.defaultTimeLimit) {
         self.model = model
         self.timeLimit = timeLimit
     }
+
+    /// How long a live reply may wait on the tone read before the keyword reading stands.
+    static let defaultTimeLimit: Duration = .milliseconds(800)
 
     static let instructions = """
     You read the tone of what a detective says to a guest in a mystery party game. \
@@ -38,7 +42,8 @@ struct LiveToneClassifier: ToneClassifying {
 
     func classify(_ text: String) async -> QuestionTone {
         let fallback = HeuristicToneClassifier.tone(of: text)
-        guard model.isAvailable else { return fallback }
+        // Keywords already heard a tone: no need to spend a generation (and the wait) on it.
+        guard fallback == .neutral, model.isAvailable else { return fallback }
         let limit = timeLimit
         let session = makeSession()
         let prompt = "Detective: " + SuspectPromptBuilder.sanitize(text)

@@ -308,3 +308,23 @@ struct PressureStoreTests {
         #expect(tracker.stances.isEmpty)
     }
 }
+
+struct LiveToneLatencyTests {
+    @Test func timeLimitIsUnderASecond() {
+        #expect(LiveToneClassifier.defaultTimeLimit < .seconds(1))
+        #expect(LiveToneClassifier().timeLimit == LiveToneClassifier.defaultTimeLimit)
+    }
+
+    /// A tone the keywords already hear is returned straight away, without asking the model.
+    @Test(arguments: [
+        ("You're lying. You took the lens, didn't you?", QuestionTone.accusatory),
+        ("Tell me the truth or I'll have you arrested.", .threatening),
+        ("Thank you, that helps.", .friendly),
+    ])
+    func keywordToneSkipsTheModel(_ text: String, _ expected: QuestionTone) async {
+        let start = ContinuousClock.now
+        let tone = await LiveToneClassifier(timeLimit: .seconds(30)).classify(text)
+        #expect(tone == expected)
+        #expect(ContinuousClock.now - start < .seconds(5))
+    }
+}
