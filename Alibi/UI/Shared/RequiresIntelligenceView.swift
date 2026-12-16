@@ -13,6 +13,7 @@ struct RequiresIntelligenceView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var didSignal = false
 
     init(reason: ScriptedReason, onAvailable: @escaping @MainActor () -> Void) {
@@ -26,49 +27,31 @@ struct RequiresIntelligenceView: View {
         // Reading `availability` in `body` subscribes to changes: the model is Observable.
         let isAvailable = SystemLanguageModel.default.isAvailable
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                IntelligenceVignette(waiting: reason == .modelDownloading)
-                    .frame(height: typeSize.isAccessibilitySize ? 120 : 190)
-                    .frame(maxWidth: .infinity)
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 12) {
-                    FileLabel(copy.label)
-                    Text(copy.headline)
-                        .caseTitleStyle(.largeTitle)
-                        .foregroundStyle(Color(palette: .paper))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(copy.explanation)
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                if !copy.steps.isEmpty { steps }
-
-                if reason == .modelDownloading { waiting }
-
-                if copy.offersSettings {
-                    Button(action: openSettings) {
-                        Text("Open Settings")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
+            Group {
+                if verticalSizeClass == .compact {
+                    // Landscape on an iPhone: the picture and the explanation on the left, the fix on the right,
+                    // so the action is visible without scrolling.
+                    HStack(alignment: .top, spacing: 40) {
+                        VStack(alignment: .leading, spacing: 20) {
+                            vignette(height: 130)
+                            header
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 20) { actions }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .foregroundStyle(Theme.onAccent)
-                    .accessibilityHint("Opens the Settings app. Alibi continues by itself when you come back.")
+                    .frame(maxWidth: 960)
+                } else {
+                    VStack(alignment: .leading, spacing: 24) {
+                        vignette(height: typeSize.isAccessibilitySize ? 120 : 190)
+                        header
+                        actions
+                    }
+                    .frame(maxWidth: 560)
                 }
-
-                Label(copy.footnote, systemImage: "lock")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 32)
-            .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -80,6 +63,48 @@ struct RequiresIntelligenceView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { signalIfReady() }
         }
+    }
+
+    private func vignette(height: CGFloat) -> some View {
+        IntelligenceVignette(waiting: reason == .modelDownloading)
+            .frame(height: height)
+            .frame(maxWidth: .infinity)
+            .accessibilityHidden(true)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            FileLabel(copy.label)
+            Text(copy.headline)
+                .caseTitleStyle(.largeTitle)
+                .foregroundStyle(Color(palette: .paper))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text(copy.explanation)
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder private var actions: some View {
+        if !copy.steps.isEmpty { steps }
+        if reason == .modelDownloading { waiting }
+        if copy.offersSettings {
+            Button(action: openSettings) {
+                Text("Open Settings")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .foregroundStyle(Theme.onAccent)
+            .accessibilityHint("Opens the Settings app. Alibi continues by itself when you come back.")
+        }
+        Label(copy.footnote, systemImage: "lock")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var steps: some View {
@@ -161,7 +186,7 @@ struct IntelligenceGateCopy: Equatable {
         switch reason {
         case .deviceNotEligible:
             label = "Apple Intelligence required"
-            headline = "This iPhone can't play the suspects"
+            headline = "This iPhone can't run Alibi"
             explanation = "Every suspect in Alibi is performed live by Apple Intelligence, running privately on the iPhone itself. "
                 + "This iPhone doesn't support Apple Intelligence, so Alibi can't run here. "
                 + "It needs iPhone 15 Pro or a later model that supports Apple Intelligence."
@@ -169,7 +194,7 @@ struct IntelligenceGateCopy: Equatable {
             offersSettings = false
         case .intelligenceOff:
             label = "Apple Intelligence is off"
-            headline = "Turn on Apple Intelligence to meet the suspects"
+            headline = "Turn on Apple Intelligence"
             explanation = "Every suspect in Alibi is performed live by Apple Intelligence, running privately on this iPhone. "
                 + "It's switched off at the moment."
             steps = [
@@ -187,7 +212,7 @@ struct IntelligenceGateCopy: Equatable {
             offersSettings = false
         case .unsupportedLanguage:
             label = "Language"
-            headline = "Switch to a language Apple Intelligence speaks"
+            headline = "Switch to a supported language"
             explanation = "Alibi is written in English, and Apple Intelligence doesn't support this iPhone's current language "
                 + "and region for Alibi yet."
             steps = [
@@ -226,10 +251,9 @@ private struct IntelligenceVignette: View {
         let baseY = h * 0.80
 
         // Sky glow behind the scene.
-        let glow = Path(ellipseIn: CGRect(x: cx - unit * 0.95, y: h * 0.02, width: unit * 1.9, height: h * 0.95))
-        gc.fill(glow, with: .radialGradient(
+        gc.fill(Path(CGRect(origin: .zero, size: size)), with: .radialGradient(
             Gradient(colors: [Color(palette: .slate).opacity(0.55), Color(palette: .night).opacity(0)]),
-            center: CGPoint(x: cx, y: h * 0.45), startRadius: 0, endRadius: unit * 0.95))
+            center: CGPoint(x: cx, y: h * 0.45), startRadius: 0, endRadius: min(unit * 0.95, h * 0.5)))
 
         // Stars: fixed positions, slow twinkle.
         let stars: [(Double, Double, Double)] = [
@@ -295,15 +319,15 @@ private struct IntelligenceVignette: View {
             Gradient(colors: [Color(palette: .moon).opacity(0.9), Color(palette: .slateLight)]),
             startPoint: CGPoint(x: cx + domeR, y: drum.minY - domeR), endPoint: CGPoint(x: cx - domeR, y: drum.minY)))
         // The slit: glows while the suspects are on their way, a steady low light otherwise.
-        let pulse = waiting ? 0.45 + 0.55 * (0.5 + 0.5 * sin(time * 2.2)) : 0.35
+        let pulse = waiting ? 0.45 + 0.55 * (0.5 + 0.5 * sin(time * 2.2)) : 0.8
         let slit = CGRect(x: cx - unit * 0.035, y: drum.minY - domeR * 0.96, width: unit * 0.07, height: domeR * 0.96)
         gc.fill(Path(roundedRect: slit, cornerSize: CGSize(width: unit * 0.02, height: unit * 0.02)),
                 with: .color(Color(palette: .lampWarm).opacity(pulse)))
         // Brass telescope poking out of the slit.
         var scope = Path()
         scope.move(to: CGPoint(x: cx, y: drum.minY - domeR * 0.55))
-        scope.addLine(to: CGPoint(x: cx + unit * 0.20, y: drum.minY - domeR * 1.25))
-        gc.stroke(scope, with: .color(Color(palette: .brass)), style: StrokeStyle(lineWidth: unit * 0.05, lineCap: .round))
+        scope.addLine(to: CGPoint(x: cx + unit * 0.15, y: drum.minY - domeR * 1.12))
+        gc.stroke(scope, with: .color(Color(palette: .brass)), style: StrokeStyle(lineWidth: unit * 0.032, lineCap: .round))
         // Rim between dome and drum.
         let rim = CGRect(x: cx - domeR - unit * 0.01, y: drum.minY - unit * 0.012, width: (domeR + unit * 0.01) * 2, height: unit * 0.024)
         gc.fill(Path(roundedRect: rim, cornerSize: CGSize(width: unit * 0.01, height: unit * 0.01)),
