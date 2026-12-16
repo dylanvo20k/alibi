@@ -45,6 +45,14 @@ final class ReconstructionDirector {
         play(caseFile: caseFile, layout: layout)
     }
 
+    /// True while the replay plays, or while it is due to start on its own for this verdict. Other verdict
+    /// endings (the morning paper) wait until this is false, so they never compete with the replay.
+    func holdsTheStage(outcome: Outcome?, hasLayout: Bool) -> Bool {
+        if isPlaying { return true }
+        guard ReconstructionFeature.isEnabled, let outcome, hasLayout else { return false }
+        return !hasAutoPlayed && ReconstructionFeature.playsAutomatically(after: outcome)
+    }
+
     /// Unlocks the replay after a wrong accusation.
     func requestSolution() {
         solutionRequested = true

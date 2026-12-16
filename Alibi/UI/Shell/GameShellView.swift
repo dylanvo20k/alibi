@@ -13,6 +13,7 @@ struct GameShellView: View {
     @State private var blueprint: SceneBlueprint?
     @State private var rewind = RewindModel()
     @State private var reconstruction = ReconstructionDirector()
+    @State private var morningPaper = MorningPaperPress()
 
     static let peek = PresentationDetent.height(96)
     /// Tall enough for the reveal's caption and its Skip button.
@@ -38,6 +39,7 @@ struct GameShellView: View {
             .toolbar { toolbar }
         }
         .environment(reconstruction)
+        .environment(morningPaper)
         .environment(rewind)
         .background(Theme.night)
         .sheet(isPresented: Binding(get: { showsSheet }, set: { _ in })) {
@@ -50,6 +52,7 @@ struct GameShellView: View {
                 .interactiveDismissDisabled()
                 .environment(store)
                 .environment(reconstruction)
+                .environment(morningPaper)
                 .environment(rewind)
                 .environment(monologue)
         }
@@ -66,7 +69,10 @@ struct GameShellView: View {
             case .investigation: detent = Self.peek
             case .verdict: detent = Self.revealPeek
             }
-            if phase != .verdict { reconstruction.reset() }
+            if phase != .verdict {
+                reconstruction.reset()
+                morningPaper.reset()
+            }
         }
         .onChange(of: rewind.isOpen) { _, open in
             if open, isCompact { detent = Self.peek }

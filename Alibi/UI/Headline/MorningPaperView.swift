@@ -1,12 +1,19 @@
 import SwiftUI
 
-/// The verdict panel's way into the morning paper: a button that opens the front page in a sheet.
+/// The verdict panel's way into the morning paper: a button that opens the front page in a sheet. It waits
+/// for the evening's replay to finish or be skipped, so the two endings do not compete.
 struct MorningPaperButton: View {
     @Environment(GameStore.self) private var store
+    @Environment(ReconstructionDirector.self) private var director: ReconstructionDirector?
+    @Environment(MorningPaperPress.self) private var press: MorningPaperPress?
     @State private var isPresented = false
 
+    private var replayHoldsTheStage: Bool {
+        director?.holdsTheStage(outcome: store.state?.verdict?.rules.outcome, hasLayout: store.sceneLayout != nil) ?? false
+    }
+
     var body: some View {
-        if HeadlineFeature.isEnabled, store.state?.verdict != nil {
+        if HeadlineFeature.isEnabled, let press, store.state?.verdict != nil, !replayHoldsTheStage {
             Button { isPresented = true } label: {
                 Label("Read the Morning Paper", systemImage: "newspaper")
                     .frame(maxWidth: .infinity)
@@ -16,6 +23,8 @@ struct MorningPaperButton: View {
             .controlSize(.large)
             .sheet(isPresented: $isPresented) {
                 MorningPaperSheet()
+                    .environment(store)
+                    .environment(press)
             }
             .task {
                 if HeadlineFeature.opensOnVerdict() { isPresented = true }
@@ -24,18 +33,18 @@ struct MorningPaperButton: View {
     }
 }
 
-/// Writes the front page once per verdict, shows it, and shares it as an image.
+/// Shows the front page for this verdict and shares it as an image. The page is written once per verdict
+/// by `MorningPaperPress`; reopening the sheet shows the cached page.
 struct MorningPaperSheet: View {
     @Environment(GameStore.self) private var store
+    @Environment(MorningPaperPress.self) private var press
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var page: FrontPage?
-    @State private var shareImage: Image?
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                if let page {
+                if let page = press.page {
                     BroadsheetView(page: page, columns: typeSize.isAccessibilitySize ? 1 : 2)
                         .clipShape(RoundedRectangle(cornerRadius: 4))
                         .shadow(color: .black.opacity(0.45), radius: 14, y: 6)
@@ -62,7 +71,7 @@ struct MorningPaperSheet: View {
                     Button("Done") { dismiss() }
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    if let shareImage, let page {
+                    if let shareImage = press.shareImage, let page = press.page {
                         ShareLink(item: shareImage, preview: SharePreview(page.headline, image: shareImage)) {
                             Label("Share", systemImage: "square.and.arrow.up")
                         }
@@ -70,24 +79,7 @@ struct MorningPaperSheet: View {
                 }
             }
         }
-        .task { await compose() }
-    }
-
-    private func compose() async {
-        guard page == nil, let caseFile = store.caseFile, let verdict = store.state?.verdict,
-              let accused = store.lastAccusation?.culprit else { return }
-        let lies = store.lieReveal().filter(\.broken).map {
-            HeadlineBrief.BrokenLie(suspect: $0.suspect, speaker: $0.suspectName, told: $0.told, truth: $0.truth)
-        }
-        let brief = HeadlineBrief(caseFile: caseFile, verdict: verdict, accused: accused,
-                                  brokenLies: lies, publishedOn: Self.nextMorning())
-        let writer = HeadlineFeature.writer(for: store.mode, caseFile: caseFile)
-        let written = await writer.write(brief)
-        withAnimation(.easeOut(duration: 0.35)) { page = written }
-        shareImage = Self.render(written)
-        #if DEBUG
-        if HeadlineFeature.opensOnVerdict() { Self.saveForInspection(written) }
-        #endif
+        .onAppear { press.compose(for: store) }
     }
 
     /// The paper reports the case the morning after it was played.
