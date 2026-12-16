@@ -26,10 +26,16 @@ Run checks (layering rules, build, tests on the iPhone Duo simulator):
 scripts/check.sh
 ```
 
-Debug builds accept `-AlibiForceScripted YES` to play with deterministic scripted suspects instead of the live model.
+Debug builds accept `-AlibiForceScripted YES` to play with deterministic scripted suspects instead of the live model,
+and `-AlibiGate <reason>` to preview the Apple Intelligence screen. Release builds ignore every `-Alibi*` argument
+and require Apple Intelligence.
+
+Signing: copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` (git-ignored) and set your team ID.
+Releasing (archive, TestFlight, App Store): see [`docs/RELEASE.md`](docs/RELEASE.md).
 
 ## Docs
 
 - [`docs/PLAN.md`](docs/PLAN.md): architecture and product decisions
 - [`docs/PLAN-3D.md`](docs/PLAN-3D.md): 3D redesign plan
 - [`docs/specs/`](docs/specs/): implementation specs per workstream
+- [`docs/RELEASE.md`](docs/RELEASE.md) and [`docs/appstore/`](docs/appstore/): release guide and store copy

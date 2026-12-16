@@ -3,14 +3,27 @@ options:
   bundleIdPrefix: com.dylanvo20k
   deploymentTarget: { iOS: "27.1" }
   createIntermediateGroups: true
+# Version and signing come from Config/Shared.xcconfig (and the git-ignored Config/Local.xcconfig).
+configFiles:
+  Debug: Config/Shared.xcconfig
+  Release: Config/Shared.xcconfig
 settings:
   base:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
     TARGETED_DEVICE_FAMILY: "1"
     GENERATE_INFOPLIST_FILE: YES
-    MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    DEAD_CODE_STRIPPING: YES
+  configs:
+    Release:
+      SWIFT_COMPILATION_MODE: wholemodule
+      SWIFT_OPTIMIZATION_LEVEL: "-O"
+      GCC_OPTIMIZATION_LEVEL: s
+      DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+      VALIDATE_PRODUCT: YES
+      STRIP_INSTALLED_PRODUCT: YES
+      STRIP_SWIFT_SYMBOLS: YES
+      ENABLE_TESTABILITY: NO
 targets:
   Alibi:
     type: application
@@ -18,10 +31,15 @@ targets:
     sources: [Alibi]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.dylanvo20k.alibi
+        PRODUCT_BUNDLE_IDENTIFIER: $(ALIBI_BUNDLE_IDENTIFIER)
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown"
         INFOPLIST_KEY_CFBundleDisplayName: Alibi
+        # No encryption beyond what the OS provides (export compliance).
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        # Games > Puzzle. Subject to spike S1 (docs/RELEASE.md): if the on-device model is unavailable to
+        # game-category apps, fall back to public.app-category.entertainment.
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.puzzle-games
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
   AlibiTests:

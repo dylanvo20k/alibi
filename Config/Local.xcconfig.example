@@ -1,0 +1,10 @@
+// Config/Local.xcconfig (git-ignored). Copy this file to Local.xcconfig and fill in your team.
+//
+// Put your Team ID after the = sign. Find it at https://developer.apple.com/account under Membership details (ten characters,
+// letters and digits). A free Personal Team also works for running on your own iPhone, but only a paid
+// Apple Developer Program team can archive for TestFlight and the App Store.
+DEVELOPMENT_TEAM =
+
+// Optional: a different bundle identifier while the paid team is not set up yet (a free team cannot
+// register an identifier that another team already owns).
+// ALIBI_BUNDLE_IDENTIFIER = com.example.alibi

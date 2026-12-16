@@ -137,6 +137,42 @@ fi
 forbid '\b(UIScreen|UIDevice|userInterfaceIdiom|UIInterfaceOrientation|UIDeviceOrientation|interfaceOrientation)\b' \
   "UI/ uses no device, screen or orientation APIs" Alibi/UI
 
+# PLAN-GAME 6.2 row 9: the app makes no network connection (openURL to Settings is fine).
+forbid '\b(URLSession|NSURLConnection|NWConnection|NWListener|NWBrowser|NWPathMonitor|WKWebView|SFSafariViewController|CFNetwork|CFStream|URLRequest)\b|^[[:space:]]*import[[:space:]]+(Network|WebKit|SafariServices|CFNetwork)\b' \
+  "app code uses no networking APIs" Alibi
+
+# PLAN-GAME 6.2 row 8: required-reason APIs must be declared in the privacy manifest.
+MANIFEST="Alibi/Resources/PrivacyInfo.xcprivacy"
+if [[ ! -f "$MANIFEST" ]]; then
+  echo "FAIL: $MANIFEST is missing"
+  FAILURES=$((FAILURES + 1))
+else
+  # require_reason CATEGORY PATTERN
+  require_reason() {
+    local category="$1" pattern="$2" hits
+    hits="$(grep -RnE --include='*.swift' "$pattern" Alibi || true)"
+    if [[ -n "$hits" ]] && ! grep -q "NSPrivacyAccessedAPICategory$category" "$MANIFEST"; then
+      echo "FAIL: required-reason API ($category) used but not declared in $MANIFEST"
+      echo "$hits" | sed 's/^/    /'
+      FAILURES=$((FAILURES + 1))
+    else
+      if [[ -n "$hits" ]]; then echo "ok:   required-reason API $category: used and declared"
+      else echo "ok:   required-reason API $category: not used"; fi
+    fi
+  }
+  require_reason FileTimestamp '\b(modificationDate|creationDate|contentModificationDate|fileModificationDate|creationDateKey|contentModificationDateKey|attributesOfItem|getattrlist|fstat|lstat)\b|\bstat\('
+  require_reason SystemBootTime '\b(systemUptime|mach_absolute_time|mach_continuous_time|CACurrentMediaTime)\b'
+  require_reason DiskSpace '\b(volumeAvailableCapacity[A-Za-z]*|volumeTotalCapacity|systemFreeSize|systemSize|statfs|statvfs)\b'
+  require_reason ActiveKeyboards '\bactiveInputModes\b'
+  require_reason UserDefaults '\b(UserDefaults|NSUserDefaults|@AppStorage)\b'
+  if ! plutil -extract NSPrivacyTracking raw "$MANIFEST" 2>/dev/null | grep -qx false; then
+    echo "FAIL: $MANIFEST must set NSPrivacyTracking to false"
+    FAILURES=$((FAILURES + 1))
+  else
+    echo "ok:   privacy manifest: no tracking"
+  fi
+fi
+
 if [[ $FAILURES -gt 0 ]]; then
   printf "\n%s layering check(s) failed.\n" "$FAILURES" >&2
   exit 1
