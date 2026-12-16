@@ -238,8 +238,11 @@ enum MonologuePlanner {
         }
     }
 
+    /// The topic as a noun phrase for prose. Question-shaped labels ("Where they were") read as "their whereabouts".
     static func topicLabel(_ id: TopicID, in caseFile: CaseFile) -> String {
-        lowercasedFirst(caseFile.topics.first { $0.id == id }?.label ?? id.rawValue)
+        let label = caseFile.topics.first { $0.id == id }?.label ?? id.rawValue
+        if label.lowercased().hasPrefix("where ") { return "their whereabouts" }
+        return lowercasedFirst(label)
     }
 
     static func name(_ id: SuspectID, in caseFile: CaseFile) -> String {

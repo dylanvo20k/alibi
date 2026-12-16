@@ -38,13 +38,13 @@ struct ScriptedMonologue: Monologuing {
         case .firstLook:
             "Nobody solves anything standing in the doorway. Look around. Touch the brass. Take what the room gives you."
         case .confront(_, let name, let story, let item):
-            "\(name) told me \"\(story)\" Funny thing, the \(item) tells it different. Time to put it on the table in front of \(name)."
+            "\(name) told me \"\(story)\" Funny thing, the \(item) tells it different. Time to put it on the table in front of \(surname(name))."
         case .compare(let first, let second):
             "\(capitalized(first)) and \(second) can't both be right. Lay them side by side in the notebook and see which one blinks."
         case .pin(_, let name, let topic):
-            "\(name) sang a different tune about \(topic). A tune like that is worth writing down. Pin it before it fades."
+            "\(surname(name)) sang a different tune about \(topic). A tune like that is worth writing down. Pin it before it fades."
         case .probe(_, let name, let topic, let item):
-            "The \(item) has something to say about \(topic). Nobody's asked \(name) about that yet. Maybe I should."
+            "The \(item) has something to say about \(topic). Nobody's asked \(surname(name)) about that yet. Maybe I should."
         case .meet(_, let name):
             "\(name) hasn't said a word to me all night. Quiet ones keep the best secrets."
         case .search(let found, let total):
@@ -52,6 +52,11 @@ struct ScriptedMonologue: Monologuing {
         case .decide:
             "The notebook's as full as it's going to get. Read it once more, then name a name and make it stick."
         }
+    }
+
+    /// "Dr. Imogen Vance" -> "Vance", for the second mention in a line.
+    static func surname(_ name: String) -> String {
+        name.split(separator: " ").last.map(String.init) ?? name
     }
 
     private static func count(_ n: Int, _ one: String, _ many: String) -> String {
