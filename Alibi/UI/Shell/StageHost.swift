@@ -5,6 +5,7 @@ import SwiftUI
 struct StageHost: View {
     @Environment(GameStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(ReconstructionDirector.self) private var reconstruction: ReconstructionDirector?
     /// The diorama, built once per launch by the shell. Nil until it is ready.
     var blueprint: SceneBlueprint?
     /// Height of the compact panel sheet over the bottom edge; 0 when there is none.
@@ -23,6 +24,11 @@ struct StageHost: View {
         .background(Theme.night)
         .overlay(alignment: .topLeading) {
             SceneHUD()
+                .padding(.horizontal)
+                .padding(.top, 8)
+        }
+        .overlay(alignment: .top) {
+            ReconstructionCaptionOverlay()
                 .padding(.horizontal)
                 .padding(.top, 8)
         }
@@ -46,7 +52,8 @@ struct StageHost: View {
         if let blueprint, !StageLaunch.usesStub {
             SceneStageView(blueprint: blueprint, snapshot: StageLaunch.snapshot(store.sceneSnapshot),
                            options: StageOptions(covered: coverage.covered, reduceMotion: reduceMotion,
-                                                 frozen: StageLaunch.frozen),
+                                                 frozen: StageLaunch.frozen,
+                                                 reconstruction: reconstruction?.playback),
                            onTap: onTap)
         } else if StageLaunch.usesStub {
             StageStub(caseFile: store.caseFile, snapshot: store.sceneSnapshot, coverage: coverage, onTap: onTap)
