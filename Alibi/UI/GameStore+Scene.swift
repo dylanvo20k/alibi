@@ -36,7 +36,8 @@ extension GameStore {
             revealBeat: revealBeat)
     }
 
-    var sceneSnapshot: SceneSnapshot { SceneDirector.snapshot(from: sceneInput) }
+    /// The voice layer only adds who is talking aloud on top of the director's snapshot.
+    var sceneSnapshot: SceneSnapshot { VoiceDirector.shared.stage.apply(to: SceneDirector.snapshot(from: sceneInput)) }
 
     /// Evidence taken into the notebook, out of everything in the case.
     var evidenceProgress: (found: Int, total: Int) {

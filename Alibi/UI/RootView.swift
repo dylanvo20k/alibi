@@ -5,6 +5,7 @@ import SwiftUI
 struct RootView: View {
     var body: some View {
         GameShellView()
+            .voiceInterrogation()
             .modifier(ForcedLayout())
             .preferredColorScheme(.dark)
             .tint(Theme.accent)

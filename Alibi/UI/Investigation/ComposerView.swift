@@ -17,7 +17,14 @@ struct ComposerView: View {
         let blank = store.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 
         VStack(alignment: .leading, spacing: 8) {
-            status(left: left, name: name, canAsk: canAsk)
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 4) {
+                    status(left: left, name: name, canAsk: canAsk)
+                    if VoiceFeature.isEnabled { VoiceStatusLine() }
+                }
+                Spacer(minLength: 0)
+                if VoiceFeature.isEnabled { VoiceRepliesToggle() }
+            }
             HStack(alignment: .bottom, spacing: 10) {
                 presentButton(enabled: enabled)
                 TextField(canAsk ? "Ask a question" : "No questions left",
@@ -31,6 +38,7 @@ struct ComposerView: View {
                     .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 20))
                     .disabled(!canAsk || store.state?.verdict != nil)
                     .accessibilityHint("Up to \(GameStore.draftLimit) characters.")
+                if VoiceFeature.isEnabled { VoiceMicButton(suspect: suspect) }
                 Button(action: store.send) {
                     Label("Send", systemImage: "arrow.up.circle.fill")
                         .labelStyle(.iconOnly)
