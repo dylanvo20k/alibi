@@ -91,7 +91,8 @@ struct RunTrackerTests {
         state.recordReply(reply(counts: false), from: bell)  // refunded
         state.close(with: verdict(.solved))
 
-        let record = try #require(tracker.finish(caseFile: file, state: state))
+        let finished = tracker.finish(caseFile: file, state: state)
+        let record = try #require(finished)
         #expect(record.questionsAsked == 2)
         #expect(record.deceptionsTotal == 8)
         #expect(record.deceptionsBroken == 1)             // vance-toast is truthful, so it does not count
@@ -110,7 +111,8 @@ struct RunTrackerTests {
         tracker.begin(caseID: file.id)
         #expect(tracker.finish(caseFile: file, state: state) == nil)
         state.close(with: verdict(.wrongCulprit))
-        let record = try #require(tracker.finish(caseFile: file, state: state))
+        let finished = tracker.finish(caseFile: file, state: state)
+        let record = try #require(finished)
         #expect(record.allEvidenceAfter == nil)
     }
 }

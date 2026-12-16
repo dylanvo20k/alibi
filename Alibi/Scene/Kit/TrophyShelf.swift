@@ -163,7 +163,7 @@ enum TrophyShelf {
             let a = Float.pi * (1.1 - 1.45 * Float(i) / 9)
             hook.append([0.06 * cos(a), 0.34 + 0.06 * sin(a), 0])
         }
-        hook += [[0.0, 0.245], [0.0, 0.215]]
+        hook += [[0.0, 0.245, 0], [0.0, 0.215, 0]]
         for (a, b) in zip(hook, hook.dropFirst()) { p.rod(from: a, to: b, radius: 0.017, P.brass, segments: 6) }
         p.add(MeshMath.sphere(radius: 0.022, segments: 8, rings: 6), P.brass, at: [0, 0.18, 0])
         return p
