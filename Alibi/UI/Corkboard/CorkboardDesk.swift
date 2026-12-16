@@ -49,6 +49,9 @@ final class CorkboardDesk {
     @ObservationIgnored private var messageToken = UUID()
     /// How long a slack string hangs before it drops. Tests shorten it.
     @ObservationIgnored var clearedLinger: Duration = .seconds(1.6)
+    /// The judge call in flight, and the slack string waiting to drop. Internal so tests can await them.
+    @ObservationIgnored var pendingCheck: Task<Void, Never>?
+    @ObservationIgnored var pendingDrop: Task<Void, Never>?
 
     let caseID: String
 
@@ -173,7 +176,7 @@ final class CorkboardDesk {
         }
         local[key] = CorkThread(a.id, b.id, state: .checking)
         show(.init(tone: .info, title: "Checking…", text: "Can \(a.title) and \(b.title) both be telling the truth?"))
-        Task { [weak self] in
+        pendingCheck = Task { [weak self] in
             await store.compare(ea, eb)
             self?.finishCheck(key: key, a: a, b: b, store: store)
         }
@@ -190,7 +193,7 @@ final class CorkboardDesk {
         let text = finding?.explanation ?? "Nothing in these two statements clearly conflicts."
         show(.init(tone: .cleared, title: finding?.relation == .consistent ? "They agree" : "No clear conflict", text: text))
         let linger = clearedLinger
-        Task { [weak self] in
+        pendingDrop = Task { [weak self] in
             try? await Task.sleep(for: linger)
             guard let self, self.local[key]?.state == .cleared else { return }
             self.local[key] = nil

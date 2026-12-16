@@ -13,6 +13,10 @@ struct NotebookView: View {
 
     var body: some View {
         List {
+            if CorkboardEntryButton.replacesCompare(voiceOver: voiceOver) {
+                Section { CorkboardEntryButton() }
+                    .listRowBackground(Theme.cardBackground)
+            }
             if let finding = store.lastFinding {
                 Section {
                     FindingCard(finding: finding)
@@ -103,7 +107,7 @@ struct NotebookView: View {
                 .disabled(picked.count != 2)
             }
         } else if CorkboardEntryButton.replacesCompare(voiceOver: voiceOver) {
-            CorkboardEntryButton()
+            EmptyView()
         } else if entries(.statement).count >= 2 {
             Button {
                 store.clearFinding()
