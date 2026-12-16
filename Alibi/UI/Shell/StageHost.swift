@@ -14,17 +14,32 @@ struct StageHost: View {
     var isSplit: Bool
     var onTap: @MainActor (SceneTarget) -> Void
     @State private var homeCardHeight: CGFloat = 0
+    @State private var narration = AudioDescriptionController()
 
     var body: some View {
         GeometryReader { proxy in
-            stage(coverage: coverage(proxy))
+            let coverage = coverage(proxy)
+            stage(coverage: coverage)
+                .accessibilityHidden(describesStage)
                 .ignoresSafeArea()
+                .overlay {
+                    if describesStage {
+                        DioramaAccessibilityLayer(layout: blueprint?.layout, coverage: coverage,
+                                                  narration: narration, onTap: onTap)
+                            .ignoresSafeArea()
+                    }
+                }
         }
         .background(Theme.night)
         .overlay(alignment: .topLeading) {
-            SceneHUD()
-                .padding(.horizontal)
-                .padding(.top, 8)
+            VStack(alignment: .leading, spacing: 8) {
+                SceneHUD()
+                if AudioDescribedFeature.isEnabled {
+                    AudioDescriptionBar(layout: blueprint?.layout, narration: narration)
+                }
+            }
+            .padding(.horizontal)
+            .padding(.top, 8)
         }
         .overlay(alignment: .bottom) {
             if isSplit, store.phase == .investigation, let evidence = store.examining {
@@ -41,6 +56,9 @@ struct StageHost: View {
         }
         .animation(reduceMotion ? nil : .snappy, value: store.examining)
     }
+
+    /// The accessible diorama layer stands in for the 3D stage (not for the text stub, which is accessible).
+    private var describesStage: Bool { AudioDescribedFeature.isEnabled && !StageLaunch.usesStub }
 
     @ViewBuilder private func stage(coverage: StageCoverage) -> some View {
         if let blueprint, !StageLaunch.usesStub {
