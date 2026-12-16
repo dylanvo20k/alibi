@@ -1,0 +1,49 @@
+import Foundation
+import simd
+import Testing
+@testable import Alibi
+
+@Suite struct PaletteTests {
+    @Test func everyColourHasAnRGBInRange() {
+        for c in PaletteColor.allCases {
+            let v = Palette.rgb(c)
+            #expect(v.min() >= 0 && v.max() <= 1, "\(c)")
+        }
+        #expect(simd_distance(Palette.rgb(.brass), SIMD3(0xD4, 0xA6, 0x4A) / 255) < 1e-6)
+    }
+
+    @Test(arguments: [PaletteColor.vanceTeal, .parkMustard, .bellBurgundy])
+    func suspectAccentsContrastWithWalls(_ accent: PaletteColor) {
+        #expect(Palette.contrast(accent, .slate) >= 3, "\(accent): \(Palette.contrast(accent, .slate))")
+    }
+
+    @Test func accentsAreDistinctFromEachOther() {
+        let accents: [PaletteColor] = [.vanceTeal, .parkMustard, .bellBurgundy]
+        for a in accents { for b in accents where a != b { #expect(abs(Palette.hue(a) - Palette.hue(b)) > 30) } }
+    }
+
+    @Test func mustardIsMoreOrangeThanBrass() {
+        // Hue angle: lower is redder. Mustard must read as paint, not as the "tap me" metal.
+        #expect(Palette.hue(.parkMustard) + 6 < Palette.hue(.brass))
+    }
+
+    @Test func materialTableFitsTheBudget() {
+        #expect(Palette.materials.count <= 16)
+        #expect(Set(Palette.materials).count == Palette.materials.count)
+        #expect(Palette.materials.filter { $0.color == .brass }.allSatisfy { $0.finish == .metal })
+        #expect(!Palette.materials.contains { $0.color == .alarm || $0.color == .night })
+    }
+
+    @Test func roomValuesStepFromFloorToWallToTrim() {
+        // Three values per room: floor darkest, walls mid, trim lighter; no two adjacent surfaces share a value.
+        let floor = Palette.luminance(.slateDeep), wall = Palette.luminance(.slate), trim = Palette.luminance(.slateLight)
+        #expect(floor < wall && wall < trim)
+        #expect(Palette.contrast(.slateDeep, .slate) > 1.15)
+        #expect(Palette.contrast(.slate, .slateLight) > 1.3)
+        #expect(Palette.contrast(.plywood, .slate) > 4)
+    }
+
+    @Test func noSurfaceIsPureBlack() {
+        for m in Palette.materials { #expect(Palette.luminance(m.color) > 0.005, "\(m)") }
+    }
+}
