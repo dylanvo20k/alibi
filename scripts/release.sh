@@ -137,6 +137,10 @@ for symbol in ShellAutoplay; do
   if nm "$APP/Alibi" 2>/dev/null | grep -q "$symbol"; then die "debug-only $symbol is linked into Release"; fi
 done
 echo "ok:   debug-only autoplay is not in the Release binary"
+# The debug defaults keys (read through UserDefaults from -Alibi* launch arguments) are compiled out.
+LEAKS="$(strings -a "$APP/Alibi" | grep -E '^-?Alibi(Scene|SceneFreeze|StageStub|ForceLayout|TapMode|StageIBL|StageIBLExponent|Autoplay|Orientation)$' || true)"
+[[ -z "$LEAKS" ]] || die "debug launch arguments are still read in Release: $LEAKS"
+echo "ok:   no debug launch-argument keys in the Release binary"
 
 if [[ $DRY_RUN -eq 1 ]]; then
   step "Dry run complete: $ARCHIVE (unsigned, Alibi $VERSION build $BUILD)"
