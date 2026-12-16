@@ -66,6 +66,8 @@ struct VerdictSummaryView: View {
                 }
                 .cardStyle()
 
+                MorningPaperButton()
+
                 Button(action: store.restart) {
                     Label("Play Again", systemImage: "arrow.counterclockwise")
                         .frame(maxWidth: .infinity)

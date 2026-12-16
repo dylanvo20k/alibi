@@ -1,0 +1,170 @@
+import Foundation
+import Testing
+@testable import Alibi
+
+@Suite struct HeadlineTests {
+    typealias F = EngineFixtures
+    let vance = SuspectID(rawValue: "vance")
+    let bell = SuspectID(rawValue: "bell")
+    let park = SuspectID(rawValue: "park")
+
+    func verdict(_ outcome: Outcome, _ satisfied: Set<ProofGroup.Kind>) -> Verdict {
+        Verdict(rules: RulesResult(outcome: outcome, satisfied: satisfied),
+                motive: satisfied.contains(.motive) ? .established : .unsupported,
+                means: satisfied.contains(.means) ? .established : .partial,
+                opportunity: satisfied.contains(.opportunity) ? .established : .unsupported,
+                summary: "s", irrelevantItems: [], solutionNarrative: "n", origin: .scripted)
+    }
+
+    var lies: [HeadlineBrief.BrokenLie] {
+        [HeadlineBrief.BrokenLie(suspect: vance, speaker: "Dr. Imogen Vance", told: "I was counting the till.",
+                                 truth: "I borrowed Theo's key."),
+         HeadlineBrief.BrokenLie(suspect: bell, speaker: "Marcus Bell", told: "I never left the hall.",
+                                 truth: "I went up for a photograph at 8:50.")]
+    }
+
+    func brief(_ outcome: Outcome, accused: SuspectID, satisfied: Set<ProofGroup.Kind> = [.motive, .means]) throws -> HeadlineBrief {
+        HeadlineBrief(caseFile: try F.shippedHalley(), verdict: verdict(outcome, satisfied), accused: accused,
+                      brokenLies: lies, publishedOn: Date(timeIntervalSince1970: 1_797_000_000))
+    }
+
+    func names() throws -> [String] { try F.shippedHalley().suspects.map(\.name) }
+
+    // MARK: Flag
+
+    @Test func flagDefaultsOnAndCanBeTurnedOff() {
+        #expect(HeadlineFeature.isEnabled([]))
+        #expect(HeadlineFeature.isEnabled(["-AlibiFeatureheadline", "YES"]))
+        #expect(!HeadlineFeature.isEnabled(["-AlibiFeatureheadline", "NO"]))
+        #expect(HeadlineFeature.isEnabled(["-AlibiFeatureheadline"]))
+    }
+
+    // MARK: Brief
+
+    @Test func eventDropsInstructionsAndMovesToPastTense() {
+        let text = "Tonight the gala ran late. At 9:15 the lens was gone. Three people had the chance to take it. Question them, and show who did it."
+        #expect(HeadlineBrief.eventSummary(from: text) == "Last night the gala ran late. At 9:15 the lens was gone.")
+    }
+
+    @Test func wrongAccusationHidesTheCulprit() throws {
+        let b = try brief(.wrongCulprit, accused: bell)
+        #expect(b.forbiddenNames == ["Dr. Imogen Vance"])
+        #expect(!b.brokenLies.contains { $0.suspect == vance })
+        let facts = b.factLines.joined(separator: "\n")
+        #expect(!facts.contains("Vance"))
+        #expect(!facts.contains(b.motive))
+        #expect(b.pullQuote?.speaker == "Marcus Bell")
+    }
+
+    @Test func solvedBriefCarriesMotiveAndMethod() throws {
+        let b = try brief(.solved, accused: vance)
+        let facts = b.factLines.joined(separator: "\n")
+        #expect(facts.contains(b.method))
+        #expect(facts.contains("Why:"))
+        #expect(b.forbiddenNames.isEmpty)
+        #expect(b.pullQuote == FrontPage.PullQuote(text: "I borrowed Theo's key.", speaker: "Dr. Imogen Vance"))
+        #expect(b.findings.map(\.kind) == [.motive, .means, .opportunity])
+    }
+
+    @Test func weakCaseListsWhatWasMissing() throws {
+        let b = try brief(.rightCulpritWeakCase, accused: vance, satisfied: [.motive])
+        #expect(b.missing == [.means, .opportunity])
+        #expect(b.factLines.contains("Left unproven: means and opportunity."))
+    }
+
+    @Test func surnameSkipsTitles() {
+        #expect(HeadlineBrief.surname("Dr. Imogen Vance") == "Vance")
+        #expect(HeadlineBrief.nameTokens("Dr. Imogen Vance") == ["Imogen", "Vance"])
+    }
+
+    @Test func datelineIsStable() throws {
+        #expect(try brief(.solved, accused: vance).dateline.hasPrefix("Morning Edition · "))
+    }
+
+    // MARK: Template
+
+    @Test(arguments: [(Outcome.solved, "vance"), (.rightCulpritWeakCase, "vance"), (.wrongCulprit, "bell"), (.wrongCulprit, "park")])
+    func templatePassesTheGuard(outcome: Outcome, accused: String) async throws {
+        let b = try brief(outcome, accused: SuspectID(rawValue: accused))
+        let copy = TemplateFrontPageWriter.copy(for: b)
+        _ = try FrontPageGuard.check(copy, against: b, allSuspectNames: try names())
+        let page = await TemplateFrontPageWriter().write(b)
+        #expect(page.paragraphs.count == 2)
+        #expect(page.origin == .template)
+        #expect(page.outcome == outcome)
+    }
+
+    @Test func templateHeadlinesNameTheAccused() throws {
+        #expect(TemplateFrontPageWriter.copy(for: try brief(.solved, accused: vance)).headline == "Vance Named in Halley Lens Affair")
+        #expect(TemplateFrontPageWriter.copy(for: try brief(.wrongCulprit, accused: bell)).headline.contains("Bell"))
+    }
+
+    // MARK: Guard
+
+    func copy(headline: String = "Vance Named in Lens Theft", deck: String = "The curator is unmasked.",
+              byline: String = "By Ada Finch", lead: String = "Dr. Imogen Vance was named last night.",
+              follow: String = "The case held.") -> FrontPageCopy {
+        FrontPageCopy(headline: headline, deck: deck, byline: byline, lead: lead, follow: follow)
+    }
+
+    @Test func guardAcceptsGroundedCopyAndTidiesIt() throws {
+        let b = try brief(.solved, accused: vance)
+        let checked = try FrontPageGuard.check(copy(headline: "  \"Vance  Named in Lens Theft\" "), against: b, allSuspectNames: try names())
+        #expect(checked.headline == "Vance Named in Lens Theft")
+    }
+
+    @Test func guardRejectsTheHiddenCulprit() throws {
+        let b = try brief(.wrongCulprit, accused: bell)
+        #expect(throws: FrontPageGuard.Rejection.forbiddenName("Vance")) {
+            try FrontPageGuard.check(copy(headline: "Bell Cleared", lead: "Bell was cleared. VANCE is next."),
+                                     against: b, allSuspectNames: try names())
+        }
+    }
+
+    @Test func guardRejectsSuspectInByline() throws {
+        let b = try brief(.solved, accused: vance)
+        #expect(throws: FrontPageGuard.Rejection.unknownSuspect("Park")) {
+            try FrontPageGuard.check(copy(byline: "By Theo Park"), against: b, allSuspectNames: try names())
+        }
+    }
+
+    @Test func guardRequiresTheAccused() throws {
+        let b = try brief(.solved, accused: vance)
+        #expect(throws: FrontPageGuard.Rejection.accusedMissing) {
+            try FrontPageGuard.check(copy(headline: "Lens Found", lead: "A thief was named."), against: b, allSuspectNames: try names())
+        }
+    }
+
+    @Test func guardRejectsInventedTimes() throws {
+        let b = try brief(.solved, accused: vance)
+        #expect(throws: FrontPageGuard.Rejection.unknownTime("10:42")) {
+            try FrontPageGuard.check(copy(follow: "At 10:42 she fled."), against: b, allSuspectNames: try names())
+        }
+        // Times from the facts are fine.
+        _ = try FrontPageGuard.check(copy(follow: "At 9:15 the case was found open."), against: b, allSuspectNames: try names())
+    }
+
+    @Test func guardRejectsClaimsOfConviction() throws {
+        let b = try brief(.rightCulpritWeakCase, accused: vance, satisfied: [])
+        #expect(throws: FrontPageGuard.Rejection.wrongOutcome) {
+            try FrontPageGuard.check(copy(follow: "She confessed at once."), against: b, allSuspectNames: try names())
+        }
+    }
+
+    @Test func guardRejectsEmptyAndOverlongFields() throws {
+        let b = try brief(.solved, accused: vance)
+        #expect(throws: FrontPageGuard.Rejection.empty("deck")) {
+            try FrontPageGuard.check(copy(deck: "  "), against: b, allSuspectNames: try names())
+        }
+        #expect(throws: FrontPageGuard.Rejection.tooLong("headline")) {
+            try FrontPageGuard.check(copy(headline: "Vance " + String(repeating: "x", count: 100)), against: b, allSuspectNames: try names())
+        }
+    }
+
+    @Test func wordMatchIsWholeWordAndCaseAware() {
+        #expect(FrontPageGuard.containsWord("Park", in: "Theo Park said"))
+        #expect(FrontPageGuard.containsWord("Park", in: "PARK SPEAKS"))
+        #expect(!FrontPageGuard.containsWord("Park", in: "a walk in the park"))
+        #expect(!FrontPageGuard.containsWord("Bell", in: "Bellamy"))
+    }
+}
