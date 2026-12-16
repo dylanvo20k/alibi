@@ -32,3 +32,8 @@ The feature is on by default. To turn it off, pass `-AlibiFeatureheadline NO`.
 - The live path has not been tried on hardware in this prototype. In scripted mode, and on the simulator without the model, you get the template page.
 - The page is written again each time the sheet opens. It is not cached per verdict.
 - The masthead, volume line and weather line are fixed flavour text. They are not drawn from the case.
+- In debug builds with `-AlibiHeadlineOpen YES`, the share image is also written to the app's `Documents/morning-paper.png` so it can be checked without tapping Share.
+
+## Verified
+
+`scripts/check.sh` passes: the layering greps, the build, and all 295 tests, including `HeadlineTests`. In scripted mode on an iPhone Duo simulator, the autoplay launch opens the sheet. The full page was checked both on screen and as the rendered share image.
