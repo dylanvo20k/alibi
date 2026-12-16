@@ -12,9 +12,11 @@ struct AlibiApp: App {
                 RootView()
                     .environment(environment.store)
             case .requiresIntelligence(let reason):
+                // A new reason (say the model arrives but the language is unsupported) starts a fresh gate.
                 RequiresIntelligenceView(reason: reason) {
                     environment = AppEnvironment.make()
                 }
+                .id(reason)
             }
         }
     }

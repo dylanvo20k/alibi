@@ -1,0 +1,20 @@
+// Config/Shared.xcconfig
+// Build settings shared by every configuration of every target. project.yml points both Debug and
+// Release at this file. Signing identity lives in Local.xcconfig, which is git-ignored, so the team ID
+// is never committed and a clean clone still builds for the simulator.
+
+// Version. release.sh overrides both on the command line: the marketing version from its --version flag
+// (or this value), the build number from `git rev-list --count HEAD`, so it only ever rises.
+MARKETING_VERSION = 0.9.0
+CURRENT_PROJECT_VERSION = 1
+
+// Signing. Automatic signing with the team from Local.xcconfig. Empty means "no team": simulator builds
+// and unsigned archives (release.sh --dry-run) still work.
+CODE_SIGN_STYLE = Automatic
+DEVELOPMENT_TEAM =
+
+// The app's bundle identifier (project.yml reads it). Local.xcconfig may override it.
+ALIBI_BUNDLE_IDENTIFIER = com.dylanvo20k.alibi
+
+// Copy Local.xcconfig.example to Local.xcconfig and set your team ID there.
+#include? "Local.xcconfig"
