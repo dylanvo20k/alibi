@@ -163,6 +163,10 @@ Duo displays), sets the status bar to 9:41 with full bars, launches a Debug buil
 verdict), checks every image's size and alpha with `sips`, writes `build/appstore-shots/en-US/<set>/NN-<frame>.png`
 and deletes its simulators (one booted at a time). It needs no UI test target. simctl writes PNGs with an
 alpha channel, so the script flattens each one (through a maximum-quality JPEG) before checking it.
+The Duo's inner display cannot be unfolded from the command line, and captures black while the simulator is
+folded. For the duo-inner set: run `scripts/appstore-shots.sh --sets duo-outer,duo-inner --keep`; when it
+reports the inner display is blank, open Simulator.app, unfold the iPhone Duo in its window, and run
+`scripts/appstore-shots.sh --no-build --sets duo-inner` (it reuses the kept simulator and deletes it at the end).
 `--landscape` adds a landscape set through the Debug-only `-AlibiOrientation` argument; screens that only allow
 portrait (the verdict, at the time of writing) stay portrait and are reported as the wrong size. Portrait is
 what the store needs. Pick the best 5 to 8 per set and upload them in App

@@ -9,7 +9,7 @@
 #   iphone-6.9  iPhone 16 Pro Max   1320 x 2868   "Dynamic Island (large)"; covers the large iPhone requirement
 #   iphone-6.3  iPhone 17 Pro       1206 x 2622   "Dynamic Island (medium)"; required for every iPhone app
 #   duo-outer   iPhone Duo outer    1398 x 2034   required from April 2027 for apps built with the iOS 27.1 SDK
-#   duo-inner   iPhone Duo inner    2007 x 2853
+#   duo-inner   iPhone Duo inner    2007 x 2853   needs the simulator unfolded by hand first (see docs/RELEASE.md)
 #
 # Each set gets its own simulator, created here and deleted afterwards (never a shared one). The app is a Debug
 # build launched with -AlibiForceScripted YES (scripted replies, so the text is real game text), -AlibiSceneFreeze
@@ -33,6 +33,8 @@ KEEP=0
 READY_TIMEOUT=120
 BUNDLE_ID="com.dylanvo20k.alibi"
 RUNTIME_PHONE="com.apple.CoreSimulator.SimRuntime.iOS-27-2"
+# A capture smaller than this is a blank (black) screen.
+BLANK_BYTES=250000
 RUNTIME_DUO="com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4"
 
 while [[ $# -gt 0 ]]; do
@@ -57,7 +59,7 @@ set_spec() {
     iphone-6.9) echo "com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro-Max|$RUNTIME_PHONE||1320x2868" ;;
     iphone-6.3) echo "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro|$RUNTIME_PHONE||1206x2622" ;;
     duo-outer) echo "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo|$RUNTIME_DUO|1|1398x2034" ;;
-    duo-inner) echo "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo|$RUNTIME_DUO|0|2007x2853" ;;
+    duo-inner) echo "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo|$RUNTIME_DUO|3|2007x2853" ;;
     *) echo "Unknown set: $1" >&2; exit 2 ;;
   esac
 }
@@ -123,6 +125,22 @@ for set in "${set_list[@]}"; do
   simulator_for "$type" "$runtime" >/dev/null
   udid=""
   for i in "${!SIM_KEYS[@]}"; do [[ "${SIM_KEYS[$i]}" == "$type" ]] && udid="${SIM_IDS[$i]}"; done
+  # The Duo's inner display (display 3) cannot be unfolded from the command line; while the simulator is
+  # folded it captures black. Check once and explain, instead of timing out on every frame.
+  if [[ "$set" == duo-inner ]]; then
+    probe="$OUT/.inner-probe.png"
+    mkdir -p "$OUT"
+    xcrun simctl io "$udid" screenshot --display=3 --type=png "$probe" >/dev/null 2>&1 || true
+    if [[ ! -f "$probe" || $(stat -f %z "$probe") -lt $BLANK_BYTES ]]; then
+      echo "  FAIL  duo-inner: the inner display is blank because the simulator is folded."
+      echo "        Run with --keep, open Simulator.app, unfold the iPhone Duo in its window, then rerun"
+      echo "        scripts/appstore-shots.sh --no-build --sets duo-inner --keep"
+      FAILED=$((FAILED + 1))
+      rm -f "$probe"
+      continue
+    fi
+    rm -f "$probe"
+  fi
   orientations=(portrait)
   [[ $LANDSCAPE -eq 1 ]] && orientations+=(landscape)
   for orientation in "${orientations[@]}"; do
@@ -167,6 +185,10 @@ for set in "${set_list[@]}"; do
         # maximum-quality JPEG (no alpha) back to PNG.
         sips -s format jpeg -s formatOptions 100 "$file" --out "$file.jpg" >/dev/null 2>&1 \
           && sips -s format png "$file.jpg" --out "$file" >/dev/null 2>&1 && rm -f "$file.jpg"
+        if [[ $(stat -f %z "$file") -lt $BLANK_BYTES ]]; then
+          printf '  FAIL  %-32s blank screen\n' "$(basename "$file")"
+          FAILED=$((FAILED + 1))
+        fi
         if sips -g hasAlpha "$file" | grep -q 'hasAlpha: yes'; then
           printf '  FAIL  %-32s has an alpha channel\n' "$(basename "$file")"
           FAILED=$((FAILED + 1))
