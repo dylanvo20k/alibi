@@ -26,6 +26,14 @@ struct MonologueSection: View {
                 Text(footer)
             }
             .listRowBackground(Theme.cardBackground)
+            #if DEBUG
+            .task {
+                // `-AlibiMonologueThink YES`: think once when the section first shows, for screenshots.
+                if UserDefaults.standard.bool(forKey: "AlibiMonologueThink"), monologue.budget.used == 0 {
+                    monologue.think(in: store)
+                }
+            }
+            #endif
         }
     }
 
