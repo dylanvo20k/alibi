@@ -59,12 +59,14 @@ struct OverheardPlanner: Sendable {
     }
 
     /// The next conversation that is ready, or nil. When several pairs are ready, the one left alone
-    /// longest goes first; ties follow the order of `pairs`.
-    func nextCue(transcripts: [SuspectID: [ChatMessage]], history: [OverheardRecord]) -> OverheardCue? {
+    /// longest goes first; ties follow the order of `pairs`. A pair never talks while one of them is
+    /// with the detective (`busy`).
+    func nextCue(transcripts: [SuspectID: [ChatMessage]], history: [OverheardRecord],
+                 busy: SuspectID? = nil) -> OverheardCue? {
         let counts = Self.replyCounts(transcripts)
         let heard = heardMemories(transcripts: transcripts, history: history)
         var best: (cue: OverheardCue, away: Int)?
-        for pair in pairs {
+        for pair in pairs where busy.map({ !pair.contains($0) }) ?? true {
             let past = history.filter { $0.plan.cue.pair == pair }
             guard past.count < conversationsPerPair else { continue }
             let away = timeAway(for: pair, counts: counts, history: history)

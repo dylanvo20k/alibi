@@ -58,7 +58,7 @@ final class OverheardDesk {
         guard store.phase == .investigation, let state = store.state, state.verdict == nil,
               !isListening, let planner = planner(in: store)
         else { return nil }
-        return planner.nextCue(transcripts: state.transcripts, history: history)
+        return planner.nextCue(transcripts: state.transcripts, history: history, busy: store.selectedSuspect)
     }
 
     var latest: OverheardRecord? { history.last }

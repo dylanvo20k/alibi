@@ -172,6 +172,14 @@ private enum H {
         #expect(planner.nextCue(transcripts: transcripts, history: [record, record2]) == nil)
     }
 
+    @Test func aPairWithSomeoneUnderQuestioningStaysQuiet() throws {
+        let caseFile = try H.caseFile()
+        let transcripts = [H.vance: H.transcript(replies: 2, from: H.vance)]
+        #expect(H.planner(caseFile).nextCue(transcripts: transcripts, history: [])?.pair == H.parkBell)
+        #expect(H.planner(caseFile).nextCue(transcripts: transcripts, history: [], busy: H.park) == nil)
+        #expect(H.planner(caseFile).nextCue(transcripts: transcripts, history: [], busy: H.vance)?.pair == H.parkBell)
+    }
+
     @Test func longestLeftAloneGoesFirst() throws {
         let caseFile = try H.caseFile()
         let planner = H.planner(caseFile)

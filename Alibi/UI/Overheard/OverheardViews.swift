@@ -38,6 +38,14 @@ struct OverheardChip: View {
                 .opacity(store.isAnswering ? 0.6 : 1)
                 .accessibilityLabel("\(store.name(of: cue.pair.first)) and \(store.name(of: cue.pair.second)) are talking")
                 .accessibilityHint("Listen in")
+                #if DEBUG
+                .task(id: cue) {
+                    // `-AlibiOverheardAutolisten YES` opens a waiting conversation for screenshots.
+                    guard UserDefaults.standard.bool(forKey: "AlibiOverheardAutolisten") else { return }
+                    try? await Task.sleep(for: .seconds(1.5))
+                    if !Task.isCancelled { desk.listen(in: store) }
+                }
+                #endif
             } else if !desk.history.isEmpty {
                 Button { desk.isPresented = true } label: {
                     Label("Overheard \(desk.history.count)", systemImage: "ear")

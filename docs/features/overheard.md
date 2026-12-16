@@ -28,7 +28,8 @@ Layers follow PLAN section 3 and PLAN-3D section 5.
   nook) is beside him. The Dome Room and the key nook only meet at a corner, so Vance and Park never talk.
 - A pair talks once the detective has had 2 counted replies from *other* suspects since the pair last
   talked. Questioning Park lets Vance and Bell talk; questioning Vance lets Park and Bell talk;
-  questioning Bell keeps everyone apart. Refunded replies do not count.
+  questioning Bell keeps everyone apart. Refunded replies do not count, and a pair never talks while one
+  of them is the suspect selected for questioning.
 - At most 2 conversations per pair, each on a topic both have a memory on and have not discussed yet.
   Topics with more stories the player has not heard come first. The speaker with something new opens.
 - Overhearing is free (no question is spent), but it has to be earned by spending questions elsewhere.
@@ -69,11 +70,14 @@ xcrun simctl launch <udid> com.dylanvo20k.alibi -AlibiForceScripted YES -AlibiFe
 ```
 
 1. Begin the case, tap Theo Park and ask him two questions.
-2. The chip "Imogen and Marcus are whispering" appears at the top left of the scene. Tap it.
+2. The chip "Marcus and Imogen are whispering" appears at the top left of the scene. Tap it.
 3. Watch the figures take turns in the diorama while the lines stream in the sheet. Tap "Note it" on any
    line marked NEW LEAD.
 4. Question Dr. Vance twice to let Park and Bell talk. Once you have heard their other stories, they turn
    to the stairs: note Park's line and present it to Bell.
+
+For a hands-off look, `-AlibiAutoplay breakVance -AlibiOverheardAutolisten YES` (debug builds) plays the
+opening, then opens the waiting Park and Bell conversation.
 
 Tests: `AlibiTests/Overheard/OverheardTests.swift` (adjacency, planner timing and topic choice, claim
 scoping, dialogue with fake sessions including guard and error fallbacks, staging, store flow from cue to
