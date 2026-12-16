@@ -10,6 +10,7 @@ struct GameShellView: View {
     @State private var sheetHeight: CGFloat = 0
     @State private var confirmRestart = false
     @State private var blueprint: SceneBlueprint?
+    @State private var isTablePose = false
 
     static let peek = PresentationDetent.height(96)
     /// Tall enough for the reveal's caption and its Skip button.
@@ -23,10 +24,11 @@ struct GameShellView: View {
 
     var body: some View {
         NavigationStack {
-            StageArrangement {
+            StageArrangement(stacksVertically: showsTable) {
                 StageHost(blueprint: blueprint, sheetHeight: showsSheet ? sheetHeight : 0, isSplit: !isCompact, onTap: handleTap)
+                    .overlay(alignment: .bottom) { if showsTable { TableCaptionView() } }
             } panel: {
-                PanelHost(hostsExamineCard: false)
+                PanelHost(hostsExamineCard: false, showsTable: showsTable)
             }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -35,6 +37,7 @@ struct GameShellView: View {
             .toolbar { toolbar }
         }
         .background(Theme.night)
+        .observesTentPose($isTablePose)
         .sheet(isPresented: Binding(get: { showsSheet }, set: { _ in })) {
             PanelHost(hostsExamineCard: true)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sheetHeight = $0 }
@@ -75,6 +78,12 @@ struct GameShellView: View {
             }
             #endif
         }
+    }
+
+    /// Half open on the inner display: the interrogation table (scene above, table below).
+    private var showsTable: Bool {
+        TentPolicy.showsTable(enabled: TentMode.isEnabled, tablePose: isTablePose,
+                              isRegularWidth: !isCompact, isInvestigating: store.phase == .investigation)
     }
 
     /// Compact width: one non-modal sheet for every phase but home.

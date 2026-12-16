@@ -6,6 +6,8 @@ struct PanelHost: View {
     @Environment(GameStore.self) private var store
     /// Compact width shows the examine card here; regular width shows it over the scene.
     var hostsExamineCard: Bool
+    /// The half-open interrogation table replaces the case panel during the investigation.
+    var showsTable = false
 
     var body: some View {
         @Bindable var store = store
@@ -32,7 +34,9 @@ struct PanelHost: View {
                 BriefingCard().padding()
             }
         case .investigation:
-            if hostsExamineCard, let evidence = store.examining {
+            if showsTable {
+                InterrogationTable()
+            } else if hostsExamineCard, let evidence = store.examining {
                 ScrollView {
                     ExamineCard(evidence: evidence, floating: false)
                         .padding()

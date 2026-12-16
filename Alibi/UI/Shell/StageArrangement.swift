@@ -10,8 +10,11 @@ struct StageArrangement<Stage: View, Panel: View>: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     private let stage: Stage
     private let panel: Panel
+    /// Interrogation table (half-open device): always scene above, panel below.
+    private let stacksVertically: Bool
 
-    init(@ViewBuilder stage: () -> Stage, @ViewBuilder panel: () -> Panel) {
+    init(stacksVertically: Bool = false, @ViewBuilder stage: () -> Stage, @ViewBuilder panel: () -> Panel) {
+        self.stacksVertically = stacksVertically
         self.stage = stage()
         self.panel = panel()
     }
@@ -23,7 +26,7 @@ struct StageArrangement<Stage: View, Panel: View>: View {
             } secondary: {
                 panel
             }
-            .arrangementViewStyle(.split)
+            .arrangementViewStyle(stacksVertically ? .split.axes(.vertical) : .split)
         } else {
             stage
         }
