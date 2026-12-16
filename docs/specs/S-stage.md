@@ -159,6 +159,11 @@ and turns at 20 degrees per second; back to rest when examining ends. Presented 
 prop (or a paper card) pops up 45 cm in front of the figure with a 0.3 s overshoot, replaced on a new token and
 removed when `presented` is nil. Frozen: particles off, glints at full scale, no turning.
 
+### Stage/StageEnvironment.swift
+
+The ambient fill (spike 3): an equirectangular gradient drawn with Core Graphics from palette colours, turned into
+an `EnvironmentResource`, set as `ImageBasedLightComponent` on the root with receivers on every model.
+
 ### Stage/StageCoordinator.swift
 
 `@MainActor final class StageCoordinator`. Built once per `SceneStageView` identity; holds the realized scene, the
@@ -183,6 +188,12 @@ turns the diorama root in `overview` and room shots, clamped to ±25 degrees, sp
 night-coloured overlay driven by the coordinator.
 
 `StageOptions` (contract) is declared here.
+
+Re-hosting (fold or size-class change): `StageHolder` is per view identity, but the coordinator is cached for the
+process in `StageCache`, so a new host adopts the same realized entities (`ALIBI_STAGE_REHOST`, build count stays
+1). Each host adds its own anchor entity and moves the shared root under it. A camera entity that already drove one
+`RealityView` is not used by the next one (measured: the re-hosted view rendered nothing, not even a new entity),
+so a re-host gets a fresh camera entity that takes over the live shot.
 
 Tap resolution (`pick`): build the world ray from the live camera; `scene.raycast` against collision shapes; walk
 each hit up to the nearest `InteractableComponent`; the nearest suspect or evidence hit wins, else if no
@@ -209,10 +220,11 @@ How G uses it: in DEBUG, when `StageDebug.Launch.current.scene` is set, `RootVie
 
 ### Stage/StageTestCard.swift
 
-`enum StageTestCard { static func blueprint() -> SceneBlueprint }`: about 30 nodes: floor, back wall, two figures
-(vance, park) with all ten joints, one evidence prop (`till-log`) with its interactable, two room interactables
-(domeRoom, keyNook), each light role (moon, two lamps, hero, selection, rim), lens, lid, slit and its layout.
-Used by tests and the harness until K's blueprint lands.
+`enum StageTestCard { static func blueprint() -> SceneBlueprint }`: about 60 nodes: plinth, floor, walls, two
+figures (vance, park) with all ten joints, one evidence prop (`till-log`) with its interactable, two room
+interactables (domeRoom, keyNook), each light role (moon, two lamps, hero, selection, rim), lens, lid, slit, title
+text and its layout. Square boxes and lathed balls only (a rounded system box costs about 13,000 triangles, a system
+sphere about 8,000). Used by unit tests; K's shipped blueprint is tested alongside it.
 
 ### scripts/shots.sh
 
@@ -220,7 +232,8 @@ Options: `--states a,b,c` (default: all of `StageDebug`'s list, mirrored in the 
 `--layouts split,stacked`, `--out build/shots`, `--derived-data build/shots-dd`, `--keep`. Creates its own
 simulators (`Alibi-shots-duo`, `Alibi-shots-17`) from the shared device types, builds the app once, installs, and
 for each state and layout launches with `-AlibiForceScripted YES -AlibiScene <state> -AlibiSceneFreeze YES
--AlibiForceLayout <layout>` and `--stdout` to a log file, waits up to 90 s for `ALIBI_STAGE_READY`, waits 0.5 s,
+-AlibiForceLayout <layout>` with `--console-pty` into a log file (`--stdout=<file>` wrote nothing on this
+simulator), waits up to 90 s for `ALIBI_STAGE_READY`, waits 0.5 s,
 then `simctl io <udid> screenshot --display=1` (Duo) or the default display (iPhone), terminates the app, and finally
 builds an index HTML contact sheet. Deletes its simulators unless `--keep`.
 
@@ -243,20 +256,28 @@ every focus's target box corners project inside the visible rectangle; determini
 centre into the visible centre; in overview at 390 x 844 every suspect and evidence collision centre lies inside the
 view and the effective tap target (projected collision size or the 52 pt snap disc) is at least 44 pt; the
 projected collision sizes are recorded. Projection round trip with the camera ray.
-`RealizerTests` (app test host): the test card realizes; entity count equals node count plus stage-owned helpers;
+Both suites run against the test card and K's shipped blueprint (`SceneBuilder.halleyLens`).
+`RealizerTests` (app test host): the shipped blueprint realizes within budget (triangles from
+`MeshResource.contents`, materials, entities, every joint, lamp, light role and interactable); the test card realizes; entity count equals node count plus stage-owned helpers;
 each interactable has `InputTargetComponent`, `CollisionComponent` and the right target; every figure has its ten
 joints indexed; light roles indexed; triangle total read from `MeshResource.contents` within budget; materials
 cached (one instance per spec); `CaughtBeat` returns zero after 0.6 s and is continuous; pose application
 round-trips rest at the zero pose; picking on the test card returns the right target for points projected from
-each interactable's centre and `.background` for a corner of empty sky.
+each interactable's centre and `.background` for a corner of empty sky; the caught beat fires once per change
+into `.caught`; a focus change flies the camera, and with Reduce Motion it cross-fades (0.2 s) and cuts; every
+debug state name resolves; light levels follow moods (evasive 30% dimmer, other rooms 40%, lineup beams).
+Real taps are checked outside the unit tests (section 9).
 
 ## 6. Deviations from PLAN-3D
 
 - Camera moves are tweened by the rig instead of `Entity.move`, so fov animates and taps use live parameters.
-- Taps use one `SpatialTapGesture` plus a raycast from the stage's own camera ray, with a screen-space snap for
-  small targets, because entity-targeted gestures cannot report empty-space taps. The 44 pt rule is met by the snap
+- Taps use one `SpatialTapGesture` plus a raycast from the stage's own camera ray (all hits, sorted by distance),
+  with a screen-space snap for small targets. Measured (spike 1): `targetedToAnyEntity` fires, but it reports the
+  first collision along the ray, which is the room box that encloses every figure and prop, and it never reports
+  empty space. The 44 pt rule is met by the snap
   disc rather than by padding collision shapes to 1.4 m (which would overlap neighbours in a portrait overview).
 - `frozen` turns particles off instead of freezing them mid-flight.
+- Title shot: a slow ±7 degree camera yaw drift instead of turning the plinth, so the turntable stays free for drags.
 
 ## 7. Contract change requests
 
@@ -264,11 +285,51 @@ None blocking. Clarifications for K are in section 2 (axes, joint pose applicati
 
 ## 8. Integration notes
 
-- Until K lands, the real app target cannot compile `Stage/` (it calls `FigurePose.resting/blend/motion` and
-  `Palette.rgb`). The harness supplies stand-ins; they are not in the repo.
-- When K lands: add `SceneBuilder.halleyLens` cases to `RealizerTests` (entity count, triangle budget) and the
-  overview tap-size test.
+- K landed during this workstream; `RealizerTests` and `ShotPlannerTests` run against both the test card and
+  `SceneBuilder.halleyLens`.
+- G: `StageHost` still shows `StageStub`. To switch, replace it with
+  `SceneStageView(blueprint:snapshot:options:onTap:)`, mapping `StageCoverage` to `StageOptions.covered` (include
+  the outer display's camera housing, top trailing, which swallows touches) and `reduceMotion` from the
+  environment. In DEBUG, when `StageDebug.Launch.current.scene` is set, pass `StageDebug.snapshot(for:)` and
+  `frozen: StageDebug.Launch.current.freeze` instead of the store's snapshot; `-AlibiForceLayout` is
+  `StageDebug.Launch.current.forceLayout`. Build the blueprint once (it is `Hashable`; the stage cache compares it
+  on re-host).
+- K: spot lights need far more than the plan's guesses (measured below); `heroIntensity` 60,000 and
+  `selectionIntensity` 30,000 barely show. Spot angles are full cone angles.
 
-## 9. Spike results
+## 9. Spike results and measurements
 
-(filled in after the runs)
+All in the simulator (Xcode 27.3, iOS 27.2 iPhone Duo runtime and iOS 27.3 iPhone 17), with K's shipped
+blueprint unless noted. Nothing was run on hardware.
+
+1. **Taps.** Exercised for real with XCUITest coordinate taps (the system touch path), on the Duo outer display
+   (466 x 678 pt) and on an iPhone 17 (402 x 874 pt). Shipped route (spatial tap + raycast + snap): overview 15 of
+   15 targets correct on both devices (5 evidence, 3 suspects, 6 rooms, empty sky → `.background`); `room-domeRoom`
+   shot: every on-screen target correct; 45% bottom covered: 14 of 14 visible targets correct, a tap in the covered
+   band reports nothing. `targetedToAnyEntity` does fire in a virtual-camera `RealityView`, but returned the
+   enclosing room for every figure and prop (0 of 8 small targets) and nothing for empty space, so it is not used.
+   The Duo outer display's camera housing (top trailing, about 90 x 180 pt) swallows touches and the next touch
+   after it; G must report it as covered.
+2. **Light limits.** One floor mesh with N point lights in a row: 4 and 8 lights all lit the floor; with 12 and 16
+   only 8 pools appeared. So about 8 point lights affect one mesh. The plan's rig (6 lamps + rim = 7 point lights,
+   lamps disabled in the lineup) fits. Two shadowed spots rendered with their shadows alongside 16 points.
+   Spot lights are far dimmer per unit than point lights here: a 20,000 spot from 4 m left a faint ring, 2,000,000
+   gave a clear pool; outer angles behave as full cone angles. The test card uses 300,000 to 400,000.
+3. **Generated environment.** `EnvironmentResource(equirectangular:)` from a Core Graphics gradient (palette
+   colours) via `ImageBasedLightComponent` + receivers works and visibly changes the fill: exponent 0 is too dark,
+   1 gives a night-blue fill with readable faces (shipped), 2 is brighter. Without it the default environment
+   lights the scene noticeably whiter. `-AlibiStageIBL NO` and `-AlibiStageIBLExponent <n>` (DEBUG) compare.
+4. **Bloom and depth of field.** Not attempted beyond compiling; needs hardware. The stage does not use them.
+5. **Frame rate** (count of `SceneEvents.Update` per second, `ALIBI_FPS`), shipped blueprint, Duo simulator, nothing
+   else running: 60 in `overview`, 60 during a streamed reply (talk pulse every 120 ms), 60 in a nervous
+   interrogation (flicker, sweat), 60 on the title drift. With another simulator running UI tests at the same time
+   it fell to 35 to 45, with dips to 20. Frozen screenshots: about 55 to 58.
+
+Other measurements:
+- Phase changes: cycling 12 snapshot states kept `stageBuilds == 1`; the caught beat fired once per change into
+  `.caught` (3 times for 3 transitions, not on repeats).
+- Re-hosting the view three times (a stand-in for a fold change): `stageBuilds == 1`, scene still drawn (after the
+  fresh-camera fix in section 3).
+- `frozen`: two launches of the same state gave pixel-identical images below the status bar (`overview`,
+  `suspect-park-nervous`).
+- First frame on a booted simulator: `ALIBI_STAGE_READY` within about 2 to 3 s of launch.

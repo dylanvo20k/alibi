@@ -1,0 +1,290 @@
+// Scene/Stage/StageCoordinator.swift
+import Foundation
+import RealityKit
+import os
+import simd
+
+/// Holds the realized scene for one stage and applies snapshot differences to it.
+/// Built once per `SceneStageView` identity; phase and layout changes only change its inputs.
+@MainActor final class StageCoordinator {
+    let blueprint: SceneBlueprint
+    let realized: RealizedScene
+    let camera: CameraRig
+    let lights: LightRig
+    let effects: Effects
+    private let materials = StageMaterials()
+
+    private(set) var snapshot: SceneSnapshot?
+    private(set) var options = StageOptions()
+    private(set) var viewSize: SIMD2<Float> = .zero
+    private var turn: Float = 0
+    private var framesSinceStart = 0
+    private var readyLogged = false
+    /// True once `ALIBI_STAGE_READY` has been emitted.
+    var isReady: Bool { readyLogged }
+    private var fpsFrames = 0
+    private var fpsElapsed: Double = 0
+    private(set) var lastFPS: Double = 0
+    var sceneLabel: String?
+    /// Reduce Motion cross-fade: called with the duration; the view fades and the rig cuts at the midpoint.
+    var onCrossFade: (@MainActor (Double) -> Void)?
+    private var pendingCut: (shot: CameraShot, at: Double)?
+    private var clock: Double = 0
+    /// The frame-event subscription of the RealityView currently hosting the stage.
+    var frameSubscription: EventSubscription?
+
+    static let log = Logger(subsystem: "com.dylanvo20k.alibi", category: "stage")
+
+    init(blueprint: SceneBlueprint) throws {
+        self.blueprint = blueprint
+        realized = try Realizer.realize(blueprint)
+        camera = CameraRig(initial: ShotPlanner.shot(for: .title, layout: blueprint.layout, aspect: 0.5,
+                                                     covered: .init()))
+        lights = LightRig(scene: realized, layout: blueprint.layout)
+        effects = Effects(scene: realized, layout: blueprint.layout, materials: materials)
+        StageDebug.counters.stageBuilds += 1
+        StageDebug.counters.rootIdentity = ObjectIdentifier(realized.root)
+        StageDebug.emit("ALIBI_STAGE_BUILD \(StageDebug.counters.stageBuilds)")
+    }
+
+    var layout: SceneLayout { blueprint.layout }
+
+    // MARK: Applying snapshots
+
+    func apply(_ new: SceneSnapshot, options newOptions: StageOptions, viewSize newSize: SIMD2<Float>) {
+        guard newSize.x > 1, newSize.y > 1 else { return }
+        // SwiftUI calls update often; only differences do work.
+        guard new != snapshot || newOptions != options || newSize != viewSize else { return }
+        let old = snapshot
+        let oldOptions = options
+        let sizeChanged = newSize != viewSize
+        snapshot = new
+        options = newOptions
+        viewSize = newSize
+        StageClock.frozen = newOptions.frozen
+        StageClock.reduceMotion = newOptions.reduceMotion
+        let frozen = newOptions.frozen
+        let firstApply = old == nil
+
+        // Camera.
+        if firstApply || old?.focus != new.focus || old?.accused != new.accused || old?.culprit != new.culprit
+            || oldOptions.covered != newOptions.covered || sizeChanged {
+            let shot = shot(for: new)
+            let focusChanged = old?.focus != new.focus
+            if firstApply || frozen || !focusChanged {
+                // Re-framing for a new size or panel: follow quickly without a fade.
+                camera.go(to: shot, cut: firstApply || frozen)
+            } else if newOptions.reduceMotion {
+                pendingCut = (shot, clock + 0.1)
+                onCrossFade?(0.2)
+            } else {
+                camera.go(to: shot, cut: false)
+            }
+            if case .overview = new.focus {} else if case .room = new.focus {} else { resetTurn(animated: !frozen) }
+        }
+
+        // Slow drift: a gentle turntable feel on the title, unease while judging.
+        let calmCamera = frozen || newOptions.reduceMotion
+        camera.drift = calmCamera ? 0 : (new.focus == .title ? 2 : (new.lighting == .judging ? 1 : 0))
+
+        // Figures.
+        for (id, entity) in realized.figures {
+            guard var figure = entity.components[FigureComponent.self] else { continue }
+            let visual = new.suspects[id] ?? SuspectVisual()
+            let previous = old?.suspects[id]
+            figure.mood = visual.mood
+            figure.activity = visual.activity
+            figure.subdued = visual.isSubdued
+            if let previous, visual.talkPulse > previous.talkPulse {
+                figure.lastPulse = figure.clock
+            }
+            let enteredCaught = visual.mood == .caught && previous?.mood != .caught && !firstApply
+            if enteredCaught && !frozen {
+                figure.caughtStartedAt = figure.clock
+                effects.caughtBurst(on: id)
+                camera.punch(shake: !newOptions.reduceMotion)
+                StageDebug.counters.caughtBeats += 1
+            }
+            entity.components.set(figure)
+            if frozen {
+                // Settle immediately so a screenshot never catches a blend.
+                FigureAnimationSystem.step(&figure, dt: 0, frozen: true, reduceMotion: newOptions.reduceMotion)
+                entity.components.set(figure)
+            }
+        }
+
+        lights.apply(new, animated: !frozen && !firstApply)
+        effects.apply(evidence: new.evidence, frozen: frozen)
+        effects.apply(presented: new.presented, frozen: frozen)
+        effects.apply(lens: new.lens, focus: new.focus, frozen: frozen)
+        effects.apply(snapshot: new, frozen: frozen)
+        if DEBUG_STAGE {
+            for id in new.suspects.keys where realized.figures[id] == nil { StageDebug.warnOnce("no figure for \(id.rawValue)") }
+            for id in new.evidence.keys where realized.evidenceProps[id] == nil { StageDebug.warnOnce("no prop for \(id.rawValue)") }
+        }
+    }
+
+    /// The shot for a snapshot, with the two reveal beats the planner cannot see refined here.
+    func shot(for snapshot: SceneSnapshot) -> CameraShot {
+        let aspect = viewSize.x / max(viewSize.y, 1)
+        let covered = options.covered
+        switch snapshot.focus {
+        case .reveal(.accused):
+            if let a = snapshot.accused, layout.suspects[a] != nil {
+                return ShotPlanner.shot(for: .suspect(a), layout: layout, aspect: aspect, covered: covered)
+            }
+        case .reveal(.restored):
+            if let c = snapshot.culprit, let box = layout.suspects[c] {
+                let caseBox = ShotPlanner.grown(layout.displayCase, toAtLeast: [2.4, 2.4, 2.4], keepFloor: true)
+                return ShotPlanner.frame([caseBox, box], yaw: 0, pitch: ShotPlanner.radians(10), fov: 32,
+                                         aspect: aspect, covered: covered)
+            }
+        default:
+            break
+        }
+        return ShotPlanner.shot(for: snapshot.focus, layout: layout, aspect: aspect, covered: covered)
+    }
+
+    // MARK: Turntable
+
+    var turntableAllowed: Bool {
+        switch snapshot?.focus {
+        case .overview?, .room?: return true
+        default: return false
+        }
+    }
+
+    func setTurn(degrees: Float) {
+        guard turntableAllowed else { return }
+        turn = min(max(degrees, -25), 25)
+        realized.dioramaRoot.orientation = simd_quatf(angle: turn * .pi / 180, axis: [0, 1, 0])
+            * dioramaRestRotation
+    }
+
+    private lazy var dioramaRestRotation: simd_quatf = realized.dioramaRoot.orientation
+
+    func resetTurn(animated: Bool) {
+        guard turn != 0 else { return }
+        turn = 0
+        var t = realized.dioramaRoot.transform
+        t.rotation = dioramaRestRotation
+        if animated && !options.reduceMotion {
+            realized.dioramaRoot.move(to: t, relativeTo: realized.dioramaRoot.parent, duration: 0.45,
+                                      timingFunction: .easeOut)
+        } else {
+            realized.dioramaRoot.transform = t
+        }
+    }
+
+    // MARK: Frames
+
+    func tick(dt: Double) {
+        clock += dt
+        if let cut = pendingCut, clock >= cut.at {
+            camera.go(to: cut.shot, cut: true)
+            pendingCut = nil
+        }
+        let frozen = options.frozen
+        camera.tick(dt: frozen ? 0 : dt)
+        lights.tick(dt: dt, frozen: frozen)
+        effects.tick(dt: dt, frozen: frozen)
+        framesSinceStart += 1
+        if !readyLogged, snapshot != nil, framesSinceStart >= 3, camera.isSettled || !frozen {
+            readyLogged = true
+            StageDebug.emit("ALIBI_STAGE_READY" + (sceneLabel.map { " \($0)" } ?? ""))
+        }
+        if DEBUG_STAGE {
+            fpsFrames += 1
+            fpsElapsed += dt
+            if fpsElapsed >= 1 {
+                lastFPS = Double(fpsFrames) / fpsElapsed
+                StageDebug.emit(String(format: "ALIBI_FPS %.1f", lastFPS))
+                fpsFrames = 0
+                fpsElapsed = 0
+            }
+        }
+    }
+
+    // MARK: Picking
+
+    /// Targets along the last tap's ray, nearest first (diagnostics).
+    private(set) var lastHits: [SceneTarget] = []
+
+    /// Snap radius around small targets, in points (gives at least a 44 pt target).
+    nonisolated static let snapRadius: Float = 26
+
+    /// Resolves a tap at a point in view coordinates. Nil when the point is under a covered edge.
+    func pick(_ point: SIMD2<Float>, in scene: RealityKit.Scene?) -> SceneTarget? {
+        guard viewSize.x > 1, viewSize.y > 1 else { return nil }
+        let ndc = ShotPlanner.ndc(viewPoint: point, viewSize: viewSize)
+        let rect = ShotPlanner.visibleRect(options.covered)
+        guard ndc.x >= rect.min.x, ndc.x <= rect.max.x, ndc.y >= rect.min.y, ndc.y <= rect.max.y else { return nil }
+        let ray = camera.ray(through: point, viewSize: viewSize)
+        var hits: [SceneTarget] = []
+        if let scene {
+            let raw = scene.raycast(origin: ray.origin, direction: ray.direction, length: 200,
+                                    query: .all, mask: .all, relativeTo: nil)
+            for hit in raw.sorted(by: { $0.distance < $1.distance }) {
+                if let target = Self.interactable(above: hit.entity) { hits.append(target) }
+            }
+            lastHits = hits
+        } else {
+            hits = pureHits(origin: ray.origin, direction: ray.direction)
+        }
+        return Self.resolve(hits: hits, snap: snapCandidate(near: point))
+    }
+
+    /// Hit order: nearest suspect or evidence; else the snap candidate; else nearest room; else background.
+    static func resolve(hits: [SceneTarget], snap: SceneTarget?) -> SceneTarget {
+        if let small = hits.first(where: { if case .suspect = $0 { return true }; if case .evidence = $0 { return true }; return false }) {
+            return small
+        }
+        if let snap { return snap }
+        if let room = hits.first(where: { if case .room = $0 { return true }; return false }) { return room }
+        return .background
+    }
+
+    static func interactable(above entity: Entity) -> SceneTarget? {
+        var e: Entity? = entity
+        while let current = e {
+            if let c = current.components[InteractableComponent.self] { return c.target }
+            e = current.parent
+        }
+        return nil
+    }
+
+    /// The suspect or evidence whose projected collision centre is nearest the point, within the snap radius.
+    func snapCandidate(near point: SIMD2<Float>) -> SceneTarget? {
+        var best: (SceneTarget, Float)?
+        for (target, entity) in realized.interactables {
+            switch target {
+            case .suspect, .evidence: break
+            default: continue
+            }
+            guard entity.isEnabled, let p = camera.project(entity.position(relativeTo: nil), viewSize: viewSize) else { continue }
+            let d = simd_distance(p, point)
+            if d <= Self.snapRadius, d < (best?.1 ?? .infinity) { best = (target, d) }
+        }
+        return best?.0
+    }
+
+    /// Ray against collision shapes approximated by spheres around each interactable (used without a scene).
+    private func pureHits(origin: SIMD3<Float>, direction: SIMD3<Float>) -> [SceneTarget] {
+        var found: [(SceneTarget, Float)] = []
+        for (target, entity) in realized.interactables {
+            let bounds = entity.visualBounds(relativeTo: nil)
+            let center = entity.position(relativeTo: nil)
+            let radius = max(simd_length(bounds.extents) / 2, 0.15)
+            let along = simd_dot(center - origin, direction)
+            let closest = origin + direction * along
+            if along > 0, simd_distance(closest, center) <= radius { found.append((target, along)) }
+        }
+        return found.sorted { $0.1 < $1.1 }.map(\.0)
+    }
+}
+
+#if DEBUG
+let DEBUG_STAGE = true
+#else
+let DEBUG_STAGE = false
+#endif
