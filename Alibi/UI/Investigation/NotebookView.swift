@@ -18,6 +18,9 @@ struct NotebookView: View {
                 }
                 .listRowBackground(Theme.cardBackground)
             }
+            if store.deductionsEnabled {
+                DeductionSection(onPresented: onPresented)
+            }
             Section("Evidence") {
                 ForEach(entries(.evidence)) { entry in
                     row(entry)
@@ -60,9 +63,6 @@ struct NotebookView: View {
                     }
                 }
                 .listRowBackground(Theme.cardBackground)
-            }
-            if store.deductionsEnabled {
-                DeductionSection(onPresented: onPresented)
             }
         }
         .animation(.default, value: comparing)

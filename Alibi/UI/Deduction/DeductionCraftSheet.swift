@@ -6,7 +6,6 @@ struct DeductionCraftSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var picked: [UUID] = []
     @State private var connecting = false
-    @State private var formed: CraftedDeduction?
 
     var body: some View {
         NavigationStack {
@@ -49,29 +48,33 @@ struct DeductionCraftSheet: View {
         }
     }
 
+    private var canConnect: Bool { picked.count == 2 && !connecting && store.canCraft }
+
     private var connectBar: some View {
         Button(action: connect) {
-            HStack {
+            HStack(spacing: 8) {
                 if connecting { ProgressView().tint(Theme.onAccent) }
                 Text(connecting ? "Thinking it through…" : "Connect")
                     .font(.headline)
             }
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .foregroundStyle(canConnect || connecting ? Theme.onAccent : Color.secondary)
+            .background(canConnect || connecting ? Theme.accent : Theme.raised, in: Capsule())
+            .contentShape(Capsule())
         }
-        .buttonStyle(.borderedProminent)
-        .tint(Theme.accent)
-        .foregroundStyle(Theme.onAccent)
-        .disabled(picked.count != 2 || connecting || !store.canCraft)
+        .buttonStyle(.plain)
+        .disabled(!canConnect)
         .padding(.horizontal)
-        .padding(.vertical, 8)
-        .background(.bar)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+        .background(Theme.panel)
     }
 
     @ViewBuilder private var feedback: some View {
         if let outcome = store.deductionState.lastOutcome {
             switch outcome {
-            case .formed:
-                if let formed {
+            case .formed(let authored, _):
+                if let formed = store.deductions.first(where: { $0.deduction == authored.id }) {
                     VStack(alignment: .leading, spacing: 8) {
                         FileLabel("New deduction")
                         DeductionCard(deduction: formed)
@@ -103,13 +106,9 @@ struct DeductionCraftSheet: View {
         guard picked.count == 2, let a = store.entry(id: picked[0]), let b = store.entry(id: picked[1]) else { return }
         connecting = true
         Task {
-            let before = Set(store.deductions.map(\.id))
             let outcome = await store.craft(a, b)
             connecting = false
-            if case .formed = outcome {
-                formed = store.deductions.first { !before.contains($0.id) }
-                picked = []
-            }
+            if case .formed = outcome { picked = [] }
         }
     }
 }

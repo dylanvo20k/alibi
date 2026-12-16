@@ -21,6 +21,13 @@ struct DeductionSection: View {
                 Label("Connect Two Clues", systemImage: "point.3.connected.trianglepath.dotted")
             }
             .disabled(!store.canCraft || store.craftableEntries.count < 2)
+            // On the button row, not the section: section modifiers repeat on every row.
+            .sheet(isPresented: $crafting) {
+                DeductionCraftSheet()
+            }
+            #if DEBUG
+            .task { await DeductionDemo.run(store) { crafting = true } }
+            #endif
         } header: {
             HStack {
                 Text("Deductions")
@@ -38,9 +45,6 @@ struct DeductionSection: View {
             }
         }
         .listRowBackground(Theme.cardBackground)
-        .sheet(isPresented: $crafting) {
-            DeductionCraftSheet()
-        }
     }
 
     @ViewBuilder private func presentButton(_ deduction: CraftedDeduction) -> some View {
