@@ -1,0 +1,39 @@
+name: Alibi
+options:
+  bundleIdPrefix: com.dylanvo20k
+  deploymentTarget: { iOS: "27.1" }
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    TARGETED_DEVICE_FAMILY: "1"
+    GENERATE_INFOPLIST_FILE: YES
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Alibi:
+    type: application
+    platform: iOS
+    sources: [Alibi]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dylanvo20k.alibi
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown"
+        INFOPLIST_KEY_CFBundleDisplayName: Alibi
+  AlibiTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [AlibiTests]
+    dependencies: [{ target: Alibi }]
+    settings:
+      base:
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Alibi.app/Alibi"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  Alibi:
+    build: { targets: { Alibi: all, AlibiTests: [test] } }
+    test:
+      targets: [AlibiTests]
+      commandLineArguments: { "-AlibiForceScripted YES": true }
