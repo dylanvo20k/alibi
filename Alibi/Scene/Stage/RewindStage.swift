@@ -9,7 +9,7 @@ import simd
 
 @MainActor final class RewindStage {
     /// Opacity of a stand-in at full strength.
-    static let ghostOpacity: Float = 0.42
+    static let ghostOpacity: Float = 0.36
     /// Time constants of the glide and the fades, in seconds.
     static let moveTau: Double = 0.16
     static let fadeTau: Double = 0.1
@@ -172,7 +172,7 @@ import simd
         var material = PhysicallyBasedMaterial()
         material.baseColor = .init(tint: StageMaterials.uiColor(color))
         material.emissiveColor = .init(color: StageMaterials.uiColor(color))
-        material.emissiveIntensity = 0.6
+        material.emissiveIntensity = 0.45
         material.roughness = 0.9
         func strip(_ e: Entity) {
             e.components.remove(FigureComponent.self)
