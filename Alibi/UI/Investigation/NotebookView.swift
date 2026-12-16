@@ -61,6 +61,9 @@ struct NotebookView: View {
                 }
                 .listRowBackground(Theme.cardBackground)
             }
+            if store.deductionsEnabled {
+                DeductionSection(onPresented: onPresented)
+            }
         }
         .animation(.default, value: comparing)
     }

@@ -38,6 +38,8 @@ final class GameStore {
     private(set) var lastFinding: ContradictionFinding?
     private(set) var lastAccusation: Accusation?
     private(set) var deflectionStreak: [SuspectID: Int] = [:]
+    /// Deduction crafting (GameStore+Deductions.swift). Reset with the case.
+    var deductionState = DeductionState()
 
     /// The in-flight turn. Internal so tests can await it.
     var activeTurn: Task<Void, Never>?
@@ -107,6 +109,7 @@ final class GameStore {
         lastFinding = nil
         lastAccusation = nil
         deflectionStreak = [:]
+        deductionState = DeductionState(caseFile: caseFile, mode: mode)
         phase = .briefing
     }
 
@@ -136,6 +139,7 @@ final class GameStore {
         lastFinding = nil
         lastAccusation = nil
         deflectionStreak = [:]
+        deductionState = DeductionState()
         phase = .home
     }
 
@@ -176,6 +180,15 @@ final class GameStore {
             with: suspect)
     }
 
+    /// Presents one of `proofs` (the one this suspect reacts to) under `title`. Used by deductions.
+    func present(_ proofs: [Proof], title: String, comment: String?) {
+        guard canSendMove, let suspect = selectedSuspect,
+              let proof = preferredProof(from: proofs, for: suspect) else { return }
+        let typed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        draft = ""
+        run(.present(proof, title: title, comment: typed.isEmpty ? comment : typed), with: suspect)
+    }
+
     func pin(messageID: UUID) {
         _ = state?.pin(messageID: messageID)
     }
@@ -213,7 +226,7 @@ final class GameStore {
         defer { isJudging = false }
         var accusation = accusation
         accusation.theory = String(accusation.theory.prefix(Self.theoryLimit))
-        let rules = VerdictRules(caseFile: caseFile).evaluate(accusation)
+        let rules = deductionRules(for: accusation, base: VerdictRules(caseFile: caseFile).evaluate(accusation))
         let verdict = await judge.verdict(for: accusation, rules: rules)
         guard state != nil, self.caseFile?.id == caseFile.id else { return }
         state?.close(with: verdict)

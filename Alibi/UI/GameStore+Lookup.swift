@@ -50,7 +50,7 @@ extension GameStore {
         switch entry.content {
         case .evidence(let id): evidence(id)?.title ?? "Evidence"
         case .statement(let s): "\(name(of: s.suspect)) said"
-        case .contradiction: "Contradiction"
+        case .contradiction: deduction(id: entry.id).map { "Deduction: \($0.title)" } ?? "Contradiction"
         }
     }
 
@@ -66,7 +66,7 @@ extension GameStore {
         switch entry.content {
         case .evidence: "doc.text"
         case .statement: "quote.bubble"
-        case .contradiction: "exclamationmark.triangle"
+        case .contradiction: deduction(id: entry.id) == nil ? "exclamationmark.triangle" : "lightbulb"
         }
     }
 

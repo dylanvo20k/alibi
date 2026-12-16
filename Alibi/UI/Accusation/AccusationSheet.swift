@@ -66,6 +66,22 @@ struct AccusationSheet: View {
                         .disabled(!isOn && cited.count >= range.upperBound)
                         .accessibilityAddTraits(isOn ? .isSelected : [])
                     }
+                    ForEach(store.deductions) { deduction in
+                        let isOn = cited.contains(deduction.id)
+                        Button { toggle(deduction.id) } label: {
+                            HStack(alignment: .top) {
+                                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(isOn ? Theme.accent : .secondary)
+                                    .font(.title3)
+                                    .accessibilityHidden(true)
+                                DeductionCard(deduction: deduction, lineLimit: 3)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .tint(.primary)
+                        .disabled(!isOn && cited.count >= range.upperBound)
+                        .accessibilityAddTraits(isOn ? .isSelected : [])
+                    }
                 } header: {
                     Text("Your proof")
                 } footer: {
@@ -113,7 +129,7 @@ struct AccusationSheet: View {
 
     private func submit() {
         guard let culprit, isValid else { return }
-        let entries = cited.compactMap(store.entry(id:))
+        let entries = cited.compactMap { store.entry(id: $0) ?? store.deductionCitation(id: $0) }
         let accusation = Accusation(culprit: culprit, cited: entries,
                                     theory: theory.trimmingCharacters(in: .whitespacesAndNewlines))
         dismiss()
