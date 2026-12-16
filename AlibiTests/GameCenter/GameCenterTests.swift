@@ -206,7 +206,9 @@ struct TrophyShelfTests {
             #expect(parts.materials.contains(Palette.brass), "\(style)")
             guard let b = parts.bounds else { Issue.record("\(style) is empty"); continue }
             #expect(b.size.y <= TrophyShelf.trophyHeight + 0.01, "\(style) height \(b.size.y)")
-            #expect(b.size.x <= 0.3 && b.size.z <= 0.3, "\(style) footprint \(b.size)")
+            // Neighbours stand `spacing` apart; each trophy keeps clear of the next one's handles.
+            let limit = TrophyShelf.spacing * 0.6
+            #expect(b.size.x <= limit && b.size.z <= limit, "\(style) footprint \(b.size)")
             #expect(abs(b.center.y - b.size.y / 2) < 0.01, "\(style) stands on its base")
         }
     }

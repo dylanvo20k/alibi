@@ -114,7 +114,7 @@ enum TrophyShelf {
                                     [0.115, 0.3], [0.125, 0.38], [0.13, 0.4], [0.11, 0.4], [0.1, 0.33]]
         p.add(MeshMath.lathe(profile: body, segments: 18, smooth: true), P.brass)
         for sx: Float in [-1, 1] {
-            p.add(MeshMath.torus(radius: 0.05, tube: 0.011, segments: 12, sides: 5), P.brass,
+            p.add(MeshMath.torus(radius: 0.042, tube: 0.01, segments: 12, sides: 5), P.brass,
                   at: [sx * 0.125, 0.31, 0], rotation: MeshMath.rotation(pitch: 90))
         }
         // A walnut band around the stem.
