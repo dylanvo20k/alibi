@@ -93,6 +93,10 @@ struct GameShellView: View {
             if playing { rewind.close() }
             if store.phase == .verdict, store.isRevealComplete { detent = playing ? Self.peek : .medium }
         }
+        .onChange(of: rewind.isOpen) { _, open in
+            // An overheard conversation is staged in the present; the rewind takes the stage instead.
+            if open, store.overheard?.isPresented == true { store.overheard?.isPresented = false }
+        }
         .task {
             prepareLayout()
             #if DEBUG
