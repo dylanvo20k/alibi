@@ -1,0 +1,101 @@
+// Scene/Model/Blueprint.swift
+import Foundation
+import simd
+
+enum FigureJoint: String, CaseIterable, Sendable {
+    case root, body, head, browL, browR, eyeL, eyeR, handL, handR, prop
+}
+
+enum PaletteColor: String, CaseIterable, Sendable {
+    case night, slateDeep, slate, slateLight, plywood, walnut, velvet, brass, paper,
+         lampWarm, moon, skinLight, skinMid, skinDeep, vanceTeal, parkMustard, bellBurgundy, alarm
+}
+
+struct MaterialSpec: Hashable, Sendable {
+    enum Finish: String, Sendable { case matte, metal, glass, velvet, emissive, unlit }
+    var color: PaletteColor
+    var finish: Finish
+}
+
+indirect enum ShapeSpec: Hashable, Sendable {
+    case box(size: SIMD3<Float>, cornerRadius: Float)
+    case sphere(radius: Float)
+    case cylinder(height: Float, radius: Float)
+    case cone(height: Float, radius: Float)
+    case plane(width: Float, depth: Float, cornerRadius: Float)
+    case lathe(profile: [SIMD2<Float>], segments: Int, sweepRadians: Float, smooth: Bool)
+    case extrusion(outline: [SIMD2<Float>], depth: Float, chamfer: Float)
+    case text(String, height: Float, depth: Float)
+    case triangles(positions: [SIMD3<Float>], normals: [SIMD3<Float>], indices: [UInt32])
+}
+
+struct LightSpec: Hashable, Sendable {
+    enum Kind: Hashable, Sendable {
+        case directional
+        case point(radius: Float)
+        case spot(innerDegrees: Float, outerDegrees: Float, radius: Float)
+    }
+    enum Role: Hashable, Sendable { case moon, roomLamp(RoomID), hero, selection, rim }
+    var kind: Kind
+    var role: Role
+    var color: PaletteColor
+    var intensity: Float
+    var castsShadow: Bool
+}
+
+enum NodeRole: Hashable, Sendable {
+    case interactable(SceneTarget, collision: ShapeSpec)
+    case joint(FigureJoint)
+    case figure(SuspectID)
+    case evidenceProp(EvidenceID)
+    case roomShell(RoomID)
+    case dioramaRoot                 // what the turntable drag rotates
+    case lens, lensBoxLid, domeSlit
+    case lampGlow(RoomID)
+}
+
+struct NodeSpec: Hashable, Sendable {
+    var name: String
+    var position: SIMD3<Float> = .zero
+    var rotation: simd_quatf = simd_quatf(angle: 0, axis: [0, 1, 0])
+    var scale: SIMD3<Float> = .one
+    var shape: ShapeSpec?
+    var material: MaterialSpec?
+    var light: LightSpec?
+    var role: NodeRole?
+    var castsShadow = true
+    var children: [NodeSpec] = []
+}
+
+struct SceneLayout: Hashable, Sendable {
+    struct Box: Hashable, Sendable { var center: SIMD3<Float>; var size: SIMD3<Float> }
+    var bounds: Box
+    var rooms: [RoomID: Box]
+    var suspects: [SuspectID: Box]           // figure bounds at rest
+    var suspectRoom: [SuspectID: RoomID]
+    var evidence: [EvidenceID: Box]
+    var evidenceRoom: [EvidenceID: RoomID]
+    var lensBox: Box
+    var displayCase: Box
+}
+
+struct SceneBlueprint: Hashable, Sendable {
+    var root: NodeSpec
+    var layout: SceneLayout
+    struct Stats: Hashable, Sendable { var nodes, drawnMeshes, triangles, materials, lights, shadowLights: Int }
+    // `var stats: Stats` is provided in an extension by workstream K (MeshMath).
+}
+
+struct FigurePose: Hashable, Sendable {
+    var joints: [FigureJoint: JointPose]
+    struct JointPose: Hashable, Sendable {
+        var offset: SIMD3<Float> = .zero     // from the rest position
+        var euler: SIMD3<Float> = .zero      // radians
+        var scale: SIMD3<Float> = .one
+    }
+    // Provided in an extension by workstream K (pose tables):
+    //   static func resting(mood: Mood, activity: Activity, suspect: SuspectID, subdued: Bool) -> FigurePose
+    //   static func blend(_ a: FigurePose, _ b: FigurePose, t: Float) -> FigurePose
+    //   /// Additive motion at time `t`. `talkEnergy` decays from 1 after each talk pulse.
+    //   static func motion(mood: Mood, activity: Activity, t: Float, talkEnergy: Float, reduceMotion: Bool) -> FigurePose
+}
