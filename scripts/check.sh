@@ -137,6 +137,15 @@ fi
 forbid '\b(UIScreen|UIDevice|userInterfaceIdiom|UIInterfaceOrientation|UIDeviceOrientation|interfaceOrientation)\b' \
   "UI/ uses no device, screen or orientation APIs" Alibi/UI
 
+# Case content: lints, and the bundled JSON matches content/cases/ (PLAN-GAME 5.1).
+step "Case content"
+if python3 scripts/build_cases.py --check; then
+  echo "ok:   case files lint clean and are up to date"
+else
+  echo "FAIL: case content (run scripts/build_cases.py)"
+  FAILURES=$((FAILURES + 1))
+fi
+
 if [[ $FAILURES -gt 0 ]]; then
   printf "\n%s layering check(s) failed.\n" "$FAILURES" >&2
   exit 1
