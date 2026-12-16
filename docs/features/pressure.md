@@ -9,7 +9,7 @@ How you ask matters. Lean on a suspect and they clam up: answers turn clipped an
 Everything lives in `Alibi/Features/Pressure/` except the model call, which sits in `Alibi/AI/Live/` with the rest of the FoundationModels code.
 
 - **Tone reading.** Each question (and each comment attached to a presentation) is read as `friendly`, `neutral`, `accusatory` or `threatening`.
-  - Live edition: `LiveToneClassifier` asks the on-device model for a `@Generable` `ToneReading` in a fresh session with greedy sampling and a 24-token cap. If the model fails, is refused, or does not answer within 2 seconds, the keyword reader answers instead.
+  - Live edition: `LiveToneClassifier` runs the keyword reader first and asks the on-device model only when the keywords hear nothing (neutral). The model returns a `@Generable` `ToneReading` from a fresh session with greedy sampling and a 24-token cap. If it fails, is refused, or does not answer within 800 ms (`LiveToneClassifier.defaultTimeLimit`), the keyword reading stands. The read runs inside the foreground turn, after background work on the generation lane has been preempted, so it never overlaps another generation.
   - Scripted edition and tests: `HeuristicToneClassifier`, a phrase list (polite words, accusations, threats) plus a shouting check (repeated `!`, words in capitals).
   - The provider supplies the classifier through the `ToneClassifierProviding` protocol, so `AIProvider` is unchanged.
 - **Temper.** `PressureLedger` keeps a `Temper` (pressure 0-100, rapport 0-100, last tone) per suspect. Friendly questions cool pressure and build rapport; neutral ones cool slowly; accusations and threats raise pressure and cost rapport. Presenting evidence adds pressure, more when it breaks a story. Values are in `PressureTuning`.
@@ -49,7 +49,7 @@ xcrun simctl launch <udid> com.dylanvo20k.alibi -AlibiForceScripted YES -AlibiAu
 
 - Tone has no effect on what is disclosed, so pressure has no mechanical payoff yet; it is pure flavour plus feedback. A later version could let rapport unlock withheld memories through authored case data, so the engine stays in charge.
 - The scripted voices use a small generic pool of lines, not per-persona lines. Authored lines per suspect in the case JSON would read better.
-- The live classifier adds up to 2 seconds before the reply starts streaming, covered by the thinking indicator. A threatening question can trip the model's guardrails; the keyword reader then decides.
+- On a neutral-sounding question the live classifier adds up to 800 ms before the reply starts streaming, covered by the thinking indicator; a question the keywords already read costs nothing. Cut the feature if the device pass still shows slow replies. A threatening question can trip the model's guardrails; the keyword reader then decides.
 - The keyword reader is English-only and misses sarcasm.
 - A chatty live suspect is asked for extra colour, so `ClaimGuard` may reject an invented detail more often and fall back to a strict retry.
 - Pressure is not saved; it resets with the case (game state is not persisted yet either).
