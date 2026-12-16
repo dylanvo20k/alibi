@@ -8,6 +8,7 @@ struct StageOptions: Hashable, Sendable {
     var covered = ShotPlanner.Covered()
     var reduceMotion = false
     var frozen = false                       // screenshots
+    var rewind: RewindFrame?                 // "Rewind the evening": figures by the clock
 }
 
 /// The persistent 3D stage. Create it once and keep it alive across phases and layouts:

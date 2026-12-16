@@ -12,6 +12,7 @@ import simd
     let camera: CameraRig
     let lights: LightRig
     let effects: Effects
+    let rewind: RewindStage
     private let materials = StageMaterials()
 
     private(set) var snapshot: SceneSnapshot?
@@ -42,6 +43,7 @@ import simd
                                                      covered: .init()))
         lights = LightRig(scene: realized, layout: blueprint.layout)
         effects = Effects(scene: realized, layout: blueprint.layout, materials: materials)
+        rewind = RewindStage(realized: realized, layout: blueprint.layout)
         StageDebug.counters.stageBuilds += 1
         StageDebug.counters.rootIdentity = ObjectIdentifier(realized.root)
         StageDebug.emit("ALIBI_STAGE_BUILD \(StageDebug.counters.stageBuilds)")
@@ -118,6 +120,7 @@ import simd
         effects.apply(presented: new.presented, frozen: frozen)
         effects.apply(lens: new.lens, focus: new.focus, frozen: frozen)
         effects.apply(snapshot: new, frozen: frozen)
+        rewind.apply(newOptions.rewind, frozen: frozen)
         if DEBUG_STAGE {
             for id in new.suspects.keys where realized.figures[id] == nil { StageDebug.warnOnce("no figure for \(id.rawValue)") }
             for id in new.evidence.keys where realized.evidenceProps[id] == nil { StageDebug.warnOnce("no prop for \(id.rawValue)") }
@@ -188,6 +191,7 @@ import simd
         camera.tick(dt: frozen ? 0 : dt)
         lights.tick(dt: dt, frozen: frozen)
         effects.tick(dt: dt, frozen: frozen)
+        rewind.tick(dt: frozen ? 0 : dt)
         framesSinceStart += 1
         if !readyLogged, snapshot != nil, framesSinceStart >= 3, camera.isSettled || !frozen {
             readyLogged = true
