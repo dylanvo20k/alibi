@@ -127,10 +127,11 @@ struct HeadlineBrief: Sendable, Hashable {
         missing = order.filter { kind in
             !verdict.rules.satisfied.contains(kind) && caseFile.solution.requiredProof.contains { $0.id == kind }
         }
-        // When the wrong person was accused, the paper does not know who did it: the culprit's name and
-        // the culprit's broken lies stay out of print.
+        // When the wrong person was accused, the paper does not know who did it: the culprit's name stays
+        // out of print, and only the accused's own broken lies are reported (another suspect's admission
+        // could point at the culprit).
         let hidden: Set<SuspectID> = outcome == .wrongCulprit ? [caseFile.solution.culprit] : []
-        self.brokenLies = brokenLies.filter { !hidden.contains($0.suspect) }
+        self.brokenLies = outcome == .wrongCulprit ? brokenLies.filter { $0.suspect == accused } : brokenLies
         allowedNames = caseFile.suspects.filter { !hidden.contains($0.id) }.map(\.name)
         forbiddenNames = caseFile.suspects.filter { hidden.contains($0.id) }.map(\.name)
         self.publishedOn = publishedOn
@@ -153,7 +154,9 @@ struct HeadlineBrief: Sendable, Hashable {
             lines.append("The accusation was wrong: \(accusedName) did not do it.")
             lines.append("The real culprit has not been named and is still free.")
         }
-        if !established.isEmpty { lines.append("The detective showed: \(Self.list(established)).") }
+        if outcome != .wrongCulprit, !established.isEmpty {
+            lines.append("The detective showed: \(Self.list(established)).")
+        }
         for lie in brokenLies.prefix(3) {
             lines.append("\(lie.speaker) first said: \"\(lie.told)\" Under questioning, admitted: \"\(lie.truth)\"")
         }
@@ -328,9 +331,9 @@ struct TemplateFrontPageWriter: FrontPageWriting {
                 ? "Detective's case holds on \(HeadlineBrief.list(brief.established)); \(liesPhrase) collapse under questioning."
                 : "Detective's case holds on \(HeadlineBrief.list(brief.established))."
             let lead = "\(who) was named last night as the person behind the disappearance of \(subject). \(brief.motive)"
-            var follow = "\(brief.method)"
-            if let lie = brief.brokenLies.first {
-                follow += " \(lie.speaker) had first told the detective: “\(lie.told)”"
+            var follow = brief.method
+            if lies > 0 {
+                follow += " Under questioning, \(liesPhrase) gave way."
             }
             return FrontPageCopy(headline: "\(surname) Named in \(titleCase(subject)) Affair", deck: deck,
                                  byline: byline, lead: lead, follow: follow)

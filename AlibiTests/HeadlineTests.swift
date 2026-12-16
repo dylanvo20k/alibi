@@ -28,6 +28,8 @@ import Testing
                       brokenLies: lies, publishedOn: Date(timeIntervalSince1970: 1_797_000_000))
     }
 
+    func facts(_ b: HeadlineBrief) -> String { b.factLines.joined(separator: "\n") }
+
     func names() throws -> [String] { try F.shippedHalley().suspects.map(\.name) }
 
     // MARK: Flag
@@ -49,7 +51,8 @@ import Testing
     @Test func wrongAccusationHidesTheCulprit() throws {
         let b = try brief(.wrongCulprit, accused: bell)
         #expect(b.forbiddenNames == ["Dr. Imogen Vance"])
-        #expect(!b.brokenLies.contains { $0.suspect == vance })
+        #expect(b.brokenLies.map(\.suspect) == [bell])
+        #expect(!facts(b).contains("The detective showed"))
         let facts = b.factLines.joined(separator: "\n")
         #expect(!facts.contains("Vance"))
         #expect(!facts.contains(b.motive))
