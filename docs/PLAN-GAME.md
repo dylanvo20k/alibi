@@ -1232,3 +1232,18 @@ A sixth case (a lighthouse and harbour regatta); the case on your table in AR; G
 - Describing use of required reason API: https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api
 
 Not verified and flagged above as assumptions: the exact age rating App Store Connect will compute; whether "Alibi" is available as an app name; device cost of diorama swaps; the art-days estimate; par values; the behaviour behind F2 on iOS 27.
+
+## Product owner decisions (2026-12-16)
+
+- **D1: No.** Release builds keep **requiring Apple Intelligence** (the earlier decision stands). Ineligible or disabled devices get `RequiresIntelligenceView`; the scripted edition stays DEBUG/tests only. REL must make the gate excellent: a clear, attractive explanation, a link to Settings, automatic continue once the model is ready, App Store description and App Review notes that state the requirement plainly, and a review-notes section explaining how to test.
+- **D2:** The owner will enrol in the paid Apple Developer Program; until then signing uses the free team locally.
+- **D3: Free**, no purchases.
+- **D4:** Accept reopen / show solution (default).
+- **D5:** Fallback name "Alibi: Pocket Mysteries" (default).
+- **D6:** GitHub Pages on `/docs`: pending owner action.
+- **D7:** Accept 9+ to 13+ (default).
+- **D8:** Tell forced off on cases 4–5 (default).
+- **D9: Ship Cold Cases in 1.0 if it passes its play test.**
+- **D10: Yes, voice questions in 1.0, opt-in** (off by default; microphone and speech permission requested only when enabled in Settings).
+- **D11:** Hardware checks: pending owner.
+- **D12:** Cosmetic hinge motion allowed (default).
