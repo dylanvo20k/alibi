@@ -27,6 +27,22 @@ import Testing
         #expect(!s.canAsk(SuspectID(rawValue: "nobody")))
     }
 
+    @Test func shippedCaseStartsWithEmptyNotebookAndCollects() throws {
+        var s = GameState(caseFile: try F.shippedHalley())
+        let till = EvidenceID(rawValue: "till-log")
+        #expect(s.notebook.isEmpty)
+        #expect(!s.hasCollected(till))
+        let collected = s.collect(till)
+        let entry = try #require(collected)
+        #expect(entry.content == .evidence(till))
+        #expect(s.hasCollected(till))
+        let again = s.collect(till)
+        #expect(again == nil)
+        #expect(s.notebook.count == 1)
+        let round = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(s))
+        #expect(round.hasCollected(till))
+    }
+
     @Test func onlyStartingEvidenceInNotebook() throws {
         var c = try F.halley()
         c.evidence[0].availableAtStart = false

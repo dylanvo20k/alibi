@@ -4,6 +4,12 @@ import Foundation
 struct CaseValidator: Sendable {
     /// Empty array means valid.
     func validate(_ caseFile: CaseFile) -> [String] {
+        validate(caseFile, discoverable: [])
+    }
+
+    /// Like `validate(_:)`, but evidence in `discoverable` (found in the 3D scene, at no
+    /// question cost) counts as reachable from the start alongside `availableAtStart` items.
+    func validate(_ caseFile: CaseFile, discoverable: Set<EvidenceID>) -> [String] {
         var errors: [String] = []
         checkBasics(caseFile, &errors)
         checkIDs(caseFile, &errors)
@@ -14,7 +20,11 @@ struct CaseValidator: Sendable {
         checkVocabulary(caseFile, &errors)
         if errors.isEmpty {
             // Reachability and cost only make sense over a well-formed case.
-            checkReachability(caseFile, &errors)
+            var reachable = caseFile
+            for i in reachable.evidence.indices where discoverable.contains(reachable.evidence[i].id) {
+                reachable.evidence[i].availableAtStart = true
+            }
+            checkReachability(reachable, &errors)
         }
         return errors
     }

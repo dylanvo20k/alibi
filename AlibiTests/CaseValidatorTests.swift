@@ -5,7 +5,16 @@ import Testing
 /// Shared fixtures for the engine tests (workstream A).
 enum EngineFixtures {
     /// The shipped case: from the app bundle when hosted, else from the source tree.
+    /// The shipped case with every evidence item treated as in hand from the start. In the
+    /// 3D game evidence is found in the scene; engine tests model "everything found".
     static func halley(filePath: String = #filePath) throws -> CaseFile {
+        var c = try shippedHalley(filePath: filePath)
+        for i in c.evidence.indices { c.evidence[i].availableAtStart = true }
+        return c
+    }
+
+    /// The case exactly as shipped (no evidence available at start).
+    static func shippedHalley(filePath: String = #filePath) throws -> CaseFile {
         if let file = try? CaseRepository().loadCase(id: "halley-lens") { return file }
         let url = URL(fileURLWithPath: filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
@@ -57,6 +66,18 @@ enum EngineFixtures {
     @Test func shippedCaseIsValid() throws {
         let errors = validator.validate(try EngineFixtures.halley())
         #expect(errors == [])
+    }
+
+    @Test func shippedCaseIsValidWhenAllEvidenceIsDiscoverable() throws {
+        let c = try EngineFixtures.shippedHalley()
+        #expect(c.evidence.allSatisfy { !$0.availableAtStart })
+        #expect(validator.validate(c, discoverable: Set(c.evidence.map(\.id))) == [])
+    }
+
+    @Test func undiscoverableEvidenceMakesShippedCaseUnsolvable() throws {
+        let c = try EngineFixtures.shippedHalley()
+        #expect(!validator.validate(c).isEmpty)
+        #expect(!validator.validate(c, discoverable: [EvidenceID(rawValue: "display-case")]).isEmpty)
     }
 
     @Test func shippedCaseShape() throws {

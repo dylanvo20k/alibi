@@ -118,9 +118,11 @@ final class ScriptedGame {
         return try #require(entry, "Reply was not pinnable")
     }
 
+    /// Evidence is found in the scene: take it (collect) the first time it is needed.
     func notebookEntry(for evidence: Evidence) throws -> NotebookEntry {
-        try #require(state.notebook.first { $0.content == .evidence(evidence.id) },
-                     "\(evidence.title) is not in the notebook")
+        if let entry = state.notebook.first(where: { $0.content == .evidence(evidence.id) }) { return entry }
+        let collected = state.collect(evidence.id)
+        return try #require(collected, "\(evidence.title) could not be collected")
     }
 
     func accuse(_ culprit: Suspect, citing cited: [NotebookEntry], theory: String = "") async -> (RulesResult, Verdict) {

@@ -165,11 +165,11 @@ bell = {
 }
 
 evidence = [
-    {"id": "display-case", "title": "Display case", "detail": "The Dome Room display case was opened with a key. The lock is unmarked, the glass is intact, and the velvet stand is empty.", "availableAtStart": True},
-    {"id": "till-log", "title": "Gift shop till log", "detail": "The register was counted and closed at 8:20 pm by a volunteer. No entries after that time.", "availableAtStart": True},
-    {"id": "key-log", "title": "Key cabinet log", "detail": "Master key signed out at 8:35 pm and returned at 9:05 pm. Initials: T.P.", "availableAtStart": True},
-    {"id": "coat-ticket", "title": "Coat-check ticket", "detail": "Ticket 41, Marcus Bell. Camera bag collected at 8:48 pm.", "availableAtStart": True},
-    {"id": "sale-memo", "title": "Board sale memo", "detail": "The board approves selling the Halley Lens to a private buyer next Monday. Minutes note that Dr. Vance objected and asked for her vote to be recorded.", "availableAtStart": True},
+    {"id": "display-case", "title": "Display case", "detail": "The Dome Room display case was opened with a key. The lock is unmarked, the glass is intact, and the velvet stand is empty.", "availableAtStart": False},
+    {"id": "till-log", "title": "Gift shop till log", "detail": "The register was counted and closed at 8:20 pm by a volunteer. No entries after that time.", "availableAtStart": False},
+    {"id": "key-log", "title": "Key cabinet log", "detail": "Master key signed out at 8:35 pm and returned at 9:05 pm. Initials: T.P.", "availableAtStart": False},
+    {"id": "coat-ticket", "title": "Coat-check ticket", "detail": "Ticket 41, Marcus Bell. Camera bag collected at 8:48 pm.", "availableAtStart": False},
+    {"id": "sale-memo", "title": "Board sale memo", "detail": "The board approves selling the Halley Lens to a private buyer next Monday. Minutes note that Dr. Vance objected and asked for her vote to be recorded.", "availableAtStart": False},
 ]
 
 contradictions = [

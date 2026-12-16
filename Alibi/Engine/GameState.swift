@@ -17,6 +17,18 @@ struct GameState: Codable, Sendable {
         verdict = nil
     }
 
+    func hasCollected(_ evidence: EvidenceID) -> Bool {
+        notebook.contains { if case .evidence(evidence) = $0.content { true } else { false } }
+    }
+
+    /// Adds found evidence to the notebook. Nil when it was already collected.
+    mutating func collect(_ evidence: EvidenceID) -> NotebookEntry? {
+        guard !hasCollected(evidence) else { return nil }
+        let entry = NotebookEntry(id: UUID(), content: .evidence(evidence))
+        notebook.append(entry)
+        return entry
+    }
+
     func canAsk(_ suspect: SuspectID) -> Bool {
         verdict == nil && (questionsLeft[suspect] ?? 0) > 0
     }
