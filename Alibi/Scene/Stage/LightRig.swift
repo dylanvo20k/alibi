@@ -169,6 +169,9 @@ import simd
         return levels
     }
 
+    /// Forgets the last applied levels so the next `apply` sets every light again (after a reconstruction).
+    func invalidate() { lastKey = "" }
+
     func apply(_ snapshot: SceneSnapshot, animated: Bool) {
         let levels = Self.levels(for: snapshot, layout: layout)
         let key = String(describing: levels)

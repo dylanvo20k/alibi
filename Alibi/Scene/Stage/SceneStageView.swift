@@ -8,6 +8,7 @@ struct StageOptions: Hashable, Sendable {
     var covered = ShotPlanner.Covered()
     var reduceMotion = false
     var frozen = false                       // screenshots
+    var reconstruction: ReconstructionPlayback?   // the post-verdict replay, when playing
 }
 
 /// The persistent 3D stage. Create it once and keep it alive across phases and layouts:
