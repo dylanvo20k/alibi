@@ -100,7 +100,10 @@ simulator_for() {
   done
   # One booted simulator at a time: shut down the previous device before booting the next.
   for i in "${!SIM_IDS[@]}"; do xcrun simctl shutdown "${SIM_IDS[$i]}" >/dev/null 2>&1 || true; done
-  udid="$(xcrun simctl create "Alibi-appstore-${type##*.}" "$type" "$runtime")"
+  local name="Alibi-appstore-${type##*.}"
+  # Reuse a simulator left by an earlier --keep run.
+  udid="$(xcrun simctl list devices | sed -n "s/^ *$name (\([0-9A-F-]*\)).*/\1/p" | head -1)"
+  [[ -n "$udid" ]] || udid="$(xcrun simctl create "$name" "$type" "$runtime")"
   SIM_KEYS+=("$type"); SIM_IDS+=("$udid"); CREATED+=("$udid")
   xcrun simctl boot "$udid" >/dev/null 2>&1 || true
   xcrun simctl bootstatus "$udid" -b >/dev/null
@@ -132,22 +135,38 @@ for set in "${set_list[@]}"; do
       name="${frame%%|*}"; autoplay="${frame##*|}"
       file="$dir/$(printf '%02d' "$n")-$name.png"
       log="$dir/$(printf '%02d' "$n")-$name.log"
-      xcrun simctl terminate "$udid" "$BUNDLE_ID" >/dev/null 2>&1 || true
-      xcrun simctl launch --console-pty "$udid" "$BUNDLE_ID" \
-        -AlibiForceScripted YES -AlibiSceneFreeze YES -AlibiAutoplay "$autoplay" \
-        -AlibiOrientation "$orientation" >"$log" 2>&1 &
-      launcher=$!
-      for _ in $(seq 1 $((READY_TIMEOUT * 2))); do
-        grep -q ALIBI_STAGE_READY "$log" 2>/dev/null && break
-        sleep 0.5
+      ready=0
+      for attempt in 1 2; do
+        xcrun simctl terminate "$udid" "$BUNDLE_ID" >/dev/null 2>&1 || true
+        xcrun simctl launch --console-pty "$udid" "$BUNDLE_ID" \
+          -AlibiForceScripted YES -AlibiSceneFreeze YES -AlibiAutoplay "$autoplay" \
+          -AlibiOrientation "$orientation" >"$log" 2>&1 &
+        launcher=$!
+        for _ in $(seq 1 $((READY_TIMEOUT * 2))); do
+          if grep -q ALIBI_STAGE_READY "$log" 2>/dev/null; then ready=1; break; fi
+          sleep 0.5
+        done
+        if [[ $ready -eq 1 ]]; then
+          # Autoplay pauses 0.7 s between steps; give it time to reach the frame and settle.
+          sleep 6
+          flag=(); [[ -n "$display" ]] && flag=(--display="$display")
+          xcrun simctl io "$udid" screenshot ${flag[@]+"${flag[@]}"} --type=png "$file" >/dev/null 2>&1 || true
+        fi
+        kill "$launcher" 2>/dev/null || true
+        [[ $ready -eq 1 ]] && break
+        echo "  retry $(basename "$file"): the stage was not ready after ${READY_TIMEOUT}s"
       done
-      # Autoplay pauses 0.7 s between steps; give it time to reach the frame and settle.
-      sleep 6
-      flag=(); [[ -n "$display" ]] && flag=(--display="$display")
-      xcrun simctl io "$udid" screenshot "${flag[@]}" --type=png "$file" >/dev/null 2>&1 || true
-      kill "$launcher" 2>/dev/null || true
+      if [[ $ready -eq 0 ]]; then
+        printf '  FAIL  %-32s the stage never became ready\n' "$(basename "$file")"
+        FAILED=$((FAILED + 1))
+        rm -f "$file"
+        continue
+      fi
       if [[ -f "$file" ]]; then
-        # App Store Connect rejects images with an alpha channel.
+        # App Store Connect rejects images with an alpha channel, and simctl writes one. Flatten through a
+        # maximum-quality JPEG (no alpha) back to PNG.
+        sips -s format jpeg -s formatOptions 100 "$file" --out "$file.jpg" >/dev/null 2>&1 \
+          && sips -s format png "$file.jpg" --out "$file" >/dev/null 2>&1 && rm -f "$file.jpg"
         if sips -g hasAlpha "$file" | grep -q 'hasAlpha: yes'; then
           printf '  FAIL  %-32s has an alpha channel\n' "$(basename "$file")"
           FAILED=$((FAILED + 1))
