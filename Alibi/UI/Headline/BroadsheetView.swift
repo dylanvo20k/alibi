@@ -12,7 +12,7 @@ enum Newsprint {
 }
 
 /// A broadsheet front page drawn in code: masthead, dateline, headline, deck, byline, a two-column
-/// story with a drop cap, the judge's grades and a real quote from the case. Fixed type sizes so the
+/// story with a bold lead-in, the judge's grades and a real quote from the case. Fixed type sizes so the
 /// shared image always looks the same.
 struct BroadsheetView: View {
     var page: FrontPage
@@ -99,15 +99,15 @@ struct BroadsheetView: View {
     @ViewBuilder private var story: some View {
         if columns >= 2 {
             HStack(alignment: .top, spacing: 12) {
-                StoryParagraph(text: page.paragraphs.first ?? "", dropCap: true)
+                StoryParagraph(text: page.paragraphs.first ?? "", leadIn: true)
                 Rectangle().fill(Newsprint.rule).frame(width: 0.75)
-                StoryParagraph(text: page.paragraphs.dropFirst().first ?? "", dropCap: false)
+                StoryParagraph(text: page.paragraphs.dropFirst().first ?? "", leadIn: false)
             }
             .fixedSize(horizontal: false, vertical: true)
         } else {
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(Array(page.paragraphs.enumerated()), id: \.offset) { index, text in
-                    StoryParagraph(text: text, dropCap: index == 0)
+                    StoryParagraph(text: text, leadIn: index == 0)
                 }
             }
         }
@@ -129,14 +129,15 @@ struct BroadsheetView: View {
 
 private struct StoryParagraph: View {
     var text: String
-    var dropCap: Bool
+    /// The first words set in bold capitals, as a newspaper opens its lead story.
+    var leadIn: Bool
 
     var body: some View {
         Group {
-            if dropCap, let first = text.first {
-                let cap = Text(String(first)).font(.custom("Didot", size: 34).weight(.bold)).baselineOffset(-6)
-                let rest = Text(text.dropFirst()).font(.custom("Baskerville", size: 12.5))
-                Text("\(cap)\(rest)")
+            if leadIn, let split = Self.split(text) {
+                let opening = Text(split.opening.uppercased()).font(.custom("Baskerville-SemiBold", size: 11.5))
+                let rest = Text(split.rest).font(.custom("Baskerville", size: 12.5))
+                Text("\(opening)\(rest)")
             } else {
                 Text(text).font(.custom("Baskerville", size: 12.5))
             }
@@ -144,6 +145,16 @@ private struct StoryParagraph: View {
         .lineSpacing(1.5)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The first three words, and the remainder starting with its separating space.
+    static func split(_ text: String) -> (opening: String, rest: String)? {
+        var spaces = 0
+        for index in text.indices where text[index] == " " {
+            spaces += 1
+            if spaces == 3 { return (String(text[..<index]), String(text[index...])) }
+        }
+        return nil
     }
 }
 
@@ -154,7 +165,7 @@ private struct PullQuoteView: View {
         VStack(spacing: 6) {
             ThinRule()
             Text("“\(quote.text)”")
-                .font(.custom("Didot-Italic", size: 16))
+                .font(.custom("Didot-Italic", size: 14.5))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Text("— \(quote.speaker.uppercased())")

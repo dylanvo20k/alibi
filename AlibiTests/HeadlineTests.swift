@@ -81,7 +81,9 @@ import Testing
     }
 
     @Test func datelineIsStable() throws {
-        #expect(try brief(.solved, accused: vance).dateline.hasPrefix("Morning Edition · "))
+        let line = try brief(.solved, accused: vance).dateline
+        #expect(line.hasSuffix(", 2026"))
+        #expect(line.split(separator: ",").count == 3)
     }
 
     // MARK: Template

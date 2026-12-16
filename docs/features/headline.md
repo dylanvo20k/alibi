@@ -2,7 +2,7 @@
 
 ## Pitch
 
-The case ends, and the next morning it is on the front page. After the verdict, a "Read the Morning Paper" button opens a broadsheet about how your case turned out: masthead, dateline, headline, deck, byline, a two-column story with a drop cap, a real quote that came out under questioning, and the judge's grades in a small box. Solve it and the paper names the culprit. Accuse the wrong person and the headline says they were cleared while the thief is still free. You can share the page as an image.
+The case ends, and the next morning it is on the front page. After the verdict, a "Read the Morning Paper" button opens a broadsheet about how your case turned out: masthead, dateline, headline, deck, byline, a two-column story that opens with bold capitals, a real quote that came out under questioning, and the judge's grades in a small box. Solve it and the paper names the culprit. Accuse the wrong person and the headline says they were cleared while the real culprit is still free. You can share the page as an image.
 
 ## How it works
 

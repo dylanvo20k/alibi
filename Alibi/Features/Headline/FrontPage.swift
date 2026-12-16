@@ -208,7 +208,7 @@ struct HeadlineBrief: Sendable, Hashable {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "EEEE, MMMM d, yyyy"
-        return "Morning Edition · " + formatter.string(from: publishedOn)
+        return formatter.string(from: publishedOn)
     }
 
     /// A line a suspect really said: the first broken lie's admission.
@@ -349,7 +349,7 @@ struct TemplateFrontPageWriter: FrontPageWriting {
         case .wrongCulprit:
             let deck = "Accusation collapses; whoever took \(subject) is still at large."
             let lead = "\(who) was accused last night over the disappearance of \(subject), but the accusation did not hold."
-            return FrontPageCopy(headline: "Wrong Suspect: \(surname) Cleared, Thief Still Free", deck: deck,
+            return FrontPageCopy(headline: "Wrong Suspect: \(surname) Cleared, Culprit Still Free", deck: deck,
                                  byline: byline, lead: lead, follow: "\(brief.event) The culprit has not been named.")
         }
     }

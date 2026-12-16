@@ -80,12 +80,31 @@ struct MorningPaperSheet: View {
             HeadlineBrief.BrokenLie(suspect: $0.suspect, speaker: $0.suspectName, told: $0.told, truth: $0.truth)
         }
         let brief = HeadlineBrief(caseFile: caseFile, verdict: verdict, accused: accused,
-                                  brokenLies: lies, publishedOn: Date().addingTimeInterval(12 * 3600))
+                                  brokenLies: lies, publishedOn: Self.nextMorning())
         let writer = HeadlineFeature.writer(for: store.mode, caseFile: caseFile)
         let written = await writer.write(brief)
         withAnimation(.easeOut(duration: 0.35)) { page = written }
         shareImage = Self.render(written)
+        #if DEBUG
+        if HeadlineFeature.opensOnVerdict() { Self.saveForInspection(written) }
+        #endif
     }
+
+    /// The paper reports the case the morning after it was played.
+    static func nextMorning(after now: Date = Date()) -> Date {
+        Calendar.current.date(byAdding: .day, value: 1, to: now) ?? now
+    }
+
+    #if DEBUG
+    /// Debug only: writes the share image to Documents/morning-paper.png so screenshots can check it.
+    static func saveForInspection(_ page: FrontPage) {
+        let renderer = ImageRenderer(content: BroadsheetView(page: page).frame(width: 390))
+        renderer.scale = 2
+        guard let data = renderer.uiImage?.pngData(),
+              let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        try? data.write(to: folder.appendingPathComponent("morning-paper.png"))
+    }
+    #endif
 
     /// The front page at a fixed phone-column width, rendered at 3x for sharing.
     static func render(_ page: FrontPage) -> Image? {
