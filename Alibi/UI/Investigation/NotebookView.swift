@@ -12,6 +12,7 @@ struct NotebookView: View {
 
     var body: some View {
         List {
+            MonologueSection()
             if let finding = store.lastFinding {
                 Section {
                     FindingCard(finding: finding)
