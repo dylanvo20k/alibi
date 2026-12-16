@@ -100,7 +100,7 @@ struct GameShellView: View {
     /// stepping back to a room and for the room list.
     private func prepareLayout() {
         guard blueprint == nil, let caseFile = store.caseFile ?? store.availableCases().first else { return }
-        let built = SceneBuilder.halleyLens(caseFile: caseFile)
+        let built = TrophyShelfInstall.decorate(SceneBuilder.halleyLens(caseFile: caseFile))
         blueprint = built
         store.sceneLayout = built.layout
     }

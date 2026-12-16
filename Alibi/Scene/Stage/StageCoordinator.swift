@@ -32,6 +32,8 @@ import simd
     private var clock: Double = 0
     /// The frame-event subscription of the RealityView currently hosting the stage.
     var frameSubscription: EventSubscription?
+    /// A shot that wins over the snapshot's focus while set (the trophy shelf close-up).
+    var shotOverride: (@MainActor (_ aspect: Float, _ covered: ShotPlanner.Covered) -> CameraShot)?
 
     static let log = Logger(subsystem: "com.dylanvo20k.alibi", category: "stage")
 
@@ -128,6 +130,7 @@ import simd
     func shot(for snapshot: SceneSnapshot) -> CameraShot {
         let aspect = viewSize.x / max(viewSize.y, 1)
         let covered = options.covered
+        if let shotOverride { return shotOverride(aspect, covered) }
         switch snapshot.focus {
         case .reveal(.accused):
             if let a = snapshot.accused, layout.suspects[a] != nil {

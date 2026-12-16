@@ -27,6 +27,7 @@ struct HomeCard: View {
             ForEach(cases) { file in
                 CaseCard(caseFile: file, compact: compact) { start(file.id) }
             }
+            TrophyRoomButton()
             if case .scripted(let reason) = store.mode {
                 if compact {
                     Label(ModeNoticeView(reason: reason).message, systemImage: "text.book.closed")
