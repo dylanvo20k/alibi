@@ -127,7 +127,7 @@ import Testing
     @Test func guardRejectsSuspectInByline() throws {
         let b = try brief(.solved, accused: vance)
         #expect(throws: FrontPageGuard.Rejection.unknownSuspect("Park")) {
-            try FrontPageGuard.check(copy(byline: "By Theo Park"), against: b, allSuspectNames: try names())
+            try FrontPageGuard.check(copy(byline: "By Ada Park"), against: b, allSuspectNames: try names())
         }
     }
 
