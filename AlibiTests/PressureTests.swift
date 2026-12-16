@@ -202,6 +202,21 @@ struct PressurePostureTests {
         let chatty = PressurePosture.apply([ada: .chatty], to: snapshot)
         #expect(chatty.suspects[ada]?.mood == .calm)
     }
+
+    /// The adaptive score reads moods from the snapshot, so pressure also tightens the music.
+    @Test func pressureRaisesScoreIntensity() {
+        var snapshot = SceneSnapshot()
+        snapshot.suspects[ada] = SuspectVisual(mood: .calm)
+        func intensity(_ stance: PressureStance) -> Float {
+            var frame = AudioFrame()
+            frame.questionsPerSuspect = 10
+            frame.moods = PressurePosture.apply([ada: stance], to: snapshot).suspects.mapValues(\.mood)
+            return AudioCueMapper.intensity(for: ada, in: frame)
+        }
+        #expect(intensity(.chatty) == intensity(.steady))
+        #expect(intensity(.guarded) > intensity(.steady))
+        #expect(intensity(.cornered) > intensity(.guarded))
+    }
 }
 
 /// The engine owns disclosure: the same move serves the same claims in every voice.

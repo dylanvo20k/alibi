@@ -19,6 +19,7 @@ Everything lives in `Alibi/Features/Pressure/` except the model call, which sits
   - Live: `SuspectPromptBuilder` adds one line of direction to the per-turn prompt (for example "Answer in one short, reluctant sentence with only what you remember"). Steady adds nothing, so prompts are byte for byte what they were.
   - Scripted: `PressureVoice` wraps the engine's claim text: chatty keeps the persona opener and adds a warm closing line, guarded drops the opener for a curt lead ("Fine."), cornered adds a lead and a closing brush-off. Steady is byte for byte the old reply.
 - **Posture.** `PressurePosture` maps guarded to the evasive pose and cornered to the nervous pose, applied on top of the scene director's snapshot in `GameStore.sceneSnapshot`. It only replaces the calm mood, so the director's own tells (nervous, caught) always win.
+- **Score.** The adaptive music reads suspect moods from the same `sceneSnapshot`, so a guarded or cornered suspect also raises interrogation intensity in `AudioCueMapper` with no audio code changed. A test pins this.
 - **Meter.** `PressureMeter` sits above the interview: the stance with an icon, a "Heard as" chip for the last tone, and two ten-segment gauges for pressure and rapport. Before the first question it shows a one-line hint.
 
 **The engine still owns disclosure.** The stance never reaches `SuspectMind`. Claims are recalled and served exactly as before, and `ClaimGuard` still checks live replies. Tests check that every stance serves the same claim IDs for the same question, with the claim text intact.
