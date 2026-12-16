@@ -31,9 +31,9 @@ store):
   animation, taps or shadows; one flat palette colour: paper for a claim, alarm red for a contradicted
   one). Movement and fades ease per frame; screenshots (`frozen`) settle at once. With no frame it puts
   every figure back exactly as it was.
-- `Alibi/UI/Rewind/`: `RewindModel` (open, minute, playback), `RewindBar` (clock, slider with a tick for
-  each known beat and red ticks where a story falls apart, play/pause, next lie, one line per suspect),
-  and the `RewindFeature` flag.
+- `Alibi/UI/Rewind/`: `RewindModel` (open, minute, playback), `RewindBar` (clock, a custom scrubber
+  track with a tick for each known beat and red ticks where a story falls apart, exposed to VoiceOver as
+  a standard slider; play/pause, next lie, one line per suspect), and the `RewindFeature` flag.
 
 The model never decides where anyone was. The engine's served claims and collected evidence decide what is
 known, and truthful claims look exactly like cover stories until something establishes them, so the
@@ -50,7 +50,9 @@ accusation changes.
 - In an investigation, tap the clock button (Rewind the Evening) in the toolbar. Drag the slider or press
   play. It is also available after the verdict reveal.
 - Debug: `-AlibiForceScripted YES -AlibiAutoplay breakBell -AlibiRewindMinute 98` opens it at 8:38 pm with
-  all three stories broken.
+  all three stories broken: the solid Vance stands by the display case in the Dome Room while her red
+  stand-in counts the till in the gift shop. Minute 110 shows the pale Vance in the gift shop and a solid
+  Bell in the Dome Room.
 - Off switch: `-AlibiFeaturerewind NO`.
 - Tests: `AlibiTests/Scene/RewindTimelineTests.swift`.
 
