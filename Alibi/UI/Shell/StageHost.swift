@@ -14,6 +14,10 @@ struct StageHost: View {
     var isSplit: Bool
     var onTap: @MainActor (SceneTarget) -> Void
     @State private var homeCardHeight: CGFloat = 0
+    @Environment(RewindModel.self) private var rewind: RewindModel?
+    @State private var rewindBarHeight: CGFloat = 0
+
+    private var isRewinding: Bool { rewind?.isOpen == true }
 
     var body: some View {
         GeometryReader { proxy in
@@ -22,10 +26,20 @@ struct StageHost: View {
         }
         .background(Theme.night)
         .overlay(alignment: .topLeading) {
-            SceneHUD()
-                .padding(.horizontal)
-                .padding(.top, 8)
+            if isRewinding {
+                RewindBar()
+                    .frame(maxWidth: 520)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rewindBarHeight = $0 }
+                    .padding(.horizontal, 12)
+                    .padding(.top, 4)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            } else {
+                SceneHUD()
+                    .padding(.horizontal)
+                    .padding(.top, 8)
+            }
         }
+        .animation(reduceMotion ? nil : .snappy, value: isRewinding)
         .overlay(alignment: .bottom) {
             if isSplit, store.phase == .investigation, let evidence = store.examining {
                 ExamineCard(evidence: evidence)
@@ -44,10 +58,10 @@ struct StageHost: View {
 
     @ViewBuilder private func stage(coverage: StageCoverage) -> some View {
         if let blueprint, !StageLaunch.usesStub {
-            SceneStageView(blueprint: blueprint, snapshot: StageLaunch.snapshot(store.sceneSnapshot),
+            SceneStageView(blueprint: blueprint, snapshot: StageLaunch.snapshot(stageSnapshot),
                            options: StageOptions(covered: coverage.covered, reduceMotion: reduceMotion,
-                                                 frozen: StageLaunch.frozen),
-                           onTap: onTap)
+                                                 frozen: StageLaunch.frozen, rewind: rewindFrame),
+                           onTap: { if !isRewinding { onTap($0) } })
         } else if StageLaunch.usesStub {
             StageStub(caseFile: store.caseFile, snapshot: store.sceneSnapshot, coverage: coverage, onTap: onTap)
         } else {
@@ -56,6 +70,15 @@ struct StageHost: View {
                 ProgressView()
             }
         }
+    }
+
+    private var stageSnapshot: SceneSnapshot {
+        isRewinding ? RewindFeature.snapshot(store.sceneSnapshot) : store.sceneSnapshot
+    }
+
+    private var rewindFrame: RewindFrame? {
+        guard let rewind, rewind.isOpen else { return nil }
+        return RewindFeature.frame(caseFile: store.caseFile, state: store.state, minute: rewind.wholeMinute)
     }
 
     private func coverage(_ proxy: GeometryProxy) -> StageCoverage {
@@ -74,7 +97,8 @@ struct StageHost: View {
         // In compact width the accusation sheet opens at its medium detent over the lineup.
         let accusing = !isSplit && store.accusationOpen ? full.height * 0.5 : 0
         let panel = min(max(sheetHeight > 0 ? sheetHeight + insets.bottom : 0, floating, accusing), full.height * 0.6)
-        return StageCoverage.compute(size: full, topInset: insets.top, bottomPanel: panel, occlusions: occlusions)
+        let rewindBar = isRewinding ? rewindBarHeight + 4 : 0
+        return StageCoverage.compute(size: full, topInset: insets.top + rewindBar, bottomPanel: panel, occlusions: occlusions)
     }
 }
 

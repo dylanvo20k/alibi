@@ -10,6 +10,7 @@ struct GameShellView: View {
     @State private var sheetHeight: CGFloat = 0
     @State private var confirmRestart = false
     @State private var blueprint: SceneBlueprint?
+    @State private var rewind = RewindModel()
 
     static let peek = PresentationDetent.height(96)
     /// Tall enough for the reveal's caption and its Skip button.
@@ -25,6 +26,7 @@ struct GameShellView: View {
         NavigationStack {
             StageArrangement {
                 StageHost(blueprint: blueprint, sheetHeight: showsSheet ? sheetHeight : 0, isSplit: !isCompact, onTap: handleTap)
+                    .environment(rewind)
             } panel: {
                 PanelHost(hostsExamineCard: false)
             }
@@ -51,6 +53,7 @@ struct GameShellView: View {
             Text("Your notebook and every conversation will be cleared.")
         }
         .onChange(of: store.phase) { _, phase in
+            rewind.close()
             switch phase {
             case .home: break
             case .briefing: detent = .medium
@@ -58,7 +61,14 @@ struct GameShellView: View {
             case .verdict: detent = Self.revealPeek
             }
         }
+        .onChange(of: rewind.isOpen) { _, open in
+            if open, isCompact { detent = Self.peek }
+        }
+        .onChange(of: store.accusationOpen) { _, open in
+            if open { rewind.close() }
+        }
         .onChange(of: store.selectedSuspect) { _, now in
+            if now != nil { rewind.close() }
             if now != nil, detent == Self.peek { detent = .medium }
         }
         .onChange(of: store.examining) { _, now in
@@ -73,6 +83,7 @@ struct GameShellView: View {
             if let step = ShellAutoplay.requestedStep() {
                 try? await ShellAutoplay.run(store, through: step, pause: .milliseconds(700))
             }
+            if RewindFeature.isEnabled, let minute = RewindFeature.debugMinute { rewind.open(at: minute) }
             #endif
         }
     }
@@ -133,6 +144,14 @@ struct GameShellView: View {
                     }
                 }
             }
+            if RewindFeature.isEnabled {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(action: rewind.toggle) {
+                        Label(rewind.isOpen ? "Close Rewind" : "Rewind the Evening", systemImage: "clock.arrow.circlepath")
+                    }
+                    .disabled(store.isJudging)
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button { store.accusationOpen = true } label: {
                     Label("Accuse", systemImage: "hand.point.right")
@@ -161,6 +180,13 @@ struct GameShellView: View {
             }
         case .verdict:
             if store.isRevealComplete {
+                if RewindFeature.isEnabled {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button(action: rewind.toggle) {
+                            Label(rewind.isOpen ? "Close Rewind" : "Rewind the Evening", systemImage: "clock.arrow.circlepath")
+                        }
+                    }
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button(action: store.restart) {
                         Label("Play Again", systemImage: "arrow.counterclockwise")
