@@ -48,8 +48,8 @@ enum SceneBuilder {
     // Light intensities (RealityKit units; the stage treats them as 100%).
     static let lampIntensity: Float = 9_000
     static let moonIntensity: Float = 1_400
-    static let heroIntensity: Float = 140_000
-    static let selectionIntensity: Float = 30_000
+    static let heroIntensity: Float = 1_200_000
+    static let selectionIntensity: Float = 600_000
     static let rimIntensity: Float = 6_000
 
     // MARK: Build
