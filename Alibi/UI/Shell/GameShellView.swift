@@ -73,6 +73,7 @@ struct GameShellView: View {
             if let step = ShellAutoplay.requestedStep() {
                 try? await ShellAutoplay.run(store, through: step, pause: .milliseconds(700))
             }
+            await PressureDemo.runIfRequested(store)
             #endif
         }
     }
