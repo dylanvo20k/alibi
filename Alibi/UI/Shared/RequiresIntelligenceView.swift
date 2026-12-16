@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Shown instead of the game in Release builds when the on-device model is unavailable (product decision
 /// D1: Release builds require Apple Intelligence). Explains the exact reason and the fix, offers Settings
-/// where that helps, and calls `onAvailable` by itself as soon as the model is ready.
+/// where that helps, and calls `onAvailable` by itself as soon as the model is ready (or the reason changes,
+/// so the copy always matches the device).
 /// This is the one UI file allowed to import FoundationModels (README-agents rule 7).
 struct RequiresIntelligenceView: View {
     var reason: ScriptedReason
@@ -119,14 +120,18 @@ struct RequiresIntelligenceView: View {
         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
     }
 
-    /// The model is ready when it is available and speaks the current language.
-    private var isReady: Bool {
-        let model = SystemLanguageModel.default
-        return model.isAvailable && model.supportsLocale()
+    /// True when the model is ready (available and speaks the current language), or when the reason has
+    /// changed, for example from "Apple Intelligence off" to "downloading" once the player turns it on.
+    /// Either way the app re-evaluates, and shows the game or the gate with the new reason.
+    private var shouldReevaluate: Bool {
+        switch ModelAvailability.currentMode(forceScripted: false) {
+        case .live: true
+        case .scripted(let now): now != reason
+        }
     }
 
     private func signalIfReady() {
-        guard !didSignal, isReady else { return }
+        guard !didSignal, shouldReevaluate else { return }
         didSignal = true
         onAvailable()
     }
