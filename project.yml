@@ -33,9 +33,22 @@ targets:
       base:
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Alibi.app/Alibi"
         BUNDLE_LOADER: "$(TEST_HOST)"
+  AlibiUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [AlibiUITests]
+    dependencies: [{ target: Alibi }]
+    settings:
+      base:
+        TEST_TARGET_NAME: Alibi
+        PRODUCT_BUNDLE_IDENTIFIER: com.dylanvo20k.alibi.uitests
 schemes:
   Alibi:
     build: { targets: { Alibi: all, AlibiTests: [test] } }
     test:
       targets: [AlibiTests]
       commandLineArguments: { "-AlibiForceScripted YES": true }
+  AlibiUITests:
+    build: { targets: { Alibi: all, AlibiUITests: [test] } }
+    test:
+      targets: [AlibiUITests]
