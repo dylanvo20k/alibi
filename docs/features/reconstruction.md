@@ -20,7 +20,8 @@ The replay is built from engine truth only. Nothing is written for it and nothin
     where it stands to its own mark in the fact's room: straight within a room, along the open front lane
     within a storey, and up or down the east stairs between storeys.
   - The lens follows the verbs of the theft ("takes the lens" puts it in the first actor's hand, "puts the
-    lens" hides it). A fact with no actor that reports the lens gone turns its room alarm red.
+    lens" hides it), and whoever does it walks to the display case or the star-chart box rather than to
+    their usual mark. A fact with no actor that reports the lens gone turns its room alarm red.
   - Each beat lasts long enough to read its caption and for its actors to arrive.
 - **`ReconstructionScript`** is a time-indexed value: `pose(of:at:)` (feet, heading, walk bob and waddle),
   `lens(at:)`, `lidOpen(at:)`, `lighting(at:)` and `beat(at:)`. Everything is a pure function of time, so
@@ -39,6 +40,7 @@ The replay is built from engine truth only. Nothing is written for it and nothin
 - **`ReconstructionCaptionOverlay`** sits at the top of the stage: the clock (red for the discovery), the
   fact's text, progress through the night and a Skip button. In compact width the panel sheet drops to its
   peek height while the replay runs so the diorama has the screen, and returns to medium afterwards.
+  The card's height is reported to the stage as a covered top edge, so every beat is framed below it.
 
 Shared files touched: `StageCoordinator` and `SceneStageView` (one stored player, one optional option, two
 calls), `LightRig` (an `invalidate()` so lights re-apply after the replay), `GameShellView`, `StageHost`
