@@ -76,7 +76,8 @@ import simd
             #expect(a.start < a.end)
             #expect(a.arrival >= a.start && a.arrival <= a.end)
         }
-        #expect(script.duration > try #require(script.beats.last).end)
+        let last = try #require(script.beats.last)
+        #expect(script.duration > last.end)
     }
 
     @Test func theTheftIsStaged() throws {
@@ -113,9 +114,9 @@ import simd
                 #expect(!pose.isWalking)
             }
         }
-        // Vance walks down to the archive: her route goes through the stairs, never through walls.
-        let hide = try #require(script.beats.first { $0.caption.contains("puts the lens") })
-        let leg = try #require(script.legs[Self.vance]?.first { abs($0.start - hide.start - ReconstructionPlanner.leadIn) < 1e-6 })
+        // After the toast Vance comes down from the Dome Room to the key nook: by the stairs, not through floors.
+        let key = try #require(script.beats.first { $0.caption.contains("signs the master key out") })
+        let leg = try #require(script.legs[Self.vance]?.first { abs($0.start - key.start - ReconstructionPlanner.leadIn) < 1e-6 })
         let stairTop = try #require(grounds.stairTop)
         #expect(leg.path.contains { simd_distance($0, stairTop) < 0.01 })
     }
@@ -132,7 +133,8 @@ import simd
         #expect(mid.isWalking)
         #expect(mid.stride > 0)
         let end = try #require(script.pose(of: Self.vance, at: leg.end))
-        #expect(simd_distance(end.feet, try #require(leg.path.last)) < 0.001)
+        let legEnd = try #require(leg.path.last)
+        #expect(simd_distance(end.feet, legEnd) < 0.001)
         #expect(script.pose(of: SuspectID(rawValue: "nobody"), at: 1) == nil)
     }
 
@@ -185,10 +187,10 @@ import simd
 
     @Test func captionsFollowTheClock() throws {
         let (caseFile, layout, script) = try ReconstructionPlannerTests.fixtures()
-        let start = Date(timeIntervalSince1970: 0)
+        let start = Date(timeIntervalSinceReferenceDate: 0)
         let director = ReconstructionDirector(now: { start })
         #expect(director.play(caseFile: caseFile, layout: layout, pinnedTime: nil))
-        let first = try #require(director.caption(at: start.addingTimeInterval(script.beats[0].start)))
+        let first = try #require(director.caption(at: start.addingTimeInterval(script.beats[0].start + 0.01)))
         #expect(first.index == 0 && first.count == script.beats.count)
         let third = try #require(director.caption(at: start.addingTimeInterval(script.beats[2].start + 0.01)))
         #expect(third.beat.id == script.beats[2].id)
