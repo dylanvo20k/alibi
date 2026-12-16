@@ -35,16 +35,19 @@ final class RewindModel {
     static let playbackSeconds: Double = 18
 
     private(set) var isOpen = false
-    var minute: Double = 90 {
-        didSet { minute = min(max(minute, Double(RewindTimeline.range.lowerBound)), Double(RewindTimeline.range.upperBound)) }
-    }
+    /// The scrubbed minute after 19:00. The slider keeps it in range; `set(minute:)` clamps.
+    var minute: Double = 90
     private(set) var isPlaying = false
     @ObservationIgnored private var playTask: Task<Void, Never>?
 
     var wholeMinute: Int { Int(minute.rounded()) }
 
+    private func set(minute value: Double) {
+        minute = min(max(value, Double(RewindTimeline.range.lowerBound)), Double(RewindTimeline.range.upperBound))
+    }
+
     func open(at minute: Int? = nil) {
-        if let minute { self.minute = Double(minute) }
+        if let minute { set(minute: Double(minute)) }
         isOpen = true
     }
 
@@ -64,7 +67,7 @@ final class RewindModel {
     }
 
     func play() {
-        if wholeMinute >= RewindTimeline.range.upperBound { minute = Double(RewindTimeline.range.lowerBound) }
+        if wholeMinute >= RewindTimeline.range.upperBound { set(minute: Double(RewindTimeline.range.lowerBound)) }
         isPlaying = true
         playTask?.cancel()
         let step = 1.0 / 30
@@ -73,7 +76,7 @@ final class RewindModel {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(step))
                 guard let self, !Task.isCancelled else { return }
-                self.minute += perStep
+                self.set(minute: self.minute + perStep)
                 if self.minute >= Double(RewindTimeline.range.upperBound) {
                     self.isPlaying = false
                     self.playTask = nil
@@ -87,7 +90,7 @@ final class RewindModel {
     func jump(toNextOf minutes: [Int]) {
         guard !minutes.isEmpty else { return }
         pause()
-        minute = Double(minutes.first { $0 > wholeMinute } ?? minutes[0])
+        set(minute: Double(minutes.first { $0 > wholeMinute } ?? minutes[0]))
     }
 }
 

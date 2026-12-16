@@ -205,4 +205,22 @@ struct RewindTimelineTests {
         #expect(frame.figures[vance]?.solidRoom == .domeRoom)
         #expect(frame.figures[vance]?.ghostRoom == .giftShop)
     }
+
+    @Test @MainActor func scrubberClampsAndJumpsToTheNextLie() {
+        let model = RewindModel()
+        model.open(at: 500)
+        #expect(model.isOpen)
+        #expect(model.wholeMinute == 180)
+        model.open(at: -3)
+        #expect(model.wholeMinute == 0)
+        model.jump(toNextOf: [98, 109])
+        #expect(model.wholeMinute == 98)
+        model.jump(toNextOf: [98, 109])
+        #expect(model.wholeMinute == 109)
+        model.jump(toNextOf: [98, 109])
+        #expect(model.wholeMinute == 98)
+        model.close()
+        #expect(!model.isOpen)
+        #expect(!model.isPlaying)
+    }
 }
