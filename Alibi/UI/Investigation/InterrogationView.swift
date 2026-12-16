@@ -33,6 +33,9 @@ struct InterrogationView: View {
             .onChange(of: store.streamingText) { scrollToBottom(proxy) }
             .onChange(of: transcript.last?.id) { _, _ in announceLastReply(transcript.last) }
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if store.pressure.isEnabled { PressureMeter(suspect: suspect) }
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             ComposerView(suspect: suspect)
         }

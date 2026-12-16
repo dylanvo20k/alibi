@@ -112,6 +112,7 @@ struct GameShellView: View {
                 try? await ShellAutoplay.run(store, through: step, pause: .milliseconds(700))
             }
             if RewindFeature.isEnabled, let minute = RewindFeature.debugMinute { rewind.open(at: minute) }
+            await PressureDemo.runIfRequested(store)
             #endif
         }
     }

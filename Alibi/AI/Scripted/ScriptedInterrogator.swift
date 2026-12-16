@@ -8,6 +8,9 @@ actor ScriptedInterrogator: Interrogating {
     private let mind: SuspectMind
     private let wordDelay: Duration
     private var openerIndex = 0
+    /// Pressure and rapport: changes only the wrapping around the claims (Features/Pressure).
+    private var stance: PressureStance = .steady
+    private var flavorIndex = 0
 
     init(suspect: Suspect, mind: SuspectMind, wordDelay: Duration) {
         self.suspect = suspect
@@ -16,6 +19,10 @@ actor ScriptedInterrogator: Interrogating {
     }
 
     func prewarm() async {}
+
+    func setStance(_ stance: PressureStance) {
+        self.stance = stance
+    }
 
     nonisolated func ask(_ move: PlayerMove) -> AsyncThrowingStream<InterrogationEvent, Error> {
         AsyncThrowingStream { continuation in
@@ -40,11 +47,14 @@ actor ScriptedInterrogator: Interrogating {
             let claims = await mind.recall(matching: text)
             let served = await mind.endTurn()
             guard !claims.isEmpty else {
-                return SuspectReply(text: suspect.fallbackLines.dontKnow, claims: [], brokeMemories: [],
+                let line = PressureVoice.scriptedEmpty(stance: stance, line: suspect.fallbackLines.dontKnow,
+                                                       index: nextFlavor())
+                return SuspectReply(text: line, claims: [], brokeMemories: [],
                                     origin: .scripted, countsAgainstLimit: true, isPinnable: false)
             }
             let body = claims.map(\.text).joined(separator: " ")
-            let text = ScriptedReplyComposer.join(opener: nextOpener(), body: body)
+            let opener = PressureVoice.usesOpener(stance) ? nextOpener() : nil
+            let text = PressureVoice.scriptedAnswer(stance: stance, opener: opener, body: body, index: nextFlavor())
             return SuspectReply(text: text, claims: served.isEmpty ? claims.map(\.id) : served,
                                 brokeMemories: [], origin: .scripted, countsAgainstLimit: true, isPinnable: true)
 
@@ -69,6 +79,12 @@ actor ScriptedInterrogator: Interrogating {
         }
     }
 
+    private func nextFlavor() -> Int {
+        guard stance != .steady else { return 0 }
+        defer { flavorIndex += 1 }
+        return flavorIndex
+    }
+
     private func nextOpener() -> String? {
         let openers = suspect.persona.openers
         guard !openers.isEmpty else { return nil }
@@ -76,6 +92,8 @@ actor ScriptedInterrogator: Interrogating {
         return openers[openerIndex % openers.count]
     }
 }
+
+extension ScriptedInterrogator: StanceReceiving {}
 
 /// Pure text helpers, separated for testing.
 enum ScriptedReplyComposer {
