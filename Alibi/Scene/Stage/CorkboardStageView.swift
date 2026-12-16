@@ -280,7 +280,7 @@ struct CorkboardStageView: View {
         halo.position = [0, 0, -0.0018]
         halo.isEnabled = false
         pin = Self.makePin(color: card.kind == .statement ? .alarm : .brass)
-        pin.position = [0, size.y * 0.38, 0.0016]
+        pin.position = [0, size.y * 0.44, 0.0016]
         let tilt = Entity()
         tilt.orientation = simd_quatf(angle: tiltDegrees * .pi / 180, axis: [0, 0, 1])
         tilt.addChild(halo)
@@ -449,7 +449,7 @@ struct CorkboardStageView: View {
             case .statement:
                 // An index card: a coloured band in the suspect's coat, faint ruled lines.
                 StageMaterials.uiColor(card.accent).setFill()
-                context.fill(CGRect(x: 0, y: 0, width: bounds.width, height: 20))
+                context.fill(CGRect(x: 0, y: 0, width: bounds.width, height: 16))
                 StageMaterials.mix(.paper, .moon, 0.45).setFill()
                 var y: CGFloat = 150
                 while y < bounds.height - 12 {

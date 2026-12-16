@@ -40,6 +40,11 @@ struct CorkboardScreen: View {
         }
         .background(Theme.night)
         .animation(reduceMotion ? nil : .snappy, value: desk.message)
+        #if DEBUG
+        .task {
+            if CorkboardDemo.isRequested { await CorkboardDemo.run(desk, store: store) }
+        }
+        #endif
     }
 
     private func aspect(_ size: CGSize) -> Float {
@@ -173,6 +178,14 @@ struct CorkboardEntryButton: View {
 
     @MainActor private static var openedAtLaunch = false
 
+    private var subtitle: String {
+        let cards = store.corkCards().count
+        let found = store.corkContradictionCount
+        if cards < 2 { return "Pin statements and take evidence to lay out your case." }
+        return found == 0 ? "\(cards) cards. Tie string between statements that clash."
+            : "\(cards) cards, \(found) contradiction\(found == 1 ? "" : "s") found."
+    }
+
     static func replacesCompare(voiceOver: Bool) -> Bool { CorkboardFeature.isEnabled && !voiceOver }
 
     var body: some View {
@@ -180,8 +193,21 @@ struct CorkboardEntryButton: View {
             store.clearFinding()
             open = true
         } label: {
-            Label("Open the Corkboard", systemImage: "pin")
+            HStack(spacing: 12) {
+                Image(systemName: "pin.fill")
+                    .font(.title3)
+                    .foregroundStyle(Theme.alarm)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Corkboard").font(.headline).foregroundStyle(.primary)
+                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.forward").foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Open the corkboard")
         .disabled(store.caseFile == nil)
         .fullScreenCover(isPresented: $open) {
             if let id = store.caseFile?.id {

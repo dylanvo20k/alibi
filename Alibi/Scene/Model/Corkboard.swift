@@ -173,7 +173,7 @@ struct CorkboardGeometry: Hashable, Sendable {
 
     /// Where a card's pin sits: centred near its top edge.
     func pin(of center: SIMD2<Float>) -> SIMD2<Float> {
-        center + SIMD2(0, card.y * 0.38)
+        center + SIMD2(0, card.y * 0.44)
     }
 
     // MARK: Camera
