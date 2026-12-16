@@ -53,11 +53,15 @@ Layers follow PLAN section 3 and PLAN-3D section 5.
 
 ### Concurrency and scene
 
-- One generation at a time: the chip is disabled while a suspect answers or the judge works, and the sheet
-  is modal, so the composer cannot run beside it. Dismissing the sheet cancels the conversation; what was
-  heard stays in the log.
-- `StageHost` now renders `store.stagedSceneSnapshot` (the director's snapshot passed through the desk).
-  No scene contract changed.
+- One generation at a time: a conversation claims `GameStore.generations` (`UI/GenerationLane.swift`)
+  for its whole run, and can only claim it while no suspect is answering and the judge is idle. A new
+  question, a comparison or an accusation preempts it: the conversation stops and what was heard stays in
+  the log. The chip is also disabled while a suspect answers or the judge works, and the sheet is modal.
+  Dismissing the sheet cancels the conversation.
+- `StageHost` chains the snapshot: the director, then overheard staging (`store.stagedSceneSnapshot`),
+  then the rewind override. Opening the rewind closes the overheard sheet, so a conversation is never
+  acted out under the rewind. The cue only exists during the investigation, so the evening replay after
+  the verdict never meets one. No scene contract changed.
 
 ## How to try it
 
@@ -86,8 +90,9 @@ a broken story).
 ## Shared files touched (all additive)
 
 - `Engine/GameState.swift`: `note(_ statement:)` adds a statement heard outside an interview.
-- `UI/GameStore.swift`: `minds` readable (`private(set)`), `var overheard: OverheardDesk?`, reset on
-  start and restart, `noteOverheard(_:)`.
+- `UI/GameStore.swift`: `minds` readable (`private(set)`, read only by the desk), `var overheard:
+  OverheardDesk?`, reset on start and restart, `noteOverheard(_:)`, and the `generations` lane that turns
+  and the judge preempt.
 - `App/AppEnvironment.swift`: attaches the desk (live dialogue or scripted) when the flag is on.
 - `UI/Shell/SceneHUD.swift` (chip), `UI/Shell/PanelHost.swift` (sheet), `UI/Shell/StageHost.swift`
   (staged snapshot): one line each.
@@ -97,6 +102,8 @@ a broken story).
 - Live dialogue is untested on device here; the simulator runs scripted. It costs up to 3 extra
   generations per conversation and opens two fresh sessions each time (they are small: no tools, no
   history beyond the conversation).
+- Balance: a conversation can hand over truthful proofs for free. Not yet playtested; once the game
+  has a par, consider counting a listen against it.
 - The scripted closing lines are generic and shared by all suspects.
 - Conversation topics are limited to topics both suspects have a memory on, so a pair cannot discuss a
   third person's story unless it is in one of their own memories.
