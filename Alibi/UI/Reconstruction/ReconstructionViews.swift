@@ -27,9 +27,9 @@ struct ReconstructionCaptionOverlay: View {
                 Text(caption.beat.clock)
                     .font(.title3.monospacedDigit().weight(.bold))
                     .foregroundStyle(caption.beat.alarm ? Theme.alarm : Theme.accent)
-                FileLabel("The evening, as it happened")
+                FileLabel("\(caption.index + 1) of \(caption.count)")
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .accessibilityHidden(true)
                 Spacer(minLength: 8)
                 Button(action: director.stop) {
                     Label("Skip", systemImage: "forward.end.fill")

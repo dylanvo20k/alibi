@@ -15,6 +15,7 @@ struct StageHost: View {
     var isSplit: Bool
     var onTap: @MainActor (SceneTarget) -> Void
     @State private var homeCardHeight: CGFloat = 0
+    @State private var captionHeight: CGFloat = 0
 
     var body: some View {
         GeometryReader { proxy in
@@ -29,6 +30,7 @@ struct StageHost: View {
         }
         .overlay(alignment: .top) {
             ReconstructionCaptionOverlay()
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { captionHeight = $0 }
                 .padding(.horizontal)
                 .padding(.top, 8)
         }
@@ -76,6 +78,10 @@ struct StageHost: View {
         if insets.leading > 0 { occlusions.append(CGRect(x: 0, y: 0, width: insets.leading, height: full.height)) }
         if insets.trailing > 0 {
             occlusions.append(CGRect(x: full.width - insets.trailing, y: 0, width: insets.trailing, height: full.height))
+        }
+        // The reconstruction's caption card hides the top of the scene while it plays.
+        if reconstruction?.isPlaying == true, captionHeight > 0 {
+            occlusions.append(CGRect(x: 0, y: 0, width: full.width, height: insets.top + 8 + captionHeight))
         }
         let floating = !isSplit && store.phase == .home ? homeCardHeight + insets.bottom : 0
         // In compact width the accusation sheet opens at its medium detent over the lineup.
