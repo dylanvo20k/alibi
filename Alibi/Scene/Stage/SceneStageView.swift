@@ -9,6 +9,7 @@ struct StageOptions: Hashable, Sendable {
     var reduceMotion = false
     var frozen = false                       // screenshots
     var rewind: RewindFrame?                 // "Rewind the evening": figures by the clock
+    var reconstruction: ReconstructionPlayback?   // the post-verdict replay, when playing
 }
 
 /// The persistent 3D stage. Create it once and keep it alive across phases and layouts:

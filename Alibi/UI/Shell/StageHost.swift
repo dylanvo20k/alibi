@@ -5,6 +5,7 @@ import SwiftUI
 struct StageHost: View {
     @Environment(GameStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(ReconstructionDirector.self) private var reconstruction: ReconstructionDirector?
     /// The diorama, built once per launch by the shell. Nil until it is ready.
     var blueprint: SceneBlueprint?
     /// Height of the compact panel sheet over the bottom edge; 0 when there is none.
@@ -18,6 +19,7 @@ struct StageHost: View {
     @State private var rewindBarHeight: CGFloat = 0
 
     private var isRewinding: Bool { rewind?.isOpen == true }
+    @State private var captionHeight: CGFloat = 0
 
     var body: some View {
         GeometryReader { proxy in
@@ -40,6 +42,12 @@ struct StageHost: View {
             }
         }
         .animation(reduceMotion ? nil : .snappy, value: isRewinding)
+        .overlay(alignment: .top) {
+            ReconstructionCaptionOverlay()
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { captionHeight = $0 }
+                .padding(.horizontal)
+                .padding(.top, 8)
+        }
         .overlay(alignment: .bottom) {
             if isSplit, store.phase == .investigation, let evidence = store.examining {
                 ExamineCard(evidence: evidence)
@@ -60,8 +68,9 @@ struct StageHost: View {
         if let blueprint, !StageLaunch.usesStub {
             SceneStageView(blueprint: blueprint, snapshot: StageLaunch.snapshot(stageSnapshot),
                            options: StageOptions(covered: coverage.covered, reduceMotion: reduceMotion,
-                                                 frozen: StageLaunch.frozen, rewind: rewindFrame),
-                           onTap: { if !isRewinding { onTap($0) } })
+                                                 frozen: StageLaunch.frozen, rewind: rewindFrame,
+                                                 reconstruction: reconstruction?.playback),
+                           onTap: { if !isRewinding, reconstruction?.isPlaying != true { onTap($0) } })
         } else if StageLaunch.usesStub {
             StageStub(caseFile: store.caseFile, snapshot: store.sceneSnapshot, coverage: coverage, onTap: onTap)
         } else {
@@ -92,6 +101,10 @@ struct StageHost: View {
         if insets.leading > 0 { occlusions.append(CGRect(x: 0, y: 0, width: insets.leading, height: full.height)) }
         if insets.trailing > 0 {
             occlusions.append(CGRect(x: full.width - insets.trailing, y: 0, width: insets.trailing, height: full.height))
+        }
+        // The reconstruction's caption card hides the top of the scene while it plays.
+        if reconstruction?.isPlaying == true, captionHeight > 0 {
+            occlusions.append(CGRect(x: 0, y: 0, width: full.width, height: insets.top + 8 + captionHeight))
         }
         let floating = !isSplit && store.phase == .home ? homeCardHeight + insets.bottom : 0
         // In compact width the accusation sheet opens at its medium detent over the lineup.

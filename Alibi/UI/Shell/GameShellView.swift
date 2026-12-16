@@ -11,6 +11,7 @@ struct GameShellView: View {
     @State private var confirmRestart = false
     @State private var blueprint: SceneBlueprint?
     @State private var rewind = RewindModel()
+    @State private var reconstruction = ReconstructionDirector()
 
     static let peek = PresentationDetent.height(96)
     /// Tall enough for the reveal's caption and its Skip button.
@@ -36,6 +37,7 @@ struct GameShellView: View {
             .toolbarVisibility(store.phase == .home ? .hidden : .automatic, for: .navigationBar)
             .toolbar { toolbar }
         }
+        .environment(reconstruction)
         .background(Theme.night)
         .sheet(isPresented: Binding(get: { showsSheet }, set: { _ in })) {
             PanelHost(hostsExamineCard: true)
@@ -46,6 +48,7 @@ struct GameShellView: View {
                 .presentationContentInteraction(.resizes)
                 .interactiveDismissDisabled()
                 .environment(store)
+                .environment(reconstruction)
         }
         .confirmationDialog("Restart the case?", isPresented: $confirmRestart, titleVisibility: .visible) {
             Button("Restart", role: .destructive, action: store.restart)
@@ -60,6 +63,7 @@ struct GameShellView: View {
             case .investigation: detent = Self.peek
             case .verdict: detent = Self.revealPeek
             }
+            if phase != .verdict { reconstruction.reset() }
         }
         .onChange(of: rewind.isOpen) { _, open in
             if open, isCompact { detent = Self.peek }
@@ -75,7 +79,14 @@ struct GameShellView: View {
             if now != nil, detent == Self.peek { detent = .medium }
         }
         .onChange(of: store.isRevealComplete) { _, done in
-            if done { detent = .medium }
+            if done {
+                reconstruction.playAutomaticallyIfDue(outcome: store.state?.verdict?.rules.outcome,
+                                                      caseFile: store.caseFile, layout: store.sceneLayout)
+                detent = reconstruction.isPlaying ? Self.peek : .medium
+            }
+        }
+        .onChange(of: reconstruction.isPlaying) { _, playing in
+            if store.phase == .verdict, store.isRevealComplete { detent = playing ? Self.peek : .medium }
         }
         .task {
             prepareLayout()

@@ -13,6 +13,8 @@ import simd
     let lights: LightRig
     let effects: Effects
     let rewind: RewindStage
+    /// The post-verdict replay of the evening; idle unless `StageOptions.reconstruction` is set.
+    let reconstruction: ReconstructionPlayer
     private let materials = StageMaterials()
 
     private(set) var snapshot: SceneSnapshot?
@@ -44,6 +46,7 @@ import simd
         lights = LightRig(scene: realized, layout: blueprint.layout)
         effects = Effects(scene: realized, layout: blueprint.layout, materials: materials)
         rewind = RewindStage(realized: realized, layout: blueprint.layout)
+        reconstruction = ReconstructionPlayer(scene: realized, layout: blueprint.layout)
         StageDebug.counters.stageBuilds += 1
         StageDebug.counters.rootIdentity = ObjectIdentifier(realized.root)
         StageDebug.emit("ALIBI_STAGE_BUILD \(StageDebug.counters.stageBuilds)")
@@ -121,6 +124,8 @@ import simd
         effects.apply(lens: new.lens, focus: new.focus, frozen: frozen)
         effects.apply(snapshot: new, frozen: frozen)
         rewind.apply(newOptions.rewind, frozen: frozen)
+        reconstruction.update(newOptions.reconstruction, coordinator: self,
+                              reframe: sizeChanged || oldOptions.covered != newOptions.covered || old?.focus != new.focus)
         if DEBUG_STAGE {
             for id in new.suspects.keys where realized.figures[id] == nil { StageDebug.warnOnce("no figure for \(id.rawValue)") }
             for id in new.evidence.keys where realized.evidenceProps[id] == nil { StageDebug.warnOnce("no prop for \(id.rawValue)") }
@@ -188,6 +193,7 @@ import simd
             pendingCut = nil
         }
         let frozen = options.frozen
+        reconstruction.tick(coordinator: self, dt: frozen ? 0 : dt)
         camera.tick(dt: frozen ? 0 : dt)
         lights.tick(dt: dt, frozen: frozen)
         effects.tick(dt: dt, frozen: frozen)
