@@ -1,0 +1,290 @@
+import Foundation
+import Observation
+
+/// The single source of UI state. Views read it from the environment and call its methods;
+/// it owns the engine state and talks to the AI layer only through `AIProvider`.
+@MainActor @Observable
+final class GameStore {
+    enum Phase: Hashable, Sendable { case home, briefing, investigation, verdict }
+    enum BoardTab: Hashable, Sendable { case suspects, notebook }
+
+    static let draftLimit = 200
+    static let theoryLimit = 200
+    static let citeRange = 1...4
+
+    // MARK: Published state (PLAN 8 signature)
+
+    private(set) var mode: AIMode
+    private(set) var caseFile: CaseFile?
+    private(set) var state: GameState?
+    /// Cumulative partial reply for `answeringSuspect`.
+    private(set) var streamingText: String?
+    private(set) var isAnswering = false
+    var selectedSuspect: SuspectID?
+    var draft: String = "" {
+        didSet {
+            if draft.count > Self.draftLimit { draft = String(draft.prefix(Self.draftLimit)) }
+        }
+    }
+
+    // MARK: Additions
+
+    private(set) var phase: Phase = .home
+    var boardTab: BoardTab = .suspects
+    private(set) var answeringSuspect: SuspectID?
+    /// The move being answered; recorded in `GameState` only when the reply completes.
+    private(set) var pendingMove: PlayerMove?
+    private(set) var isJudging = false
+    private(set) var lastFinding: ContradictionFinding?
+    private(set) var lastAccusation: Accusation?
+    private(set) var deflectionStreak: [SuspectID: Int] = [:]
+
+    /// The in-flight turn. Internal so tests can await it.
+    var activeTurn: Task<Void, Never>?
+
+    // MARK: Private
+
+    private let provider: any AIProvider
+    private let repository: CaseRepository
+    private var minds: [SuspectID: SuspectMind] = [:]
+    private var interrogators: [SuspectID: any Interrogating] = [:]
+    private var judge: (any Judging)?
+    private var turnID = UUID()
+
+    init(provider: any AIProvider, repository: CaseRepository) {
+        self.provider = provider
+        self.repository = repository
+        self.mode = provider.mode
+    }
+
+    // MARK: Case lifecycle
+
+    func availableCases() -> [CaseFile] {
+        repository.availableCaseIDs().compactMap { try? repository.loadCase(id: $0) }
+    }
+
+    func startCase(id: String) throws {
+        start(try repository.loadCase(id: id))
+    }
+
+    func start(_ caseFile: CaseFile) {
+        cancelTurn()
+        self.caseFile = caseFile
+        state = GameState(caseFile: caseFile)
+        minds = Dictionary(uniqueKeysWithValues: caseFile.suspects.map {
+            ($0.id, SuspectMind(suspect: $0, caseFile: caseFile))
+        })
+        interrogators = [:]
+        judge = provider.makeJudge(for: caseFile)
+        selectedSuspect = nil
+        draft = ""
+        boardTab = .suspects
+        isJudging = false
+        lastFinding = nil
+        lastAccusation = nil
+        deflectionStreak = [:]
+        phase = .briefing
+    }
+
+    func beginInvestigation() {
+        guard state != nil, phase == .briefing else { return }
+        phase = .investigation
+    }
+
+    /// Returns to the briefing text without losing progress.
+    func reviewBriefing() {
+        guard phase == .investigation else { return }
+        phase = .briefing
+    }
+
+    func restart() {
+        cancelTurn()
+        caseFile = nil
+        state = nil
+        minds = [:]
+        interrogators = [:]
+        judge = nil
+        selectedSuspect = nil
+        draft = ""
+        boardTab = .suspects
+        isJudging = false
+        lastFinding = nil
+        lastAccusation = nil
+        deflectionStreak = [:]
+        phase = .home
+    }
+
+    // MARK: Selection
+
+    func select(_ suspect: SuspectID) {
+        guard let caseFile, caseFile.suspects.contains(where: { $0.id == suspect }) else { return }
+        if isAnswering, answeringSuspect != suspect { cancelTurn() }
+        selectedSuspect = suspect
+        let interrogator = interrogator(for: suspect)
+        Task { await interrogator?.prewarm() }
+    }
+
+    // MARK: Moves
+
+    var canSendMove: Bool {
+        guard phase == .investigation, let suspect = selectedSuspect, let state else { return false }
+        return !isAnswering && !isJudging && state.verdict == nil && state.canAsk(suspect)
+    }
+
+    func send() {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard canSendMove, !text.isEmpty, let suspect = selectedSuspect else { return }
+        draft = ""
+        run(.question(text), with: suspect)
+    }
+
+    func present(_ entry: NotebookEntry) {
+        guard canSendMove, let suspect = selectedSuspect, let state else { return }
+        let proofs = state.proof(for: entry)
+        guard let proof = preferredProof(from: proofs, for: suspect) else { return }
+        let comment = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        draft = ""
+        run(.present(proof, title: presentationTitle(for: entry), comment: comment.isEmpty ? nil : comment),
+            with: suspect)
+    }
+
+    func pin(messageID: UUID) {
+        _ = state?.pin(messageID: messageID)
+    }
+
+    func compare(_ a: NotebookEntry, _ b: NotebookEntry) async {
+        guard a.id != b.id, !isJudging, !isAnswering, let judge,
+              case .statement(let sa) = a.content, case .statement(let sb) = b.content,
+              state?.verdict == nil
+        else { return }
+        isJudging = true
+        defer { isJudging = false }
+        let finding = await judge.compare(sa, sb)
+        guard state != nil else { return }
+        lastFinding = finding
+        if finding.relation == .contradict, !hasContradiction(a.id, b.id) {
+            state?.addContradiction(finding, a: a.id, b: b.id)
+        }
+    }
+
+    func clearFinding() { lastFinding = nil }
+
+    func prewarmJudge() {
+        guard let judge else { return }
+        Task { await judge.prewarm() }
+    }
+
+    func accuse(_ accusation: Accusation) async {
+        guard let caseFile, let judge, state?.verdict == nil, !isJudging,
+              Self.citeRange.contains(accusation.cited.count)
+        else { return }
+        cancelTurn()
+        isJudging = true
+        defer { isJudging = false }
+        var accusation = accusation
+        accusation.theory = String(accusation.theory.prefix(Self.theoryLimit))
+        let rules = VerdictRules(caseFile: caseFile).evaluate(accusation)
+        let verdict = await judge.verdict(for: accusation, rules: rules)
+        guard state != nil, self.caseFile?.id == caseFile.id else { return }
+        state?.close(with: verdict)
+        lastAccusation = accusation
+        phase = .verdict
+    }
+
+    // MARK: Turn pipeline
+
+    private func interrogator(for suspect: SuspectID) -> (any Interrogating)? {
+        if let existing = interrogators[suspect] { return existing }
+        guard let caseFile, let mind = minds[suspect],
+              let profile = caseFile.suspects.first(where: { $0.id == suspect })
+        else { return nil }
+        let made = provider.makeInterrogator(for: profile, mind: mind, in: caseFile)
+        interrogators[suspect] = made
+        return made
+    }
+
+    private func run(_ move: PlayerMove, with suspect: SuspectID) {
+        guard let interrogator = interrogator(for: suspect) else { return }
+        let id = UUID()
+        turnID = id
+        pendingMove = move
+        answeringSuspect = suspect
+        isAnswering = true
+        streamingText = ""
+        let stream = interrogator.ask(move)
+        activeTurn = Task { [weak self] in
+            do {
+                for try await event in stream {
+                    guard let self, self.turnID == id else { return }
+                    switch event {
+                    case .partial(let text):
+                        self.streamingText = text
+                    case .final(let reply):
+                        self.complete(move, reply: reply, from: suspect)
+                    }
+                }
+            } catch {
+                // Cancellation or an unexpected failure: the turn is discarded and refunded.
+            }
+            self?.finishTurn(id)
+        }
+    }
+
+    private func complete(_ move: PlayerMove, reply: SuspectReply, from suspect: SuspectID) {
+        guard state != nil else { return }
+        _ = state?.recordPlayerMove(move, to: suspect)
+        state?.recordReply(reply, from: suspect)
+        switch reply.origin {
+        case .fallback(.guardrail), .fallback(.refusal):
+            deflectionStreak[suspect, default: 0] += 1
+        default:
+            deflectionStreak[suspect] = 0
+        }
+        // The reply is recorded; drop the in-flight view of it immediately.
+        pendingMove = nil
+        streamingText = nil
+    }
+
+    private func finishTurn(_ id: UUID) {
+        guard turnID == id else { return }
+        clearTurn()
+    }
+
+    private func cancelTurn() {
+        turnID = UUID()
+        activeTurn?.cancel()
+        clearTurn()
+    }
+
+    private func clearTurn() {
+        activeTurn = nil
+        pendingMove = nil
+        streamingText = nil
+        answeringSuspect = nil
+        isAnswering = false
+    }
+
+    // MARK: Helpers
+
+    /// A statement expands to several claims; present the one this suspect's story can react to.
+    private func preferredProof(from proofs: [Proof], for suspect: SuspectID) -> Proof? {
+        guard let profile = caseFile?.suspects.first(where: { $0.id == suspect }) else { return proofs.first }
+        let reactive = Set(profile.memories.flatMap { memory -> [Proof] in
+            switch memory.policy {
+            case .truthful: []
+            case .lie(_, _, let brokenBy): brokenBy
+            case .withhold(_, _, let unlockedBy): unlockedBy
+            }
+        })
+        return proofs.first(where: reactive.contains) ?? proofs.first
+    }
+
+    private func hasContradiction(_ a: UUID, _ b: UUID) -> Bool {
+        state?.notebook.contains { entry in
+            if case .contradiction(let x, let y, _) = entry.content {
+                return Set([x, y]) == Set([a, b])
+            }
+            return false
+        } ?? false
+    }
+}

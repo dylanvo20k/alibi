@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# Alibi CI check: layering greps, project generation, build, and tests on an iPhone simulator.
+#
+# Usage: scripts/check.sh [--simulator NAME | --simulator-id UDID] [--derived-data PATH]
+#                         [--skip-tests] [--greps-only]
+# Env:   ALIBI_SIMULATOR (default "iPhone Duo"), ALIBI_SIMULATOR_ID, ALIBI_DERIVED_DATA (default build/check)
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+SIMULATOR="${ALIBI_SIMULATOR:-iPhone Duo}"
+SIMULATOR_ID="${ALIBI_SIMULATOR_ID:-}"
+DERIVED_DATA="${ALIBI_DERIVED_DATA:-build/check}"
+SKIP_TESTS=0
+GREPS_ONLY=0
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --simulator) SIMULATOR="$2"; shift 2 ;;
+    --simulator-id) SIMULATOR_ID="$2"; shift 2 ;;
+    --derived-data) DERIVED_DATA="$2"; shift 2 ;;
+    --skip-tests) SKIP_TESTS=1; shift ;;
+    --greps-only) GREPS_ONLY=1; shift ;;
+    -h|--help) sed -n '2,7p' "$0"; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
+  esac
+done
+
+if [[ -n "$SIMULATOR_ID" ]]; then
+  DESTINATION="platform=iOS Simulator,id=$SIMULATOR_ID"
+else
+  DESTINATION="platform=iOS Simulator,name=$SIMULATOR"
+fi
+
+step() { printf '\n==> %s\n' "$*"; }
+
+# ---------------------------------------------------------------------------
+# 1. Layering greps (PLAN section 3 rules and workstream acceptance criteria)
+# ---------------------------------------------------------------------------
+FAILURES=0
+
+# forbid PATTERN DESCRIPTION PATH...   (missing paths are skipped)
+forbid() {
+  local pattern="$1" description="$2"; shift 2
+  local paths=()
+  for p in "$@"; do [[ -e "$p" ]] && paths+=("$p"); done
+  [[ ${#paths[@]} -eq 0 ]] && return 0
+  local hits
+  hits="$(grep -RnE --include='*.swift' "$pattern" "${paths[@]}" || true)"
+  if [[ -n "$hits" ]]; then
+    echo "FAIL: $description"
+    echo "$hits" | sed 's/^/    /'
+    FAILURES=$((FAILURES + 1))
+  else
+    echo "ok:   $description"
+  fi
+}
+
+step "Layering checks"
+forbid '^[[:space:]]*import[[:space:]]+(FoundationModels|SwiftUI|UIKit)\b' \
+  "Engine/ and Contracts/ import only Foundation" Alibi/Engine Alibi/Contracts
+
+# FoundationModels may appear only in AI/Live/ and the one shared UI file.
+FM_HITS="$(grep -RlE --include='*.swift' '^[[:space:]]*import[[:space:]]+FoundationModels\b' Alibi 2>/dev/null \
+  | grep -vE '^Alibi/AI/Live/' \
+  | grep -vxF 'Alibi/UI/Shared/RequiresIntelligenceView.swift' || true)"
+if [[ -n "$FM_HITS" ]]; then
+  echo "FAIL: FoundationModels imported outside AI/Live/ and UI/Shared/RequiresIntelligenceView.swift"
+  echo "$FM_HITS" | sed 's/^/    /'
+  FAILURES=$((FAILURES + 1))
+else
+  echo "ok:   FoundationModels only in AI/Live/ and RequiresIntelligenceView"
+fi
+
+forbid '^[[:space:]]*import[[:space:]]+FoundationModels\b' \
+  "AI/Scripted/ does not import FoundationModels" Alibi/AI/Scripted
+forbid '^[[:space:]]*import[[:space:]]+FoundationModels\b' \
+  "ClaimGuard and ContextLedger do not import FoundationModels" \
+  Alibi/AI/Live/ClaimGuard.swift Alibi/AI/Live/ContextLedger.swift
+
+GEN_HITS="$(grep -RnE --include='*.swift' '@Generable' Alibi 2>/dev/null | grep -vE '^Alibi/AI/Live/' || true)"
+if [[ -n "$GEN_HITS" ]]; then
+  echo "FAIL: @Generable types outside AI/Live/"
+  echo "$GEN_HITS" | sed 's/^/    /'
+  FAILURES=$((FAILURES + 1))
+else
+  echo "ok:   @Generable only in AI/Live/"
+fi
+
+forbid '\bLanguageModelSession\b' "UI/ never touches LanguageModelSession" Alibi/UI
+forbid '\b(UIScreen|UIDevice|userInterfaceIdiom|UIInterfaceOrientation|UIDeviceOrientation|interfaceOrientation)\b' \
+  "UI/ uses no device, screen or orientation APIs" Alibi/UI
+
+if [[ $FAILURES -gt 0 ]]; then
+  printf "\n%s layering check(s) failed.\n" "$FAILURES" >&2
+  exit 1
+fi
+[[ $GREPS_ONLY -eq 1 ]] && exit 0
+
+# ---------------------------------------------------------------------------
+# 2. Generate, build, test
+# ---------------------------------------------------------------------------
+command -v xcodegen >/dev/null || { echo "xcodegen not found (brew install xcodegen)" >&2; exit 1; }
+
+pretty() { if command -v xcbeautify >/dev/null; then xcbeautify; else cat; fi; }
+
+step "xcodegen generate"
+xcodegen generate --quiet
+
+XCODEBUILD=(xcodebuild -project Alibi.xcodeproj -scheme Alibi -destination "$DESTINATION" -derivedDataPath "$DERIVED_DATA")
+
+step "Build ($DESTINATION)"
+"${XCODEBUILD[@]}" build-for-testing 2>&1 | pretty
+
+if [[ $SKIP_TESTS -eq 0 ]]; then
+  step "Test ($DESTINATION)"
+  "${XCODEBUILD[@]}" test-without-building 2>&1 | pretty
+fi
+
+step "All checks passed"

@@ -1,0 +1,32 @@
+// AI/Live/LiveTuning.swift
+// Tunable constants for the live path. Values come from the PLAN and the spikes in docs/specs/B-live-ai.md.
+import Foundation
+
+enum LiveTuning {
+    /// Spike 1: `.allowed` produced zero tool calls in 15 turns, `.required` looped forever,
+    /// and attaching the tool costs ~111 tokens per turn. Pre-retrieval does the work instead.
+    static let attachRecallTool = false
+
+    static let suspectTemperature = 0.6
+    static let suspectProbabilityThreshold = 0.9
+    static let suspectMaximumResponseTokens = 140
+
+    static let judgeMaximumResponseTokens = 300
+
+    /// Fraction of `contextSize` the ledger allows before a recap reset.
+    static let resetFraction = 0.7
+    /// Instructions + tools must fit in this fraction of `contextSize`.
+    static let instructionBudgetFraction = 0.15
+
+    static let maxClaimsPerTurn = 3
+    static let maxRecapClaims = 8
+    static let maxPlayerInputCharacters = 200
+    static let consecutiveBlocksBeforeHint = 3
+
+    static let retryDelay: Duration = .seconds(1)
+
+    /// The constant head of every per-turn prompt; used for `prewarm(promptPrefix:)`.
+    static let promptPrefix = "What you remember:"
+
+    static let blockedHint = "Try asking about where someone was, what they saw, or a piece of evidence."
+}

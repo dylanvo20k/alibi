@@ -1,0 +1,316 @@
+// AI/Live/LiveInterrogator.swift
+// The live turn pipeline (PLAN sections 3, 4, 5). No FoundationModels import: the model is reached through
+// `SessionDriving`, and framework errors are mapped by the injected `FailureClassifier`.
+import Foundation
+
+actor LiveInterrogator: Interrogating {
+    private let suspect: Suspect
+    private let mind: SuspectMind
+    private let builder: SuspectPromptBuilder
+    private let caseEntities: Set<String>
+    private let fixedAllowed: Set<String>
+    private let contextSize: Int
+    private let makeSession: SessionFactory
+    private let classify: FailureClassifier
+    private let retryDelay: Duration
+    private let claimGuard = ClaimGuard()
+
+    private var session: (any SessionDriving)?
+    private var ledger: ContextLedger
+    private var lastExchange: SuspectPromptBuilder.Exchange?
+    private var consecutiveBlocks = 0
+    private var budgetChecked = false
+
+    /// True once the model became unusable for this suspect (assets or locale); replies are then engine text.
+    private(set) var isDegraded = false
+    /// Number of sessions built so far (first build plus every reset). Exposed for tests.
+    private(set) var sessionBuilds = 0
+    var ledgerSnapshot: ContextLedger { ledger }
+
+    init(
+        suspect: Suspect,
+        mind: SuspectMind,
+        caseFile: CaseFile,
+        contextSize: Int,
+        resetFraction: Double = LiveTuning.resetFraction,
+        retryDelay: Duration = LiveTuning.retryDelay,
+        classify: @escaping FailureClassifier,
+        makeSession: @escaping SessionFactory
+    ) {
+        self.suspect = suspect
+        self.mind = mind
+        self.builder = SuspectPromptBuilder(suspect: suspect, caseFile: caseFile)
+        self.caseEntities = SuspectPromptBuilder.caseEntities(in: caseFile)
+        self.fixedAllowed = [caseFile.setting, suspect.name, suspect.role]
+        self.contextSize = contextSize
+        self.ledger = ContextLedger(contextSize: contextSize, resetFraction: resetFraction)
+        self.retryDelay = retryDelay
+        self.classify = classify
+        self.makeSession = makeSession
+    }
+
+    // MARK: Interrogating
+
+    func prewarm() async {
+        guard !isDegraded else { return }
+        if ledger.shouldReset { await resetSession() }
+        ensureSession().prewarm(promptPrefix: LiveTuning.promptPrefix)
+    }
+
+    nonisolated func ask(_ move: PlayerMove) -> AsyncThrowingStream<InterrogationEvent, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                await self.run(move, continuation)
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    // MARK: Turn
+
+    private struct PreparedTurn: Sendable {
+        var prompt: String
+        var strictPrompt: String
+        var claims: [Claim]                 // shown to the model (and the player on fallback)
+        var droppedClaimIDs: Set<ClaimID>   // recalled beyond the per-turn cap
+        var brokeMemories: [MemoryID]
+        var isBrokenPresentation: Bool
+        var detectiveLine: String
+        var playerText: String
+        var emptyLine: String               // dontKnow or noEffect, for degraded replies
+    }
+
+    /// Turns are chained so a cancelled turn finishes its cleanup (`endTurn`) before the next one begins,
+    /// even if the caller re-asks immediately after cancelling.
+    private var lastTurn: Task<Void, Never>?
+
+    private func run(_ move: PlayerMove, _ continuation: AsyncThrowingStream<InterrogationEvent, Error>.Continuation) async {
+        let previous = lastTurn
+        let current = Task {
+            await previous?.value
+            do {
+                try Task.checkCancellation()
+                let reply = try await self.turn(move) { continuation.yield(.partial($0)) }
+                try Task.checkCancellation()
+                continuation.yield(.final(reply))
+                continuation.finish()
+            } catch {
+                continuation.finish(throwing: CancellationError())
+            }
+        }
+        lastTurn = current
+        await withTaskCancellationHandler {
+            await current.value
+        } onCancel: {
+            current.cancel()
+        }
+    }
+
+    /// Throws only `CancellationError`.
+    private func turn(_ move: PlayerMove, partial: @escaping @Sendable (String) -> Void) async throws -> SuspectReply {
+        if !isDegraded, ledger.shouldReset { await resetSession() }
+        await mind.beginTurn()
+        let p = await prepare(move)
+        if Task.isCancelled { return try await cancelTurn() }
+
+        if isDegraded { return await degradedReply(p) }
+
+        var guardFailures = 0
+        var retriedOverflow = false
+        var retriedTransient = false
+        while true {
+            if Task.isCancelled { return try await cancelTurn() }
+            let driver = ensureSession()
+            let prompt = guardFailures > 0 ? p.strictPrompt : p.prompt
+            let output: SessionTurnOutput
+            do {
+                output = try await driver.respond(to: prompt, onPartial: partial)
+            } catch {
+                let failure: TurnFailure = Task.isCancelled ? .cancelled : classify(error)
+                switch failure {
+                case .cancelled:
+                    return try await cancelTurn()
+                case .guardrail, .refusal:
+                    consecutiveBlocks += 1
+                    var line = suspect.fallbackLines.deflect
+                    if consecutiveBlocks >= LiveTuning.consecutiveBlocksBeforeHint {
+                        line += "\n\n" + LiveTuning.blockedHint
+                        consecutiveBlocks = 0
+                    }
+                    return await fallbackReply(p, reason: failure == .guardrail ? .guardrail : .refusal, line: line, resetsBlocks: false)
+                case .contextOverflow:
+                    if !retriedOverflow {
+                        retriedOverflow = true
+                        await resetSession()
+                        continue
+                    }
+                    return await fallbackReply(p, reason: .contextOverflow, line: suspect.fallbackLines.dontKnow)
+                case .transient:
+                    if !retriedTransient {
+                        retriedTransient = true
+                        do { try await Task.sleep(for: retryDelay) } catch { return try await cancelTurn() }
+                        continue
+                    }
+                    return await fallbackReply(p, reason: .busy, line: suspect.fallbackLines.deflect)
+                case .unavailable:
+                    isDegraded = true
+                    session = nil
+                    return await degradedReply(p)
+                case .other:
+                    return await fallbackReply(p, reason: .other, line: suspect.fallbackLines.deflect)
+                }
+            }
+
+            await recordUsage(output, driver: driver)
+            if Task.isCancelled { return try await cancelTurn() }
+
+            let allowed = await allowedTerms(for: p)
+            if claimGuard.violations(in: output.text, allowed: allowed, caseEntities: caseEntities) != nil {
+                guardFailures += 1
+                driver.discardLastTurn()
+                if guardFailures >= 2 {
+                    consecutiveBlocks = 0
+                    let text = p.claims.isEmpty ? p.emptyLine : Self.verbatim(p.claims)
+                    return await finish(p, text: text, origin: .fallback(.guardFailed), counts: true, pinnable: !p.claims.isEmpty)
+                }
+                continue
+            }
+
+            consecutiveBlocks = 0
+            return await finish(p, text: output.text.trimmingCharacters(in: .whitespacesAndNewlines), origin: .model, counts: true, pinnable: true)
+        }
+    }
+
+    private func prepare(_ move: PlayerMove) async -> PreparedTurn {
+        switch move {
+        case .question(let raw):
+            let text = SuspectPromptBuilder.sanitize(raw)
+            let recalled = await mind.recall(matching: text)
+            let shown = Array(recalled.prefix(LiveTuning.maxClaimsPerTurn))
+            let dropped = Set(recalled.dropFirst(LiveTuning.maxClaimsPerTurn).map(\.id))
+                .subtracting(shown.map(\.id))
+            return PreparedTurn(
+                prompt: builder.questionPrompt(text, claims: shown),
+                strictPrompt: builder.questionPrompt(text, claims: shown, strict: true),
+                claims: shown,
+                droppedClaimIDs: dropped,
+                brokeMemories: [],
+                isBrokenPresentation: false,
+                detectiveLine: text,
+                playerText: text,
+                emptyLine: suspect.fallbackLines.dontKnow
+            )
+        case .present(let proof, let title, let comment):
+            let result = await mind.present(proof)
+            var claims: [Claim] = []
+            if case .broke(let broke) = result { claims = broke }
+            var memories: [MemoryID] = []
+            for c in claims where !memories.contains(c.memory) { memories.append(c.memory) }
+            let line = SuspectPromptBuilder.detectiveLine(title: title, comment: comment)
+            return PreparedTurn(
+                prompt: builder.presentationPrompt(title: title, comment: comment, result: result),
+                strictPrompt: builder.presentationPrompt(title: title, comment: comment, result: result, strict: true),
+                claims: claims,
+                droppedClaimIDs: [],
+                brokeMemories: memories,
+                isBrokenPresentation: !claims.isEmpty,
+                detectiveLine: line,
+                playerText: title + " " + line,
+                emptyLine: suspect.fallbackLines.noEffect
+            )
+        }
+    }
+
+    // MARK: Replies
+
+    private func finish(_ p: PreparedTurn, text: String, origin: ReplyOrigin, counts: Bool, pinnable: Bool) async -> SuspectReply {
+        let served = await mind.endTurn().filter { !p.droppedClaimIDs.contains($0) }
+        lastExchange = .init(detective: p.detectiveLine, reply: text)
+        return SuspectReply(
+            text: text,
+            claims: served,
+            brokeMemories: p.brokeMemories,
+            origin: origin,
+            countsAgainstLimit: counts,
+            isPinnable: pinnable && !text.isEmpty
+        )
+    }
+
+    /// Recoverable failure: refunded. A presentation that broke a story keeps its admission (engine text).
+    private func fallbackReply(_ p: PreparedTurn, reason: FallbackReason, line: String, resetsBlocks: Bool = true) async -> SuspectReply {
+        if resetsBlocks { consecutiveBlocks = 0 }
+        if p.isBrokenPresentation {
+            return await finish(p, text: Self.verbatim(p.claims), origin: .fallback(reason), counts: false, pinnable: true)
+        }
+        _ = await mind.endTurn()
+        return SuspectReply(text: line, claims: [], brokeMemories: [], origin: .fallback(reason), countsAgainstLimit: false, isPinnable: false)
+    }
+
+    /// Model unusable for this suspect: answer with the engine's claim texts, like the scripted edition.
+    private func degradedReply(_ p: PreparedTurn) async -> SuspectReply {
+        let text = p.claims.isEmpty ? p.emptyLine : Self.verbatim(p.claims)
+        return await finish(p, text: text, origin: .fallback(.unavailable), counts: true, pinnable: !p.claims.isEmpty)
+    }
+
+    private func cancelTurn() async throws -> SuspectReply {
+        _ = await mind.endTurn()
+        throw CancellationError()
+    }
+
+    private static func verbatim(_ claims: [Claim]) -> String {
+        claims.map(\.text).joined(separator: " ")
+    }
+
+    // MARK: Session and budget
+
+    private func ensureSession() -> any SessionDriving {
+        if let session { return session }
+        let driver = makeSession(builder.instructions())
+        session = driver
+        sessionBuilds += 1
+        checkBudgetOnce(driver)
+        return driver
+    }
+
+    private func resetSession() async {
+        let said = await mind.saidSoFar()
+        let recap = SuspectPromptBuilder.recap(said: said, lastExchange: lastExchange)
+        let driver = makeSession(builder.instructions(recap: recap))
+        session = driver
+        sessionBuilds += 1
+        let baseline = await driver.baselineTokenCount() ?? 0
+        ledger.didReset(baselineTokens: baseline)
+    }
+
+    private func recordUsage(_ output: SessionTurnOutput, driver: any SessionDriving) async {
+        if output.inputTokens + output.outputTokens > 0 {
+            ledger.record(inputTokens: output.inputTokens, outputTokens: output.outputTokens)
+        } else if let measured = await driver.transcriptTokenCount() {
+            ledger.record(inputTokens: measured, outputTokens: 0)
+        }
+    }
+
+    private func checkBudgetOnce(_ driver: any SessionDriving) {
+        #if DEBUG
+        guard !budgetChecked else { return }
+        budgetChecked = true
+        let limit = Int(Double(ContextLedger(contextSize: contextSize).contextSize) * LiveTuning.instructionBudgetFraction)
+        let name = suspect.name
+        Task.detached(priority: .background) {
+            guard let tokens = await driver.baselineTokenCount() else { return }
+            if tokens > limit {
+                assertionFailure("Instructions for \(name) use \(tokens) tokens, over the \(limit)-token budget.")
+            }
+        }
+        #endif
+    }
+
+    private func allowedTerms(for p: PreparedTurn) async -> Set<String> {
+        var allowed = await mind.allowedTerms()
+        allowed.formUnion(fixedAllowed)
+        allowed.insert(p.playerText)
+        for claim in p.claims { allowed.insert(claim.text) }
+        for claim in await mind.saidSoFar() { allowed.insert(claim.text) }
+        return allowed
+    }
+}
