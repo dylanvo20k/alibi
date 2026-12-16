@@ -1247,3 +1247,4 @@ Not verified and flagged above as assumptions: the exact age rating App Store Co
 - **D10: Yes, voice questions in 1.0, opt-in** (off by default; microphone and speech permission requested only when enabled in Settings).
 - **D11:** Hardware checks: pending owner.
 - **D12:** Cosmetic hinge motion allowed (default).
+- **D13: Regular iPhones are first-class.** The owner's device is an iPhone 16 Pro Max; it is a required test device for every milestone (portrait and landscape), alongside iPhone Duo and a small phone. The App Store screenshot set must include 6.9" (1320 x 2868) captured on 16/17 Pro Max.
