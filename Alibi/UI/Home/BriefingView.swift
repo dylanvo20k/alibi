@@ -20,6 +20,7 @@ struct BriefingCard: View {
                     SuspectChip(suspect: suspect)
                 }
             }
+            NemesisArrivalsSlot()
             Text("Search the observatory for \(store.caseFile?.evidence.count ?? 0) clues. Tap anything that glints in brass, then take it for your notebook.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)

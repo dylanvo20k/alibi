@@ -20,6 +20,7 @@ struct HomeCard: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
+            NemesisDossierSlot(compact: compact)
             if cases.isEmpty {
                 ContentUnavailableView("No cases found", systemImage: "folder",
                                        description: Text("The case files couldn't be loaded."))
