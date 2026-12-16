@@ -133,6 +133,32 @@ final class PlaythroughUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Present from notebook"].isEnabled)
     }
 
+    /// The question field holds 200 characters, the keyboard's Send key sends, and the field is empty
+    /// afterwards, so the next question is not spliced into the last one.
+    func testComposerLimitAndSendKey() throws {
+        begin("composer")
+        openCase()
+        choose(Suspect.bell)
+        let before = questionsLeft(Suspect.bell)
+        let long = String(repeating: "Tell me exactly what you did at the gala between the toast and 9:15, minute by minute. ", count: 3)
+        type(long)
+        let typed = (questionField.value as? String) ?? ""
+        snap("long question typed")
+        XCTAssertEqual(typed.count, 200, "The field should hold exactly 200 characters")
+        let start = Date()
+        questionField.typeText("\n")
+        let reply = awaitReply(of: Suspect.bell, since: start)
+        record("Q to \(Suspect.bell) by the Send key", reply: reply, start: start)
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "The keyboard should go away after Send")
+        XCTAssertEqual(questionsLeft(Suspect.bell), before - 1, "The Send key should have sent the question")
+        let after = (questionField.value as? String) ?? ""
+        XCTAssertTrue(after.isEmpty, "The field should be empty after Send, not \(after)")
+        let next = "What did you think of Dr. Vance's toast?"
+        type(next)
+        snap("next question typed")
+        XCTAssertEqual(questionField.value as? String, next)
+    }
+
     /// Show suspects things that have nothing to do with their stories.
     func testIrrelevantEvidence() throws {
         begin("irrelevant")

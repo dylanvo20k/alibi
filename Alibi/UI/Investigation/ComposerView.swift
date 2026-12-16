@@ -4,7 +4,6 @@ import SwiftUI
 struct ComposerView: View {
     @Environment(GameStore.self) private var store
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @FocusState private var focused: Bool
     @State private var showPicker = false
     var suspect: SuspectID
 
@@ -20,18 +19,24 @@ struct ComposerView: View {
             status(left: left, name: name, canAsk: canAsk)
             HStack(alignment: .bottom, spacing: 10) {
                 presentButton(enabled: enabled)
-                TextField(canAsk ? "Ask a question" : "No questions left",
-                          text: $store.draft, axis: .vertical)
-                    .lineLimit(1...4)
-                    .focused($focused)
-                    .submitLabel(.send)
-                    .onSubmit(store.send)
+                let placeholder = canAsk ? "Ask a question" : "No questions left"
+                QuestionField(text: $store.draft, placeholder: placeholder, limit: GameStore.draftLimit,
+                              isEnabled: canAsk && store.state?.verdict == nil, onSend: store.send)
+                    .background(alignment: .topLeading) {
+                        if store.draft.isEmpty {
+                            Text(placeholder)
+                                .foregroundStyle(.tertiary)
+                                .accessibilityHidden(true)
+                        }
+                    }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
                     .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 20))
-                    .disabled(!canAsk || store.state?.verdict != nil)
-                    .accessibilityHint("Up to \(GameStore.draftLimit) characters.")
-                Button(action: store.send) {
+                Button {
+                    store.send()
+                    // Put the keyboard away so the reply and the suspect are in view.
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                } label: {
                     Label("Send", systemImage: "arrow.up.circle.fill")
                         .labelStyle(.iconOnly)
                         .font(.title)
