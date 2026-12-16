@@ -18,7 +18,9 @@ struct StageHost: View {
     @Environment(RewindModel.self) private var rewind: RewindModel?
     @State private var rewindBarHeight: CGFloat = 0
 
-    private var isRewinding: Bool { rewind?.isOpen == true }
+    /// The replay of the evening wins the stage: while it plays the rewind is drawn closed (the shell also
+    /// closes it), so `RewindStage` restores the figures in the same update the replay saves them.
+    private var isRewinding: Bool { rewind?.isOpen == true && reconstruction?.isPlaying != true }
     @State private var captionHeight: CGFloat = 0
 
     var body: some View {

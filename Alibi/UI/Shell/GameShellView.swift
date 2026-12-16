@@ -27,7 +27,6 @@ struct GameShellView: View {
         NavigationStack {
             StageArrangement {
                 StageHost(blueprint: blueprint, sheetHeight: showsSheet ? sheetHeight : 0, isSplit: !isCompact, onTap: handleTap)
-                    .environment(rewind)
             } panel: {
                 PanelHost(hostsExamineCard: false)
             }
@@ -38,6 +37,7 @@ struct GameShellView: View {
             .toolbar { toolbar }
         }
         .environment(reconstruction)
+        .environment(rewind)
         .background(Theme.night)
         .sheet(isPresented: Binding(get: { showsSheet }, set: { _ in })) {
             PanelHost(hostsExamineCard: true)
@@ -49,6 +49,7 @@ struct GameShellView: View {
                 .interactiveDismissDisabled()
                 .environment(store)
                 .environment(reconstruction)
+                .environment(rewind)
         }
         .confirmationDialog("Restart the case?", isPresented: $confirmRestart, titleVisibility: .visible) {
             Button("Restart", role: .destructive, action: store.restart)
@@ -80,12 +81,16 @@ struct GameShellView: View {
         }
         .onChange(of: store.isRevealComplete) { _, done in
             if done {
+                rewind.close()
                 reconstruction.playAutomaticallyIfDue(outcome: store.state?.verdict?.rules.outcome,
                                                       caseFile: store.caseFile, layout: store.sceneLayout)
                 detent = reconstruction.isPlaying ? Self.peek : .medium
             }
         }
         .onChange(of: reconstruction.isPlaying) { _, playing in
+            // Rewind and the replay never share the stage (StageHost also drops the rewind frame while
+            // the replay plays, so the rewind restores the figures before the replay saves them).
+            if playing { rewind.close() }
             if store.phase == .verdict, store.isRevealComplete { detent = playing ? Self.peek : .medium }
         }
         .task {
@@ -196,6 +201,7 @@ struct GameShellView: View {
                         Button(action: rewind.toggle) {
                             Label(rewind.isOpen ? "Close Rewind" : "Rewind the Evening", systemImage: "clock.arrow.circlepath")
                         }
+                        .disabled(reconstruction.isPlaying)
                     }
                 }
                 ToolbarItem(placement: .primaryAction) {
