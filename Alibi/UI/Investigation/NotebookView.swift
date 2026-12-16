@@ -4,6 +4,7 @@ import SwiftUI
 /// so the player can read a statement on the left and present it on the right.
 struct NotebookView: View {
     @Environment(GameStore.self) private var store
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     /// Called after an entry is presented (the compact sheet uses it to dismiss itself).
     var onPresented: (() -> Void)?
 
@@ -101,6 +102,8 @@ struct NotebookView: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(picked.count != 2)
             }
+        } else if CorkboardEntryButton.replacesCompare(voiceOver: voiceOver) {
+            CorkboardEntryButton()
         } else if entries(.statement).count >= 2 {
             Button {
                 store.clearFinding()
