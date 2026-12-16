@@ -6,6 +6,8 @@ struct GameState: Codable, Sendable {
     private(set) var transcripts: [SuspectID: [ChatMessage]]
     private(set) var questionsLeft: [SuspectID: Int]
     private(set) var verdict: Verdict?
+    /// Inner monologue hints taken this case.
+    private(set) var hints: MonologueBudget
 
     init(caseFile: CaseFile) {
         notebook = caseFile.evidence.filter(\.availableAtStart).map {
@@ -15,6 +17,13 @@ struct GameState: Codable, Sendable {
         questionsLeft = Dictionary(caseFile.suspects.map { ($0.id, max(0, caseFile.questionsPerSuspect)) },
                                    uniquingKeysWith: { first, _ in first })
         verdict = nil
+        hints = MonologueBudget()
+    }
+
+    /// Records a hint the player took. Nil when none are left or the case is closed.
+    mutating func takeHint(_ strength: HintStrength) -> Int? {
+        guard verdict == nil else { return nil }
+        return hints.spend(strength)
     }
 
     func hasCollected(_ evidence: EvidenceID) -> Bool {

@@ -48,7 +48,7 @@ struct VerdictSummaryView: View {
                 .padding(.horizontal)
                 .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 14))
 
-                MonologueRatingCard()
+                CaseScoreCard()
 
                 VStack(alignment: .leading, spacing: 8) {
                     FileLabel("The judge")

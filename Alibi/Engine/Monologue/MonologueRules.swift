@@ -1,62 +1,40 @@
 import Foundation
 
-/// How many times the detective may think aloud per case, and what each thought costs.
+/// How strong a hint was, in the plan's SF4 terms. A nudge points at what the player can already see, a
+/// direction names who to ask about what, and an answer names the exact move (show this item to that person).
+enum HintStrength: Int, Sendable, Hashable, Codable, Comparable {
+    case nudge, direction, answer
+
+    static func < (lhs: HintStrength, rhs: HintStrength) -> Bool { lhs.rawValue < rhs.rawValue }
+}
+
+extension MonologueLead {
+    var strength: HintStrength {
+        switch self {
+        case .firstLook, .meet, .search, .decide: .nudge
+        case .compare, .pin, .probe: .direction
+        case .confront: .answer
+        }
+    }
+}
+
+/// How many times the detective may think aloud per case, and the strongest hint taken. Part of `GameState`,
+/// so it is saved and resumed with the rest of the game.
 struct MonologueBudget: Sendable, Hashable, Codable {
     static let hintsPerCase = 3
 
     private(set) var used = 0
+    /// The strongest hint taken this case, if any. An answer-strength hint costs the third star.
+    private(set) var strongest: HintStrength?
     var remaining: Int { max(0, Self.hintsPerCase - used) }
     var canThink: Bool { remaining > 0 }
 
-    /// Spends one hint. Returns the hint number (1-based), or nil when none are left.
-    mutating func spend() -> Int? {
+    /// Spends one hint of the given strength. Returns the hint number (1-based), or nil when none are left.
+    mutating func spend(_ strength: HintStrength = .nudge) -> Int? {
         guard canThink else { return nil }
         used += 1
+        strongest = max(strongest ?? strength, strength)
         return used
-    }
-
-    /// A failed thought is refunded.
-    mutating func refund() {
-        used = max(0, used - 1)
-    }
-}
-
-/// The detective's rating at the end of a case: the verdict sets the ceiling, every hint costs a star.
-struct DetectiveRating: Sendable, Hashable {
-    static let maxStars = 5
-
-    var stars: Int
-    var title: String
-    var hintsUsed: Int
-    /// Stars the case earned before hints were taken off.
-    var earned: Int
-
-    static func rate(outcome: Outcome, provenGroups: Int, hintsUsed: Int) -> DetectiveRating {
-        let earned: Int = switch outcome {
-        case .solved: provenGroups >= 3 ? 5 : 4
-        case .rightCulpritWeakCase: 2
-        case .wrongCulprit: 1
-        }
-        let stars = max(1, earned - max(0, hintsUsed))
-        return DetectiveRating(stars: stars, title: title(for: stars), hintsUsed: max(0, hintsUsed), earned: earned)
-    }
-
-    static func title(for stars: Int) -> String {
-        switch stars {
-        case 5...: "Hard-boiled"
-        case 4: "Sharp-eyed"
-        case 3: "Gumshoe"
-        case 2: "Rookie"
-        default: "Wet Behind the Ears"
-        }
-    }
-
-    var hintLine: String {
-        switch hintsUsed {
-        case 0: "Worked it out alone. No second thoughts."
-        case 1: "Thought it over once: one star off."
-        default: "Thought it over \(hintsUsed) times: \(earned - stars) stars off."
-        }
     }
 }
 

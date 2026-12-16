@@ -186,6 +186,11 @@ final class GameStore {
         _ = state?.pin(messageID: messageID)
     }
 
+    /// Records an inner monologue hint in the game state. Nil when none are left or the case is closed.
+    func takeHint(_ strength: HintStrength) -> Int? {
+        state?.takeHint(strength)
+    }
+
     /// Adds a line overheard between two suspects to the notebook. Its claims come from the engine.
     func noteOverheard(_ statement: Statement) {
         guard state?.verdict == nil else { return }

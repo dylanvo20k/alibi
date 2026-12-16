@@ -29,7 +29,7 @@ struct MonologueSection: View {
             #if DEBUG
             .task {
                 // `-AlibiMonologueThink YES`: think once when the section first shows, for screenshots.
-                if UserDefaults.standard.bool(forKey: "AlibiMonologueThink"), monologue.budget.used == 0 {
+                if UserDefaults.standard.bool(forKey: "AlibiMonologueThink"), monologue.budget(in: store).used == 0 {
                     monologue.think(in: store)
                 }
             }
@@ -38,9 +38,9 @@ struct MonologueSection: View {
     }
 
     private var footer: String {
-        let left = monologue.budget.remaining
+        let left = monologue.budget(in: store).remaining
         if left == 0 { return "No more second thoughts on this case. You're on your own now." }
-        return "Your detective sums up the notebook and points at a loose thread. \(left) of \(MonologueBudget.hintsPerCase) left; each one costs a star on your rating."
+        return "Your detective sums up the notebook and points at a loose thread. \(left) of \(MonologueBudget.hintsPerCase) left. A thought that gives the answer away costs the third star."
     }
 }
 
@@ -56,7 +56,7 @@ struct ThinkButton: View {
             Label(monologue.thought == nil ? "Think It Over" : "Think Again", systemImage: "cloud.fog")
         }
         .disabled(!monologue.canThink(in: store) || store.isAnswering)
-        .accessibilityHint("Uses one of \(monologue.budget.remaining) hints and lowers your final rating by a star.")
+        .accessibilityHint("Uses one of \(monologue.budget(in: store).remaining) hints. A hint that gives the answer away costs the third star.")
     }
 }
 
@@ -103,32 +103,37 @@ private struct ThoughtCard: View {
     }
 }
 
-/// The end-of-case rating on the verdict screen: stars, a title, and what the hints cost.
-struct MonologueRatingCard: View {
+/// The case result on the verdict screen: the plan's stars (PLAN-GAME 1.3) and the lines behind them.
+struct CaseScoreCard: View {
     @Environment(GameStore.self) private var store
     @Environment(DetectiveMonologue.self) private var monologue
 
     var body: some View {
-        if let rating = monologue.rating(in: store) {
+        if let caseFile = store.caseFile, let state = store.state,
+           let score = CaseScore.score(caseFile: caseFile, state: state) {
+            let lines = monologue.isEnabled ? score.lines : [score.proofLine, score.evidenceLine]
             VStack(alignment: .leading, spacing: 8) {
                 FileLabel("Detective rating")
                 HStack(spacing: 4) {
-                    ForEach(0..<DetectiveRating.maxStars, id: \.self) { index in
-                        Image(systemName: index < rating.stars ? "star.fill" : "star")
-                            .foregroundStyle(index < rating.stars ? Theme.accent : Color.secondary)
+                    ForEach(0..<CaseScore.maxStars, id: \.self) { index in
+                        Image(systemName: index < score.stars ? "star.fill" : "star")
+                            .foregroundStyle(index < score.stars ? Theme.accent : Color.secondary)
                     }
                 }
                 .font(.title3)
                 .accessibilityHidden(true)
-                Text(rating.title)
+                Text(score.title)
                     .caseTitleStyle(.title3)
-                Text(rating.hintLine)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                ForEach(lines, id: \.self) { line in
+                    Text(line)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
             .cardStyle()
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("Detective rating: \(rating.stars) of \(DetectiveRating.maxStars) stars, \(rating.title). \(rating.hintLine)")
+            .accessibilityLabel("Detective rating: \(score.stars) of \(CaseScore.maxStars) stars, \(score.title). "
+                                + lines.joined(separator: ". "))
         }
     }
 }

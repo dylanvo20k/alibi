@@ -200,7 +200,7 @@ struct GameShellView: View {
                         if isCompact { detent = .large }
                         monologue.think(in: store)
                     } label: {
-                        Label("Think It Over (\(monologue.budget.remaining) left)", systemImage: "cloud.fog")
+                        Label("Think It Over (\(monologue.budget(in: store).remaining) left)", systemImage: "cloud.fog")
                     }
                     .disabled(!monologue.canThink(in: store) || store.isAnswering)
                 }
