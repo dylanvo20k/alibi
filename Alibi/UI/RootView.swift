@@ -1,22 +1,28 @@
 import SwiftUI
 
-/// The app's root. Reads `GameStore` from the environment and routes
-/// Home -> Briefing -> Investigation -> Verdict.
+/// The app's root: one game shell for every phase, so the 3D stage is created once and phases only
+/// change what it shows. The app runs in dark appearance to match the night scene.
 struct RootView: View {
-    @Environment(GameStore.self) private var store
-
     var body: some View {
-        Group {
-            switch store.phase {
-            case .home:
-                HomeView()
-            case .briefing:
-                BriefingView()
-            case .investigation, .verdict:
-                InvestigationView()
-            }
+        GameShellView()
+            .modifier(ForcedLayout())
+            .preferredColorScheme(.dark)
+            .tint(Theme.accent)
+    }
+}
+
+/// Debug only: `-AlibiForceLayout split` or `stacked` overrides the size class, so both compositions
+/// can be captured on any display (PLAN-3D 6.2). Release builds always follow the system.
+private struct ForcedLayout: ViewModifier {
+    func body(content: Content) -> some View {
+        #if DEBUG
+        switch UserDefaults.standard.string(forKey: "AlibiForceLayout") {
+        case "split": content.environment(\.horizontalSizeClass, .regular)
+        case "stacked": content.environment(\.horizontalSizeClass, .compact)
+        default: content
         }
-        .tint(Theme.accent)
-        .animation(.default, value: store.phase)
+        #else
+        content
+        #endif
     }
 }

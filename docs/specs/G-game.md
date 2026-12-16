@@ -9,8 +9,9 @@ Scope (files):
 | `Alibi/Scene/Model/SceneDirector.swift` | new, pure (Foundation only) |
 | `Alibi/UI/GameStore.swift` | extended: scene stored state, `examine`, `take`, `dismissExamine`, `stepBack`, `focusRoom`, reveal beats |
 | `Alibi/UI/GameStore+Scene.swift` | new: `sceneInput`, `evidenceProgress`, `talkPulse`, `handleSceneTap`, `canStepBack` |
-| `Alibi/UI/Shell/*` | new: `GameShellView`, `StageArrangement`, `StageHost`, `CasePanel`, `PeopleTab`, `SceneHUD`, `ExamineCard`, `RevealPanel`, `StageStub`, `StageCoverage`, `RoomNames` |
-| `Alibi/UI/RootView.swift` | rewritten: one shell for every phase |
+| `Alibi/UI/Shell/*` | new: `GameShellView`, `StageArrangement`, `StageHost`, `PanelHost`, `CasePanel`, `PeopleTab`, `SceneHUD`, `ExamineCard`, `RevealPanel`, `StageStub`, `StageCoverage`, `StageLaunch`, `ShellAutoplay`, `RoomNames` |
+| `Alibi/UI/RootView.swift` | rewritten: one shell for every phase; DEBUG `-AlibiForceLayout split|stacked` |
+| `Alibi/UI/Investigation/NotebookView.swift`, `MessageBubble.swift` | theme only: card-coloured list rows, slate player bubbles |
 | `Alibi/UI/Home/HomeView.swift`, `BriefingView.swift` | become cards (`HomeCard`, `BriefingCard`) hosted by the shell; starting-evidence list removed |
 | `Alibi/UI/Accusation/AccusationSheet.swift` | culprit bound to `store.accusationCulprit`; "You have not searched everywhere." line |
 | `Alibi/UI/Accusation/VerdictView.swift` | no `NavigationStack`, no full-screen cover: a single scrolling panel |
@@ -141,7 +142,8 @@ NavigationStack {
 - Branching is on `horizontalSizeClass` only. `StageArrangement` keeps the stage as the primary in regular width and alone in compact width; the stage is never put in a `ScrollView`. Phases change the snapshot only, so the stage is not rebuilt between phases. A size-class change re-hosts it; keeping its entities alive across that is S's (7.3: "survives phase changes and fold changes").
 - Compact sheet: `.presentationDetents([.height(96), .medium, .large], selection:)`, `.presentationBackgroundInteraction(.enabled(upThrough: .medium))`, `.interactiveDismissDisabled()`. Content: briefing card; case panel; examine card while examining; reveal caption then verdict. Selecting a suspect or examining raises it to medium; a background tap lowers it to peek; Notebook in the toolbar raises it to large on the Notebook tab.
 - Regular width: the examine card is an overlay at the bottom of the scene half; the secondary half holds the panel.
-- `StageHost` reads `GeometryProxy.reservedRegions(kind: .occlusion)` plus the compact sheet's current height and computes `StageCoverage` (fraction hidden at each edge). Pure helper, unit tested.
+- `StageHost` reads `GeometryProxy.reservedRegions(kind: .occlusion)`, the side safe-area insets (the toolbar strip, the camera housing), the top inset, and the compact sheet's measured height (or the floating home card's, or half the height while the accusation sheet is open) and computes `StageCoverage` (fraction hidden at each edge, bottom capped at 60%). Pure helper, unit tested.
+- During the reveal the compact sheet uses a 150 pt detent instead of the 96 pt peek, so the caption and Skip fit.
 - Accusation sheet: presented from `PanelHost` (works in both widths, since in compact the panel is itself a sheet), bound to `store.accusationOpen`, detents medium and large so the lineup stays visible above it.
 
 ### 3.2 Toolbar (all `Label`s, standard placements)
@@ -161,7 +163,10 @@ NavigationStack {
 - `ExamineCard`: title, detail, `Label("Take", systemImage: "hand.raised.fill")` (prominent) or "In your notebook" once taken, `Label("Close", systemImage: "xmark")`. Posts a VoiceOver announcement on take.
 - `RevealPanel`: one caption per beat ("The accused…", "Down in the archive…", "The Halley Lens", "Where it belongs") and a Skip button.
 - `HomeCard`, `BriefingCard` (case text and three suspect chips, Begin), `VerdictView` (summary + cited proof + lies, one scroll column).
-- `StageStub` (until S lands): snapshot as text plus one button per `SceneTarget` (rooms, suspects, evidence, background). The game is fully playable on it.
+- `StageStub`: snapshot as text plus one button per `SceneTarget` (rooms, suspects, evidence, background). The game is fully playable on it. Used while S's stage did not exist; now only with DEBUG `-AlibiStageStub YES`.
+- The real stage: `GameShellView` builds `SceneBuilder.halleyLens(caseFile:)` once per launch (from the first available case at home), keeps it in `@State` at the root, and gives the store `blueprint.layout`. `StageHost` passes `SceneStageView(blueprint:snapshot:options:onTap:)` the director's snapshot and `StageOptions(covered:reduceMotion:frozen:)`.
+- `StageLaunch` (DEBUG): `-AlibiScene <state>` replaces the snapshot with `StageDebug.snapshot(for:)` and `-AlibiSceneFreeze YES` sets `frozen`, as S's spec asks of G.
+- `ShellAutoplay` (DEBUG): `-AlibiAutoplay <step>` plays the reference solution through the same store calls the scene and panel make (taps, Take, present, pin, accuse) and stops after the step (`home` … `verdict`). Used for screenshots and by `ScenePlaythroughTests`.
 
 ### 3.4 Night theme
 
@@ -208,6 +213,8 @@ NavigationStack {
 5. Accuse runs the reveal with zero delay to `restored` and `isRevealComplete`; skip jumps to the end; restart clears everything.
 6. `sceneInput` mirrors store fields; `talkPulse` grows with streamed words.
 
+`ScenePlaythroughTests`: the shipped case won to `solved` by `ShellAutoplay` (taps alone) with the real scripted provider; every autoplay step reachable; the People/notebook path without scene taps. `StageCoverageTests`: edge fractions, occlusion attribution, degenerate sizes.
+
 Existing `GameStoreTests` unchanged.
 
 ## 7. Deviations from PLAN-3D
@@ -216,6 +223,7 @@ Existing `GameStoreTests` unchanged.
 - Briefing focuses `.room(.domeRoom)`; the plan's "stops on the empty case" is a room shot of the Dome Room whose hero is the case (no separate briefing focus exists in the contract).
 - Tapping evidence or a room clears the suspect selection, so focus is a single stack (overview → room → suspect or evidence) and `stepBack` is unambiguous. The conversation is kept in the store and comes back on re-select.
 - `BoardTab` cases change to `talk / notebook / people`.
+- In regular width the interrogation's navigation title (suspect name and role) shows in the shell's bar, because the panel shares the shell's `NavigationStack`. Kept: it names who is being questioned.
 
 ## Contract change requests
 

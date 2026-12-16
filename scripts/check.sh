@@ -89,6 +89,51 @@ else
 fi
 
 forbid '\bLanguageModelSession\b' "UI/ never touches LanguageModelSession" Alibi/UI
+
+# PLAN-3D 5.1: the scene layers.
+forbid '^[[:space:]]*import[[:space:]]+FoundationModels\b' "Scene/ never imports FoundationModels" Alibi/Scene
+
+RK_HITS="$(grep -RlE --include='*.swift' '^[[:space:]]*import[[:space:]]+RealityKit\b' Alibi 2>/dev/null \
+  | grep -vE '^Alibi/Scene/Stage/' || true)"
+if [[ -n "$RK_HITS" ]]; then
+  echo "FAIL: RealityKit imported outside Scene/Stage/"
+  echo "$RK_HITS" | sed 's/^/    /'
+  FAILURES=$((FAILURES + 1))
+else
+  echo "ok:   RealityKit only in Scene/Stage/"
+fi
+
+PURE_HITS="$(grep -RnE --include='*.swift' '^[[:space:]]*import[[:space:]]+' Alibi/Scene/Model Alibi/Scene/Kit 2>/dev/null \
+  | grep -vE ':[[:space:]]*import[[:space:]]+(Foundation|simd)[[:space:]]*$' || true)"
+if [[ -n "$PURE_HITS" ]]; then
+  echo "FAIL: Scene/Model/ and Scene/Kit/ import only Foundation and simd"
+  echo "$PURE_HITS" | sed 's/^/    /'
+  FAILURES=$((FAILURES + 1))
+else
+  echo "ok:   Scene/Model/ and Scene/Kit/ import only Foundation and simd"
+fi
+
+GS_HITS="$(grep -RnE --include='*.swift' '\bGameStore\b' Alibi/Scene 2>/dev/null \
+  | grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' || true)"
+if [[ -n "$GS_HITS" ]]; then
+  echo "FAIL: Scene/ references GameStore (it gets a plain SceneInput)"
+  echo "$GS_HITS" | sed 's/^/    /'
+  FAILURES=$((FAILURES + 1))
+else
+  echo "ok:   Scene/ does not reference GameStore"
+fi
+
+COLOR_HITS="$(grep -RnE --include='*.swift' \
+  '(#colorLiteral|Color\((red|white|hue|displayP3Red|srgbRed|gray):[[:space:]]*[-0-9.]|0x[0-9A-Fa-f]{6}\b|"#?[0-9A-Fa-f]{6}")' \
+  Alibi/Scene 2>/dev/null | grep -vE '^Alibi/Scene/Kit/Palette\.swift:' || true)"
+if [[ -n "$COLOR_HITS" ]]; then
+  echo "FAIL: colour literals under Scene/ outside Kit/Palette.swift"
+  echo "$COLOR_HITS" | sed 's/^/    /'
+  FAILURES=$((FAILURES + 1))
+else
+  echo "ok:   colour literals under Scene/ only in Kit/Palette.swift"
+fi
+
 forbid '\b(UIScreen|UIDevice|userInterfaceIdiom|UIInterfaceOrientation|UIDeviceOrientation|interfaceOrientation)\b' \
   "UI/ uses no device, screen or orientation APIs" Alibi/UI
 

@@ -4,19 +4,28 @@ import SwiftUI
 struct AccusationSheet: View {
     @Environment(GameStore.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @State private var culprit: SuspectID?
     @State private var cited: [UUID] = []
     @State private var theory = ""
 
+    /// Shared with the scene: tapping a figure in the lineup picks it too.
+    private var culprit: SuspectID? { store.accusationCulprit }
     private var range: ClosedRange<Int> { GameStore.citeRange }
     private var isValid: Bool { culprit != nil && range.contains(cited.count) }
 
     var body: some View {
         NavigationStack {
             Form {
+                if store.evidenceProgress.found < store.evidenceProgress.total {
+                    Section {
+                        Label("You have not searched everywhere.", systemImage: "magnifyingglass")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .listRowBackground(Theme.cardBackground)
+                }
                 Section {
                     ForEach(store.suspects) { suspect in
-                        Button { culprit = suspect.id } label: {
+                        Button { store.accusationCulprit = suspect.id } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(suspect.name).font(.headline)
@@ -35,7 +44,10 @@ struct AccusationSheet: View {
                     }
                 } header: {
                     Text("Who took it?")
+                } footer: {
+                    Text("You can also tap a figure in the lineup.")
                 }
+                .listRowBackground(Theme.cardBackground)
 
                 Section {
                     ForEach(store.notebook) { entry in
@@ -59,6 +71,7 @@ struct AccusationSheet: View {
                 } footer: {
                     Text("Cite \(range.lowerBound) to \(range.upperBound) items. \(cited.count) selected. Show motive, means and opportunity.")
                 }
+                .listRowBackground(Theme.cardBackground)
 
                 Section {
                     TextField("How did they do it? (optional)", text: $theory, axis: .vertical)
@@ -71,6 +84,7 @@ struct AccusationSheet: View {
                 } footer: {
                     Text("\(theory.count) of \(GameStore.theoryLimit) characters")
                 }
+                .listRowBackground(Theme.cardBackground)
             }
             .navigationTitle("Accuse")
             .navigationBarTitleDisplayMode(.inline)
@@ -84,6 +98,7 @@ struct AccusationSheet: View {
                 }
             }
             .interactiveDismissDisabled(!cited.isEmpty || culprit != nil)
+            .nightPanelBackground()
         }
         .onAppear(perform: store.prewarmJudge)
     }

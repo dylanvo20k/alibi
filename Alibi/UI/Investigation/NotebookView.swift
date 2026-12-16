@@ -16,12 +16,14 @@ struct NotebookView: View {
                 Section {
                     FindingCard(finding: finding)
                 }
+                .listRowBackground(Theme.cardBackground)
             }
             Section("Evidence") {
                 ForEach(entries(.evidence)) { entry in
                     row(entry)
                 }
             }
+            .listRowBackground(Theme.cardBackground)
             Section {
                 ForEach(entries(.statement)) { entry in
                     if comparing {
@@ -49,6 +51,7 @@ struct NotebookView: View {
                     Text("Choose two statements to check whether they conflict.")
                 }
             }
+            .listRowBackground(Theme.cardBackground)
             let notes = entries(.contradiction)
             if !notes.isEmpty {
                 Section("Contradictions") {
@@ -56,6 +59,7 @@ struct NotebookView: View {
                         EntryRow(entry: entry, lineLimit: nil)
                     }
                 }
+                .listRowBackground(Theme.cardBackground)
             }
         }
         .animation(.default, value: comparing)

@@ -1,34 +1,41 @@
 import SwiftUI
 
-struct HomeView: View {
+/// The title card over the night exterior: the game's promise, the case to open, the mode notice.
+/// In regular width it fills the panel half; in compact width it floats at the bottom of the scene.
+struct HomeCard: View {
     @Environment(GameStore.self) private var store
+    /// Floating over the scene on a narrow display: shorter copy, the mode notice as one line.
+    var compact = false
     @State private var cases: [CaseFile] = []
     @State private var loadError: String?
 
     var body: some View {
-        NavigationStack {
-            AdaptiveArrangement {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("Every suspect has a story. Question them, catch the lies, and name who did it.")
-                        .font(.title3)
-                    if case .scripted(let reason) = store.mode {
-                        ModeNoticeView(reason: reason)
-                    }
-                }
-            } secondary: {
-                VStack(alignment: .leading, spacing: 16) {
-                    FileLabel("Open cases")
-                    if cases.isEmpty {
-                        ContentUnavailableView("No cases found", systemImage: "folder",
-                                               description: Text("The case files couldn't be loaded."))
-                    }
-                    ForEach(cases) { file in
-                        CaseCard(caseFile: file) { start(file.id) }
-                    }
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Alibi")
+                    .caseTitleStyle(.largeTitle)
+                    .accessibilityAddTraits(.isHeader)
+                Text(compact ? "Search the scene, catch the lies, name who did it."
+                             : "Every suspect has a story. Search the scene, question them, catch the lies, and name who did it.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            if cases.isEmpty {
+                ContentUnavailableView("No cases found", systemImage: "folder",
+                                       description: Text("The case files couldn't be loaded."))
+            }
+            ForEach(cases) { file in
+                CaseCard(caseFile: file, compact: compact) { start(file.id) }
+            }
+            if case .scripted(let reason) = store.mode {
+                if compact {
+                    Label(ModeNoticeView(reason: reason).message, systemImage: "text.book.closed")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ModeNoticeView(reason: reason)
                 }
             }
-            .navigationTitle("Alibi")
-            .background(Color(uiColor: .systemGroupedBackground))
         }
         .task { cases = store.availableCases() }
         .alert("Couldn't open the case", isPresented: Binding(
@@ -47,24 +54,27 @@ struct HomeView: View {
 
 private struct CaseCard: View {
     var caseFile: CaseFile
+    var compact: Bool
     var onStart: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             FileLabel("Case file")
             Text(caseFile.title)
                 .caseTitleStyle(.title2)
-            Text(firstSentence(of: caseFile.briefing))
-                .font(.body)
-                .foregroundStyle(.secondary)
-            Text("\(caseFile.suspects.count) suspects · \(caseFile.questionsPerSuspect) questions each")
+            if !compact {
+                Text(firstSentence(of: caseFile.briefing))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Text("\(caseFile.suspects.count) suspects · \(caseFile.evidence.count) clues to find · \(caseFile.questionsPerSuspect) questions each")
                 .font(.footnote.monospaced())
                 .foregroundStyle(.secondary)
             Button(action: onStart) {
                 Label("Open Case", systemImage: "folder.badge.person.crop")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.lamp)
             .controlSize(.large)
             .padding(.top, 4)
         }

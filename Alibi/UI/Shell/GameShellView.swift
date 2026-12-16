@@ -1,0 +1,179 @@
+import SwiftUI
+
+/// The one screen of the game (PLAN-3D 4.1): the scene, always on, with the phase's text beside it
+/// (regular width) or in a bottom sheet (compact width). Branches on size class only. Every toolbar item
+/// is a standard `Label`, so the system can move them to the vertical strip on the inner display.
+struct GameShellView: View {
+    @Environment(GameStore.self) private var store
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var detent: PresentationDetent = .medium
+    @State private var sheetHeight: CGFloat = 0
+    @State private var confirmRestart = false
+    @State private var blueprint: SceneBlueprint?
+
+    static let peek = PresentationDetent.height(96)
+    /// Tall enough for the reveal's caption and its Skip button.
+    static let revealPeek = PresentationDetent.height(150)
+
+    private var detents: Set<PresentationDetent> {
+        store.isRevealRunning ? [Self.revealPeek, .medium, .large] : [Self.peek, .medium, .large]
+    }
+
+    private var isCompact: Bool { sizeClass != .regular }
+
+    var body: some View {
+        NavigationStack {
+            StageArrangement {
+                StageHost(blueprint: blueprint, sheetHeight: showsSheet ? sheetHeight : 0, onTap: handleTap)
+            } panel: {
+                PanelHost(hostsExamineCard: false)
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            .toolbarVisibility(store.phase == .home ? .hidden : .automatic, for: .navigationBar)
+            .toolbar { toolbar }
+        }
+        .background(Theme.night)
+        .sheet(isPresented: Binding(get: { showsSheet }, set: { _ in })) {
+            PanelHost(hostsExamineCard: true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sheetHeight = $0 }
+                .presentationDetents(detents, selection: $detent)
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                .presentationBackground(Theme.panel)
+                .presentationContentInteraction(.resizes)
+                .interactiveDismissDisabled()
+                .environment(store)
+        }
+        .confirmationDialog("Restart the case?", isPresented: $confirmRestart, titleVisibility: .visible) {
+            Button("Restart", role: .destructive, action: store.restart)
+        } message: {
+            Text("Your notebook and every conversation will be cleared.")
+        }
+        .onChange(of: store.phase) { _, phase in
+            switch phase {
+            case .home: break
+            case .briefing: detent = .medium
+            case .investigation: detent = Self.peek
+            case .verdict: detent = Self.revealPeek
+            }
+        }
+        .onChange(of: store.selectedSuspect) { _, now in
+            if now != nil, detent == Self.peek { detent = .medium }
+        }
+        .onChange(of: store.examining) { _, now in
+            if now != nil, detent == Self.peek { detent = .medium }
+        }
+        .onChange(of: store.isRevealComplete) { _, done in
+            if done { detent = .medium }
+        }
+        .task {
+            prepareLayout()
+            #if DEBUG
+            if let step = ShellAutoplay.requestedStep() {
+                try? await ShellAutoplay.run(store, through: step, pause: .milliseconds(700))
+            }
+            #endif
+        }
+    }
+
+    /// Compact width: one non-modal sheet for every phase but home.
+    private var showsSheet: Bool { isCompact && store.phase != .home }
+
+    private var title: String {
+        switch store.phase {
+        case .home: ""
+        case .briefing: "Briefing"
+        case .investigation: store.caseFile?.title ?? ""
+        case .verdict: "Verdict"
+        }
+    }
+
+    private func handleTap(_ target: SceneTarget) {
+        if target == .background, isCompact, store.phase == .investigation, !store.accusationOpen {
+            detent = Self.peek
+        }
+        store.handleSceneTap(target)
+    }
+
+    /// Builds the diorama once (it is the same for the whole launch) and gives the store its layout, for
+    /// stepping back to a room and for the room list.
+    private func prepareLayout() {
+        guard blueprint == nil, let caseFile = store.caseFile ?? store.availableCases().first else { return }
+        let built = SceneBuilder.halleyLens(caseFile: caseFile)
+        blueprint = built
+        store.sceneLayout = built.layout
+    }
+
+    // MARK: Toolbar
+
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        switch store.phase {
+        case .home:
+            ToolbarItem(placement: .principal) { EmptyView() }
+        case .briefing:
+            if !BriefingCard.isResuming(store) {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(action: store.restart) {
+                        Label("Close Case", systemImage: "xmark")
+                    }
+                }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button(action: store.beginInvestigation) {
+                    Label(BriefingCard.isResuming(store) ? "Resume" : "Begin", systemImage: "magnifyingglass")
+                }
+            }
+            .visibilityPriority(.high)
+        case .investigation:
+            if store.canStepBack {
+                ToolbarItem(placement: .navigation) {
+                    Button(action: store.stepBack) {
+                        Label("Back", systemImage: "chevron.backward")
+                    }
+                }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button { store.accusationOpen = true } label: {
+                    Label("Accuse", systemImage: "hand.point.right")
+                }
+                .disabled(store.isJudging || store.state?.verdict != nil)
+            }
+            .visibilityPriority(.high)
+            if isCompact {
+                ToolbarItem(placement: .secondaryAction) {
+                    Button {
+                        store.dismissExamine()
+                        store.boardTab = .notebook
+                        detent = .large
+                    } label: {
+                        Label("Notebook", systemImage: "book.closed")
+                    }
+                }
+            }
+            ToolbarOverflowMenu {
+                Button(action: store.reviewBriefing) {
+                    Label("Case Briefing", systemImage: "doc.richtext")
+                }
+                Button(role: .destructive) { confirmRestart = true } label: {
+                    Label("Restart Case", systemImage: "arrow.counterclockwise")
+                }
+            }
+        case .verdict:
+            if store.isRevealComplete {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(action: store.restart) {
+                        Label("Play Again", systemImage: "arrow.counterclockwise")
+                    }
+                }
+                .visibilityPriority(.high)
+            } else {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(action: store.skipReveal) {
+                        Label("Skip", systemImage: "forward.end")
+                    }
+                }
+            }
+        }
+    }
+}

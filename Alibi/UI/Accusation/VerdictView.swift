@@ -1,29 +1,18 @@
 import SwiftUI
 
-/// The end of the game: outcome and grades (primary) beside the cited proof and the lie reveal (secondary).
+/// The end of the game, shown in the panel position after the reveal: outcome and grades, then the
+/// cited proof and every lie in the case. One scrolling column; the scene stays beside or above it.
 struct VerdictView: View {
-    @Environment(GameStore.self) private var store
-
     var body: some View {
-        NavigationStack {
-            AdaptiveArrangement {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
                 VerdictSummaryView()
-            } secondary: {
                 CitedProofListView()
             }
-            .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle("Verdict")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button(action: store.restart) {
-                        Label("Play Again", systemImage: "arrow.counterclockwise")
-                    }
-                }
-                .visibilityPriority(.high)
-            }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .tint(Theme.accent)
+        .background(Theme.panel)
     }
 }
 
@@ -81,7 +70,7 @@ struct VerdictSummaryView: View {
                     Label("Play Again", systemImage: "arrow.counterclockwise")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.lamp)
                 .controlSize(.large)
             }
         }
@@ -98,16 +87,16 @@ struct VerdictSummaryView: View {
     private func headline(_ outcome: Outcome) -> String {
         switch outcome {
         case .solved: "You solved it."
-        case .rightCulpritWeakCase: "Right suspect, but the case didn't hold."
+        case .rightCulpritWeakCase: "You were right, but you had not shown it."
         case .wrongCulprit: "The real culprit walked free."
         }
     }
 
     private func color(_ outcome: Outcome) -> Color {
         switch outcome {
-        case .solved: .green
-        case .rightCulpritWeakCase: .orange
-        case .wrongCulprit: Theme.accent
+        case .solved: Theme.confirm
+        case .rightCulpritWeakCase: Theme.accent
+        case .wrongCulprit: Theme.alarm
         }
     }
 }
@@ -120,7 +109,7 @@ private struct GradeRow: View {
     var body: some View {
         HStack {
             Image(systemName: satisfied ? "checkmark.seal.fill" : "xmark.seal")
-                .foregroundStyle(satisfied ? Color.green : Color.secondary)
+                .foregroundStyle(satisfied ? Theme.confirm : Color.secondary)
                 .font(.title3)
                 .accessibilityHidden(true)
             Text(title).font(.headline)
@@ -158,7 +147,7 @@ struct CitedProofListView: View {
                             if store.wasDeceptive(entry) {
                                 Label("This was a lie", systemImage: "exclamationmark.triangle.fill")
                                     .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(Theme.accent)
+                                    .foregroundStyle(Theme.alarm)
                             }
                         }
                         .cardStyle()
@@ -189,7 +178,7 @@ private struct LieRevealRow: View {
                 Spacer()
                 Text(status)
                     .font(.caption.monospaced().weight(.semibold))
-                    .foregroundStyle(item.broken ? Color.green : Theme.accent)
+                    .foregroundStyle(item.broken ? Theme.confirm : Theme.alarm)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.kind == .cover ? "Claimed" : "Held back")

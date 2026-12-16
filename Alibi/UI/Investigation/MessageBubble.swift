@@ -87,7 +87,7 @@ struct BubbleShell<Content: View>: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .foregroundStyle(isPlayer ? Color.white : Color.primary)
-                .background(isPlayer ? Theme.accent : Theme.suspectBubble,
+                .background(isPlayer ? Theme.playerBubble : Theme.suspectBubble,
                             in: RoundedRectangle(cornerRadius: 18))
                 .frame(maxWidth: maxWidth, alignment: isPlayer ? .trailing : .leading)
             if !isPlayer { Spacer(minLength: 40) }
