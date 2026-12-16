@@ -98,6 +98,8 @@ simulator_for() {
   for i in "${!SIM_KEYS[@]}"; do
     [[ "${SIM_KEYS[$i]}" == "$type" ]] && { echo "${SIM_IDS[$i]}"; return; }
   done
+  # One booted simulator at a time: shut down the previous device before booting the next.
+  for i in "${!SIM_IDS[@]}"; do xcrun simctl shutdown "${SIM_IDS[$i]}" >/dev/null 2>&1 || true; done
   udid="$(xcrun simctl create "Alibi-appstore-${type##*.}" "$type" "$runtime")"
   SIM_KEYS+=("$type"); SIM_IDS+=("$udid"); CREATED+=("$udid")
   xcrun simctl boot "$udid" >/dev/null 2>&1 || true
