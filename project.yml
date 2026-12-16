@@ -24,6 +24,28 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Alibi
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_KEY_NSSupportsLiveActivities: YES
+    dependencies:
+      - target: AlibiWidgets
+  AlibiWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - AlibiWidgets
+      - Alibi/Features/LiveActivity/Shared
+    info:
+      path: AlibiWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Alibi
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dylanvo20k.alibi.widgets
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
   AlibiTests:
     type: bundle.unit-test
     platform: iOS
