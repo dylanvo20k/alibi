@@ -27,7 +27,12 @@ struct DailyCaseDayTests {
 
     @Test func seededGeneratorRepeats() {
         var a = SeededGenerator(seed: 42), b = SeededGenerator(seed: 42)
-        #expect((0..<20).map { _ in a.next() } == (0..<20).map { _ in b.next() })
+        var first: [UInt64] = [], second: [UInt64] = []
+        for _ in 0..<20 {
+            first.append(a.next())
+            second.append(b.next())
+        }
+        #expect(first == second)
     }
 }
 
@@ -219,8 +224,10 @@ struct DailyCaseLogTests {
 
     @Test func firstVerdictCounts() {
         var log = DailyCaseLog()
-        #expect(log.record(.wrongCulprit, on: today))
-        #expect(!log.record(.solved, on: today))
+        let first = log.record(.wrongCulprit, on: today)
+        let second = log.record(.solved, on: today)
+        #expect(first)
+        #expect(!second)
         #expect(log.result(on: today) == .wrongCulprit)
     }
 
