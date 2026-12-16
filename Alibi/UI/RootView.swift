@@ -4,7 +4,7 @@ import SwiftUI
 /// change what it shows. The app runs in dark appearance to match the night scene.
 struct RootView: View {
     var body: some View {
-        GameShellView()
+        HotseatRootView()
             .modifier(ForcedLayout())
             .preferredColorScheme(.dark)
             .tint(Theme.accent)

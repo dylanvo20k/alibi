@@ -26,6 +26,7 @@ struct HomeCard: View {
             }
             ForEach(cases) { file in
                 CaseCard(caseFile: file, compact: compact) { start(file.id) }
+                HotseatHomeButton(caseID: file.id)
             }
             if case .scripted(let reason) = store.mode {
                 if compact {
