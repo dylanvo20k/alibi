@@ -13,3 +13,13 @@ Read first: docs/PLAN.md (whole thing; section 8 is binding). Product decisions 
    - `AppEnvironment` (owned by D) gains `let gate: AppGate` where `enum AppGate: Sendable { case play; case requiresIntelligence(ScriptedReason) }`. Rule: Release build + model unavailable + not forced -> `.requiresIntelligence`. DEBUG build, tests, or `-AlibiForceScripted YES` -> scripted provider and `.play`. D's `AlibiApp` shows `RequiresIntelligenceView` for that gate and rebuilds the environment on `onAvailable`.
    - Engine IDs decode from plain JSON strings (e.g. `"id": "vance"`). Workstream A must verify that the `RawRepresentable` + `Codable` combo in Contracts encodes as a single string and, if not, add a fix in `Engine/` (e.g. explicit `init(from:)`/`encode(to:)` extensions are NOT possible on synthesized types, so A reports immediately in its spec and the integrator patches Contracts).
 8. Final reply to the integrator: what you built, files list, what you verified (build/tests and how), known gaps, contract change requests.
+
+## Addendum for the 3D workstreams (K, S, G)
+
+- Binding docs: docs/PLAN-3D.md (section 7 contracts; product decisions at the end of 8.4) on top of docs/PLAN.md.
+- `Alibi/Scene/Model/SceneContracts.swift` and `Blueprint.swift` are committed and frozen. Members the plan sketched without bodies were moved out of the contract files so they compile; owners declare them in their own files:
+  - K: `extension SceneBlueprint { var stats: Stats }` and `extension FigurePose { static func resting(...), blend(...), motion(...) }`, with the exact signatures commented in Blueprint.swift.
+  - G: `struct SceneDirector` (`tellsEnabled`, `snapshot(from:)`).
+  - S: `struct ShotPlanner` with the nested `Covered` type.
+- Engine changes from PLAN-3D 1.5 are done: `GameState.collect(_:)`, `hasCollected(_:)`, `CaseValidator.validate(_:discoverable:)`, and the case JSON starts with no evidence. Test fixture: `EngineFixtures.halley()` treats all evidence as in hand; `EngineFixtures.shippedHalley()` is the real file.
+- This repo is public. Don't mention AI assistants or tools in code, comments, docs or file names.
