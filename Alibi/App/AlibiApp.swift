@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct AlibiApp: App {
     @State private var environment = AppEnvironment.make()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -19,5 +20,10 @@ struct AlibiApp: App {
                 .id(reason)
             }
         }
+        #if DEBUG
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { DebugOrientation.apply() }
+        }
+        #endif
     }
 }
