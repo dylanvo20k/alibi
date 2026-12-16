@@ -1,0 +1,250 @@
+{
+  "caseID": "halley-lens",
+  "deductions": [
+    {
+      "id": "till-alibi-fails",
+      "title": "The till alibi fails",
+      "text": "Dr. Vance could not have been counting the till after the toast: the gift shop closed at 8:20.",
+      "about": "vance",
+      "supports": [
+        "opportunity"
+      ],
+      "slots": [
+        [
+          {
+            "evidence": {
+              "_0": "till-log"
+            }
+          }
+        ],
+        [
+          {
+            "claim": {
+              "_0": "vance-gift-shop/cover"
+            }
+          },
+          {
+            "claim": {
+              "_0": "vance-whereabouts/cover"
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "id": "key-made-the-difference",
+      "title": "A key, not force",
+      "text": "The case was opened with a key, and the master key was out of the cabinet from 8:35 to 9:05. Whoever held it could open the case.",
+      "about": "park",
+      "supports": [],
+      "slots": [
+        [
+          {
+            "evidence": {
+              "_0": "key-log"
+            }
+          }
+        ],
+        [
+          {
+            "evidence": {
+              "_0": "display-case"
+            }
+          },
+          {
+            "claim": {
+              "_0": "park-display/truth"
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "id": "vance-held-the-key",
+      "title": "Vance held the key",
+      "text": "Dr. Vance held the master key from 8:35 to 9:05, and the case was opened with a key, not forced.",
+      "about": "vance",
+      "supports": [
+        "means"
+      ],
+      "slots": [
+        [
+          {
+            "claim": {
+              "_0": "park-keys/admission"
+            }
+          },
+          {
+            "claim": {
+              "_0": "vance-keys/admission"
+            }
+          }
+        ],
+        [
+          {
+            "evidence": {
+              "_0": "display-case"
+            }
+          },
+          {
+            "claim": {
+              "_0": "park-display/truth"
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "id": "alone-with-the-key",
+      "title": "Alone, with the key",
+      "text": "Dr. Vance stayed behind in the Dome Room after the toast while the master key was out from 8:35 to 9:05.",
+      "about": "vance",
+      "supports": [
+        "opportunity",
+        "means"
+      ],
+      "slots": [
+        [
+          {
+            "claim": {
+              "_0": "vance-whereabouts/admission"
+            }
+          },
+          {
+            "claim": {
+              "_0": "vance-gift-shop/admission"
+            }
+          }
+        ],
+        [
+          {
+            "evidence": {
+              "_0": "key-log"
+            }
+          },
+          {
+            "claim": {
+              "_0": "park-keys/admission"
+            }
+          },
+          {
+            "claim": {
+              "_0": "vance-keys/admission"
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "id": "bell-left-the-hall",
+      "title": "Bell left the hall",
+      "text": "Marcus Bell did not stay in the reception hall all evening: he went up toward the Dome Room after the toast.",
+      "about": "bell",
+      "supports": [],
+      "slots": [
+        [
+          {
+            "evidence": {
+              "_0": "coat-ticket"
+            }
+          },
+          {
+            "claim": {
+              "_0": "park-stairs/truth"
+            }
+          }
+        ],
+        [
+          {
+            "claim": {
+              "_0": "bell-whereabouts/cover"
+            }
+          },
+          {
+            "claim": {
+              "_0": "bell-stairs/cover"
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "id": "bell-came-too-late",
+      "title": "Bell came too late",
+      "text": "When Marcus Bell reached the Dome Room the case was already empty, and the master key had been out since 8:35. He came too late to be the thief.",
+      "about": "bell",
+      "supports": [],
+      "slots": [
+        [
+          {
+            "claim": {
+              "_0": "bell-whereabouts/admission"
+            }
+          },
+          {
+            "claim": {
+              "_0": "bell-stairs/admission"
+            }
+          }
+        ],
+        [
+          {
+            "evidence": {
+              "_0": "key-log"
+            }
+          },
+          {
+            "claim": {
+              "_0": "park-keys/admission"
+            }
+          },
+          {
+            "claim": {
+              "_0": "vance-keys/admission"
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "id": "reason-to-keep-it",
+      "title": "A reason to keep it",
+      "text": "Dr. Vance has cared for the lens for years, and the board voted to sell it over her objection. She had every reason to keep it here.",
+      "about": "vance",
+      "supports": [
+        "motive"
+      ],
+      "slots": [
+        [
+          {
+            "evidence": {
+              "_0": "sale-memo"
+            }
+          },
+          {
+            "claim": {
+              "_0": "park-sale/truth"
+            }
+          },
+          {
+            "claim": {
+              "_0": "vance-sale/truth"
+            }
+          }
+        ],
+        [
+          {
+            "claim": {
+              "_0": "vance-lens/truth"
+            }
+          },
+          {
+            "claim": {
+              "_0": "bell-toast/truth"
+            }
+          }
+        ]
+      ]
+    }
+  ]
+}
