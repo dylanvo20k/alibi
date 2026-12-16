@@ -1,0 +1,1613 @@
+{
+  "id": "ghost-orchid",
+  "title": "The Ghost Orchid",
+  "briefing": "On the eve of the Midsummer Show at Thornfield Botanic Garden, the favourite for Best in Show, a rare ghost orchid, sat on its bench in the Orchid Room. At 10 pm the show organiser, Agnes Lowther, found a common lookalike in its place, with a fresh label beside it. No one was hurt and nothing was broken. Four people had the chance to make the switch. Question them, collect their statements, and show who took the orchid and how.",
+  "setting": "Thornfield Botanic Garden is closed to the public on the eve of its Midsummer Show, its glasshouses lit for staff, judges and exhibitors. At 10 pm the show organiser found that the favourite for Best in Show, the Thornfield ghost orchid, had been switched on its bench for a common lookalike. A detective is asking everyone about the evening.",
+  "meta": {
+    "order": 4,
+    "revision": 1,
+    "location": "Thornfield Botanic Garden",
+    "tagline": "The favourite bloom is switched on the eve of the show.",
+    "difficulty": 4,
+    "tellAllowed": false,
+    "parQuestions": 20,
+    "isTutorial": false,
+    "clockStart": 1200,
+    "clockEnd": 1350,
+    "audio": {
+      "rooms": {
+        "palmHouse": "glass",
+        "orchidRoom": "glass",
+        "fernery": "glass",
+        "gallery": "glass",
+        "boilerRoom": "machinery",
+        "pottingShed": "service",
+        "seedOffice": "study",
+        "judgesRoom": "study"
+      },
+      "voices": {
+        "reyes": "viola",
+        "webb": "clarinet",
+        "osei": "bassoon",
+        "quill": "oboe"
+      }
+    }
+  },
+  "topics": [
+    {
+      "id": "whereabouts",
+      "label": "Where they were",
+      "keywords": [
+        "where were you",
+        "where did you go",
+        "what were you doing",
+        "whereabouts",
+        "alibi",
+        "where",
+        "were you",
+        "all evening",
+        "all night",
+        "the whole time",
+        "between",
+        "went",
+        "go",
+        "leave",
+        "stay",
+        "stayed",
+        "doing",
+        "movements",
+        "this evening",
+        "tonight",
+        "nine",
+        "ten",
+        "9:00",
+        "9:30",
+        "10:00"
+      ]
+    },
+    {
+      "id": "orchid",
+      "label": "The ghost orchid",
+      "keywords": [
+        "orchid",
+        "ghost orchid",
+        "ghost",
+        "bloom",
+        "flower",
+        "flowers",
+        "plant",
+        "favourite",
+        "best in show",
+        "show",
+        "midsummer",
+        "switched",
+        "switch",
+        "swapped",
+        "swap",
+        "lookalike",
+        "moth orchid",
+        "fake",
+        "copy",
+        "missing",
+        "gone",
+        "stole",
+        "steal",
+        "stolen",
+        "thief",
+        "theft",
+        "took",
+        "taken",
+        "who did it",
+        "who took",
+        "culprit",
+        "found",
+        "discovered",
+        "lowther"
+      ]
+    },
+    {
+      "id": "orchid-room",
+      "label": "The Orchid Room",
+      "keywords": [
+        "orchid room",
+        "room",
+        "bench",
+        "show bench",
+        "door",
+        "lock",
+        "locked",
+        "unlocked",
+        "left open",
+        "open",
+        "left unlocked",
+        "unattended",
+        "viewing",
+        "9:05",
+        "9:40"
+      ]
+    },
+    {
+      "id": "keys",
+      "label": "The pass keys",
+      "keywords": [
+        "key",
+        "keys",
+        "pass key",
+        "pass keys",
+        "register",
+        "key register",
+        "signed out",
+        "sign out",
+        "gallery door",
+        "lodge door",
+        "access",
+        "key 2",
+        "8:30"
+      ]
+    },
+    {
+      "id": "boiler",
+      "label": "The boiler",
+      "keywords": [
+        "boiler",
+        "boiler room",
+        "boiler log",
+        "log",
+        "fault",
+        "valve",
+        "pressure",
+        "heat",
+        "heating",
+        "bell",
+        "alarm bell",
+        "speaking tube",
+        "tube",
+        "spanner",
+        "long spanner",
+        "sent",
+        "send",
+        "errand",
+        "9:10"
+      ]
+    },
+    {
+      "id": "gallery",
+      "label": "The gallery walkway",
+      "keywords": [
+        "gallery",
+        "walkway",
+        "upstairs",
+        "above",
+        "panes",
+        "pane",
+        "glass",
+        "cracked",
+        "crack",
+        "broke",
+        "broken",
+        "elbow",
+        "covered pot",
+        "cloth",
+        "cover",
+        "pot",
+        "carrying",
+        "passed",
+        "see anyone",
+        "saw anyone",
+        "anyone",
+        "someone",
+        "9:20"
+      ]
+    },
+    {
+      "id": "fernery",
+      "label": "The fernery",
+      "keywords": [
+        "fernery",
+        "fern",
+        "ferns",
+        "tree ferns",
+        "misting",
+        "mist",
+        "misted",
+        "spray",
+        "watering"
+      ]
+    },
+    {
+      "id": "label",
+      "label": "The bench label",
+      "keywords": [
+        "label",
+        "labels",
+        "ink",
+        "green ink",
+        "green",
+        "pen",
+        "fountain pen",
+        "handwriting",
+        "hand",
+        "writing",
+        "written",
+        "wrote",
+        "black ink",
+        "stewards",
+        "judge 2"
+      ]
+    },
+    {
+      "id": "judges",
+      "label": "The judges and the scoring",
+      "keywords": [
+        "judge",
+        "judges",
+        "judging",
+        "judged",
+        "judges room",
+        "scoring",
+        "score",
+        "scored",
+        "sheets",
+        "scoring sheets",
+        "marks",
+        "entries",
+        "reyes",
+        "doctor",
+        "cuff",
+        "9:45",
+        "six"
+      ]
+    },
+    {
+      "id": "nursery",
+      "label": "Calloway Nurseries",
+      "keywords": [
+        "calloway",
+        "nursery",
+        "nurseries",
+        "share",
+        "shares",
+        "certificate",
+        "stake",
+        "runner up",
+        "runner",
+        "money",
+        "profit",
+        "motive",
+        "interest",
+        "interests",
+        "business",
+        "investment"
+      ]
+    },
+    {
+      "id": "potting",
+      "label": "The potting shed",
+      "keywords": [
+        "potting shed",
+        "shed",
+        "cold frame",
+        "frame",
+        "compost",
+        "pot ring",
+        "ring",
+        "bell jar",
+        "jar",
+        "hide",
+        "hid",
+        "hidden",
+        "hiding",
+        "where is it",
+        "where is the orchid",
+        "where is the orchid now",
+        "sack"
+      ]
+    },
+    {
+      "id": "photo",
+      "label": "Photographs and passes",
+      "keywords": [
+        "camera",
+        "photograph",
+        "photographs",
+        "photo",
+        "photos",
+        "picture",
+        "pictures",
+        "frame counter",
+        "frames",
+        "pass",
+        "stub",
+        "pass stub",
+        "visitor",
+        "8:40",
+        "8:48"
+      ]
+    },
+    {
+      "id": "rivals",
+      "label": "Rival exhibitors",
+      "keywords": [
+        "quill",
+        "henrietta",
+        "rival",
+        "rivals",
+        "exhibitor",
+        "exhibitors",
+        "competition",
+        "second",
+        "beaten",
+        "beat",
+        "palm house",
+        "palm",
+        "slipper orchids",
+        "girls",
+        "bench four",
+        "rules"
+      ]
+    },
+    {
+      "id": "staff",
+      "label": "The garden staff",
+      "keywords": [
+        "osei",
+        "bram",
+        "head gardener",
+        "gardener",
+        "gardeners",
+        "tansy",
+        "webb",
+        "apprentice",
+        "staff",
+        "job",
+        "first show",
+        "sent home",
+        "careless",
+        "trust",
+        "work"
+      ]
+    },
+    {
+      "id": "tools",
+      "label": "Seeds and tools",
+      "keywords": [
+        "seed",
+        "seeds",
+        "seed packet",
+        "packet",
+        "sweet pea",
+        "trowel",
+        "trowels",
+        "tool",
+        "tools"
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "id": "f-viewing",
+      "minute": 0,
+      "place": "Palm House",
+      "text": "The glasshouses open for an evening viewing by staff, judges and exhibitors.",
+      "topics": [
+        "orchid-room"
+      ],
+      "room": "palmHouse",
+      "who": []
+    },
+    {
+      "id": "f-key-out",
+      "minute": 30,
+      "place": "Judges' Room",
+      "text": "Dr. Reyes signs judges' pass key 2 out of the register in the Judges' Room.",
+      "topics": [
+        "keys"
+      ],
+      "room": "judgesRoom",
+      "who": [
+        "reyes"
+      ]
+    },
+    {
+      "id": "f-quill-photo",
+      "minute": 40,
+      "place": "Orchid Room",
+      "text": "Henrietta Quill goes into the Orchid Room against the exhibitors' rule and photographs the ghost orchid.",
+      "topics": [
+        "photo",
+        "rivals"
+      ],
+      "room": "orchidRoom",
+      "who": [
+        "quill"
+      ]
+    },
+    {
+      "id": "f-check",
+      "minute": 60,
+      "place": "Orchid Room",
+      "text": "The viewing ends and Bram Osei begins his last check of the Orchid Room.",
+      "topics": [
+        "orchid-room"
+      ],
+      "room": "orchidRoom",
+      "who": [
+        "osei"
+      ]
+    },
+    {
+      "id": "f-fetch",
+      "minute": 64,
+      "place": "Potting shed",
+      "text": "Dr. Reyes collects a covered lookalike from under the potting bench.",
+      "topics": [
+        "orchid",
+        "potting"
+      ],
+      "room": "pottingShed",
+      "who": [
+        "reyes"
+      ]
+    },
+    {
+      "id": "f-boiler",
+      "minute": 65,
+      "place": "Orchid Room",
+      "text": "The boiler bell rings. Bram Osei runs for the boiler room and leaves the Orchid Room unlocked.",
+      "topics": [
+        "boiler",
+        "orchid-room"
+      ],
+      "room": "orchidRoom",
+      "who": [
+        "osei"
+      ]
+    },
+    {
+      "id": "f-tube",
+      "minute": 70,
+      "place": "Boiler room",
+      "text": "Bram Osei calls up the speaking tube and sends Tansy Webb to the potting shed for the long spanner.",
+      "topics": [
+        "boiler"
+      ],
+      "room": "boilerRoom",
+      "who": [
+        "osei"
+      ]
+    },
+    {
+      "id": "f-switch",
+      "minute": 72,
+      "place": "Orchid Room",
+      "text": "Dr. Reyes sets the lookalike on the Best in Show bench, writes its label in green ink and covers the true orchid with a cloth.",
+      "topics": [
+        "orchid",
+        "label"
+      ],
+      "room": "orchidRoom",
+      "who": [
+        "reyes"
+      ]
+    },
+    {
+      "id": "f-tansy-shed",
+      "minute": 72,
+      "place": "Potting shed",
+      "text": "Tansy Webb collects the long spanner from the potting shed.",
+      "topics": [
+        "boiler"
+      ],
+      "room": "pottingShed",
+      "who": [
+        "webb"
+      ]
+    },
+    {
+      "id": "f-gallery",
+      "minute": 80,
+      "place": "Gallery",
+      "text": "Tansy Webb passes Dr. Reyes on the gallery. He is carrying a covered pot toward the lodge.",
+      "topics": [
+        "gallery"
+      ],
+      "room": "gallery",
+      "who": [
+        "reyes",
+        "webb"
+      ]
+    },
+    {
+      "id": "f-pane",
+      "minute": 81,
+      "place": "Gallery",
+      "text": "Tansy Webb cracks a gallery pane with her elbow.",
+      "topics": [
+        "gallery"
+      ],
+      "room": "gallery",
+      "who": [
+        "webb"
+      ]
+    },
+    {
+      "id": "f-hidden",
+      "minute": 84,
+      "place": "Potting shed",
+      "text": "Dr. Reyes puts the true orchid under a bell jar in the potting shed cold frame.",
+      "topics": [
+        "potting"
+      ],
+      "room": "pottingShed",
+      "who": [
+        "reyes"
+      ]
+    },
+    {
+      "id": "f-reyes-back",
+      "minute": 90,
+      "place": "Judges' Room",
+      "text": "Dr. Reyes is back in the Judges' Room. He resumes scoring at 9:45.",
+      "topics": [
+        "judges"
+      ],
+      "room": "judgesRoom",
+      "who": [
+        "reyes"
+      ]
+    },
+    {
+      "id": "f-locked",
+      "minute": 100,
+      "place": "Orchid Room",
+      "text": "Bram Osei locks the Orchid Room again.",
+      "topics": [
+        "orchid-room"
+      ],
+      "room": "orchidRoom",
+      "who": [
+        "osei"
+      ]
+    },
+    {
+      "id": "f-discovered",
+      "minute": 120,
+      "place": "Orchid Room",
+      "text": "Agnes Lowther, the show organiser, finds a common lookalike on the Best in Show bench.",
+      "topics": [
+        "orchid"
+      ],
+      "room": "orchidRoom",
+      "who": []
+    },
+    {
+      "id": "f-shares",
+      "minute": null,
+      "place": null,
+      "text": "Dr. Reyes holds shares in Calloway Nurseries, who grew this year's runner-up.",
+      "topics": [
+        "nursery"
+      ],
+      "room": null,
+      "who": []
+    }
+  ],
+  "suspects": [
+    {
+      "id": "reyes",
+      "name": "Dr. Anton Reyes",
+      "role": "Judge of the Midsummer Show",
+      "persona": {
+        "voice": "Measured and dry, a botanist who gives plants their Latin names and people their full titles. He weighs each sentence like a specimen on a scale.",
+        "demeanor": "Courteous, patient and entirely unruffled.",
+        "openers": [
+          "Detective.",
+          "Let us be exact.",
+          "I would say,",
+          "Quite so."
+        ],
+        "temperament": "steady"
+      },
+      "memories": [
+        {
+          "id": "reyes-show",
+          "topic": "orchid",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "I have judged the Midsummer Show for nine years. I looked at the Thornfield ghost orchid at six, briefly, as a judge should look at a favourite."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "reyes-whereabouts",
+          "topic": "whereabouts",
+          "about": "f-switch",
+          "policy": {
+            "lie": {
+              "cover": "I was in the Judges' Room with my scoring sheets from nine until ten. I did not set foot in the glasshouses.",
+              "admission": "Very well. A little before twenty past nine I crossed the gallery to the Orchid Room, and I was back in the Judges' Room by half past.",
+              "brokenBy": [
+                {
+                  "claim": {
+                    "_0": "webb-gallery/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "reyes",
+              "room": "judgesRoom",
+              "from": 60,
+              "to": 120
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "reyes",
+              "room": "gallery",
+              "from": 67,
+              "to": 67
+            },
+            {
+              "who": "reyes",
+              "room": "orchidRoom",
+              "from": 68,
+              "to": 77
+            },
+            {
+              "who": "reyes",
+              "room": "gallery",
+              "from": 77,
+              "to": 83
+            },
+            {
+              "who": "reyes",
+              "room": "judgesRoom",
+              "from": 90,
+              "to": 120
+            }
+          ]
+        },
+        {
+          "id": "reyes-gallery",
+          "topic": "gallery",
+          "about": "f-gallery",
+          "policy": {
+            "lie": {
+              "cover": "I had no reason to be on the gallery tonight. It is a walkway for gardeners, not for judges.",
+              "admission": "Yes, the apprentice passed me on the gallery at twenty past nine. I had a pot under a cloth. I told her to mind the panes.",
+              "brokenBy": [
+                {
+                  "claim": {
+                    "_0": "webb-gallery/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "reyes",
+              "room": "gallery",
+              "from": 80,
+              "to": 80
+            },
+            {
+              "who": "webb",
+              "room": "gallery",
+              "from": 80,
+              "to": 80
+            }
+          ]
+        },
+        {
+          "id": "reyes-label",
+          "topic": "label",
+          "about": "f-switch",
+          "policy": {
+            "lie": {
+              "cover": "The stewards write the labels, in black. I have not touched a label at this show.",
+              "admission": "The label on that bench is in my hand, in the green ink of the judges' set. I will not insult you by denying it.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "bench-label"
+                  }
+                },
+                {
+                  "evidence": {
+                    "_0": "pen"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "reyes-keys",
+          "topic": "keys",
+          "about": "f-key-out",
+          "policy": {
+            "lie": {
+              "cover": "Judges carry no keys to the glasshouses. Mr Osei sees to all of that.",
+              "admission": "I signed out pass key 2 at half past eight. It opens the gallery door from the lodge.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "key-register"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "reyes",
+              "room": "judgesRoom",
+              "from": 30,
+              "to": 30
+            }
+          ]
+        },
+        {
+          "id": "reyes-nursery",
+          "topic": "nursery",
+          "about": "f-shares",
+          "policy": {
+            "withhold": {
+              "deflection": "My business interests are my own, and they have no bearing on my judging.",
+              "admission": "I hold shares in Calloway Nurseries, who grew the runner-up. With the Thornfield orchid out of the running, their bloom would take Best in Show.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "share-cert"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "reyes-cold-frame",
+          "topic": "potting",
+          "about": "f-hidden",
+          "policy": {
+            "withhold": {
+              "deflection": "The potting shed is the gardeners' affair. I have never looked inside a cold frame in my life.",
+              "admission": "The true orchid is in the potting shed cold frame, under a bell jar. It is perfectly well. I would never harm a plant.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "pot-ring"
+                  }
+                },
+                {
+                  "claim": {
+                    "_0": "reyes-whereabouts/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "reyes",
+              "room": "pottingShed",
+              "from": 84,
+              "to": 84
+            }
+          ]
+        },
+        {
+          "id": "reyes-scoring",
+          "topic": "judges",
+          "about": "f-reyes-back",
+          "policy": {
+            "lie": {
+              "cover": "I scored without a break from nine until ten. Every entry on my sheets is timed.",
+              "admission": "There is a gap in my sheets from 9:04 until 9:45. I stepped out for some air, and that is all I will say about it.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "scoring-sheets"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "reyes-quill",
+          "topic": "rivals",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Mrs Quill has come second to that orchid two years running, and she photographs it at every show. Draw your own conclusions."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "I have no knowledge of that, and I do not speculate.",
+        "deflect": "Let us keep to the evening, Detective. I am happy to account for it.",
+        "noEffect": "That has no bearing on anything I did."
+      }
+    },
+    {
+      "id": "webb",
+      "name": "Tansy Webb",
+      "role": "Apprentice gardener",
+      "persona": {
+        "voice": "Quick and breathless, a country girl who talks about plants as if they were friends and apologises for everything twice.",
+        "demeanor": "Eager to please and easily flustered by a raised voice.",
+        "openers": [
+          "Oh,",
+          "Honestly,",
+          "Well, see,",
+          "Um,"
+        ],
+        "temperament": "opensToWarmth"
+      },
+      "memories": [
+        {
+          "id": "webb-fernery",
+          "topic": "whereabouts",
+          "about": "f-tube",
+          "policy": {
+            "lie": {
+              "cover": "I was misting the fernery all evening, start to finish. The ferns want it every hour in this heat.",
+              "admission": "I wasn't in the fernery the whole time. At ten past nine Mr Osei called up the speaking tube and sent me for the long spanner, over the gallery to the potting shed, then down to the boiler room.",
+              "brokenBy": [
+                {
+                  "claim": {
+                    "_0": "osei-tube/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "webb",
+              "room": "fernery",
+              "from": 0,
+              "to": 120
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "webb",
+              "room": "fernery",
+              "from": 0,
+              "to": 70
+            },
+            {
+              "who": "webb",
+              "room": "gallery",
+              "from": 71,
+              "to": 71
+            },
+            {
+              "who": "webb",
+              "room": "pottingShed",
+              "from": 72,
+              "to": 77
+            },
+            {
+              "who": "webb",
+              "room": "gallery",
+              "from": 79,
+              "to": 82
+            },
+            {
+              "who": "webb",
+              "room": "boilerRoom",
+              "from": 84,
+              "to": 100
+            },
+            {
+              "who": "webb",
+              "room": "fernery",
+              "from": 101,
+              "to": 120
+            }
+          ]
+        },
+        {
+          "id": "webb-gallery",
+          "topic": "gallery",
+          "about": "f-gallery",
+          "policy": {
+            "withhold": {
+              "deflection": "The gallery? I keep off it at night. Half the panes up there rattle in their frames.",
+              "admission": "Dr. Reyes was on the gallery at twenty past nine, carrying a pot under a cloth toward the lodge. He told me to mind the panes. I caught one with my elbow after and it cracked.",
+              "unlockedBy": [
+                {
+                  "claim": {
+                    "_0": "osei-tube/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "webb",
+              "room": "gallery",
+              "from": 80,
+              "to": 80
+            },
+            {
+              "who": "reyes",
+              "room": "gallery",
+              "from": 80,
+              "to": 80
+            }
+          ],
+          "guarded": {
+            "opensAt": 3
+          }
+        },
+        {
+          "id": "webb-ferns",
+          "topic": "fernery",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "The tree ferns came over from Tasmania as spores, long before I was born. I talk to them while I mist. Mr Osei says it does no harm."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "webb-orchid",
+          "topic": "orchid",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "The ghost orchid's the loveliest thing in the house. The flowers hang like little white moths, and at night it smells of lime."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "webb-osei",
+          "topic": "staff",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Mr Osei's been head gardener here forty years. He's strict about the Orchid Room; nobody goes in there without him."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "webb-job",
+          "topic": "staff",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "This is my first Midsummer Show. If Mr Osei thought I'd been careless with the glass, I'd be on the first train home."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "webb-quill",
+          "topic": "rivals",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Mrs Quill came second to our orchid last year and the year before. She calls her plants her girls and glares at ours."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "webb-reyes",
+          "topic": "judges",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Dr. Reyes looked at the ghost orchid for a moment at six and wrote nothing down. The other judges couldn't leave it alone."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "webb-label",
+          "topic": "label",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Our labels are written in black by the stewards. I've never seen a green one on a bench, not once."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "Oh, I don't know about that. Sorry. I'd only be guessing.",
+        "deflect": "Can we talk about the garden instead? I know about the garden.",
+        "noEffect": "I'm sorry, I don't know what that means."
+      }
+    },
+    {
+      "id": "osei",
+      "name": "Bram Osei",
+      "role": "Head gardener",
+      "persona": {
+        "voice": "Slow and deep-voiced, a gardener of forty years who measures everything in seasons and boiler pressures.",
+        "demeanor": "Gruff and proud, bristling at any suggestion his houses are not kept to the letter.",
+        "openers": [
+          "Look here,",
+          "I'll tell you plain:",
+          "Now,",
+          "Mark me,"
+        ],
+        "temperament": "yieldsToPressure"
+      },
+      "memories": [
+        {
+          "id": "osei-orchid-room",
+          "topic": "orchid-room",
+          "about": "f-boiler",
+          "policy": {
+            "withhold": {
+              "deflection": "That room is never left open. From nine o'clock I keep its key on me.",
+              "admission": "When the boiler bell went at five past nine I ran for the boiler room and left the Orchid Room unlocked. I locked it again at twenty to ten.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "boiler-log"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "osei",
+              "room": "orchidRoom",
+              "from": 60,
+              "to": 65
+            },
+            {
+              "who": "osei",
+              "room": "boilerRoom",
+              "from": 66,
+              "to": 99
+            },
+            {
+              "who": "osei",
+              "room": "orchidRoom",
+              "from": 100,
+              "to": 100
+            }
+          ]
+        },
+        {
+          "id": "osei-tube",
+          "topic": "boiler",
+          "about": "f-tube",
+          "policy": {
+            "withhold": {
+              "deflection": "I saw to the boiler myself. It's my job and I don't share it.",
+              "admission": "At ten past nine I called up the speaking tube and sent Tansy to the potting shed for the long spanner. She'll have crossed the gallery both ways.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "boiler-log"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "osei",
+              "room": "boilerRoom",
+              "from": 70,
+              "to": 70
+            }
+          ]
+        },
+        {
+          "id": "osei-cuff",
+          "topic": "judges",
+          "about": null,
+          "policy": {
+            "withhold": {
+              "deflection": "I watch the plants, not the judges.",
+              "admission": "When Mrs Lowther raised the alarm at ten and the judges came across, Dr. Reyes had green ink on his cuff and compost on his shoes. Judges don't go near compost.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "pen"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [],
+          "guarded": {
+            "opensAt": 2
+          }
+        },
+        {
+          "id": "osei-boiler",
+          "topic": "boiler",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "That boiler is older than I am and twice as stubborn. If the Orchid Room drops below sixty degrees overnight, there's no show."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "osei-orchid",
+          "topic": "orchid",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Nine years I've grown that ghost orchid. It took Best in Show the last two summers, and it would have taken a third."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "osei-switch",
+          "topic": "orchid",
+          "about": "f-discovered",
+          "policy": {
+            "truthful": {
+              "text": "The thing on that bench is a common moth orchid with its leaves trimmed to match. Anyone who'd grown the real one would see it in a heartbeat."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "osei-quill",
+          "topic": "rivals",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Exhibitors may not go into the Orchid Room before judging. It's in the rules, and Mrs Quill knows the rules better than anyone."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "osei-tansy",
+          "topic": "staff",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Tansy's a good worker and careful with the glass. I'd trust her alone in the fernery any night of the year."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "osei-passkey",
+          "topic": "keys",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "The judges have two pass keys to the gallery door from the lodge. They sign them out in a register in their own room."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "Can't help you there. I keep to my houses.",
+        "deflect": "Ask me about the garden. That I can answer.",
+        "noEffect": "Means nothing to me."
+      }
+    },
+    {
+      "id": "quill",
+      "name": "Henrietta Quill",
+      "role": "Rival exhibitor",
+      "persona": {
+        "voice": "Brisk and grand, a lady exhibitor with silver from every show between here and the coast, who calls her plants her girls.",
+        "demeanor": "Imperious and quick to take offence, though she flusters when pushed.",
+        "openers": [
+          "My dear,",
+          "Really,",
+          "I'll have you know,",
+          "Well!"
+        ],
+        "temperament": "yieldsToPressure"
+      },
+      "memories": [
+        {
+          "id": "quill-whereabouts",
+          "topic": "whereabouts",
+          "about": "f-quill-photo",
+          "policy": {
+            "lie": {
+              "cover": "I spent the whole evening in the Palm House with my own girls. I never went near the Orchid Room.",
+              "admission": "Oh, very well. I went into the Orchid Room at twenty to nine to photograph that orchid, and came out at ten to. Exhibitors aren't allowed, and I knew it.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "pass-stub"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "quill",
+              "room": "palmHouse",
+              "from": 0,
+              "to": 120
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "quill",
+              "room": "palmHouse",
+              "from": 0,
+              "to": 39
+            },
+            {
+              "who": "quill",
+              "room": "orchidRoom",
+              "from": 40,
+              "to": 50
+            },
+            {
+              "who": "quill",
+              "room": "palmHouse",
+              "from": 51,
+              "to": 120
+            }
+          ]
+        },
+        {
+          "id": "quill-photo",
+          "topic": "photo",
+          "about": "f-quill-photo",
+          "policy": {
+            "withhold": {
+              "deflection": "My photographs are my own affair, and none of yours.",
+              "admission": "My last frame of the ghost orchid was at 8:48. The label beside it was in black ink then. I'd swear to it, and the frame will show it.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "bench-label"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "quill",
+              "room": "orchidRoom",
+              "from": 48,
+              "to": 48
+            }
+          ],
+          "guarded": {
+            "opensAt": 2
+          }
+        },
+        {
+          "id": "quill-rival",
+          "topic": "rivals",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "I have come second to Thornfield's orchid two years running. I mean to beat it fairly, on the bench, in front of everyone."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "quill-palm",
+          "topic": "rivals",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "My girls are three slipper orchids on bench four in the Palm House. They don't need fussing; they need judging."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "quill-calloway",
+          "topic": "nursery",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Calloway Nurseries grew the runner-up this year, a pale little thing. Their people have been at every judge's elbow all week."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "quill-reyes",
+          "topic": "judges",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Dr. Reyes barely glanced at the ghost orchid at six. A judge who won't look at the favourite has already made up his mind."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "quill-orchid",
+          "topic": "orchid",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "It's a pretty plant, I'll grant you. Grown a little soft, if you ask me."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "I couldn't possibly say. I don't concern myself with such things.",
+        "deflect": "Let's not wander, my dear. Ask me something worth answering.",
+        "noEffect": "And what is that supposed to mean to me?"
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "id": "bench-label",
+      "title": "Show bench label",
+      "detail": "The label beside the pot on the Best in Show bench reads THORNFIELD GHOST ORCHID, ENTRY 1. It is written in green ink. Every other label in the house is in the stewards' black.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "boiler-log",
+      "title": "Boiler log",
+      "detail": "Bell rang 9:05. Attended 9:06. Pressure restored 9:39; a seized valve. Signed B.O.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": [
+        {
+          "who": "osei",
+          "room": "boilerRoom",
+          "from": 66,
+          "to": 99
+        }
+      ]
+    },
+    {
+      "id": "share-cert",
+      "title": "Nursery share certificate",
+      "detail": "Ten shares in Calloway Nurseries Ltd, registered to Dr. A. Reyes. Calloway grew this year's runner-up for Best in Show.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "key-register",
+      "title": "Judges' pass key register",
+      "detail": "Pass key 2, for the gallery door from the lodge: signed out at 8:30 by A. Reyes. Not signed back in.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": [
+        {
+          "who": "reyes",
+          "room": "judgesRoom",
+          "from": 30,
+          "to": 30
+        }
+      ]
+    },
+    {
+      "id": "scoring-sheets",
+      "title": "Dr. Reyes's scoring sheets",
+      "detail": "Every entry is timed, as the rules require. Entries at 9:00, 9:02 and 9:04, then nothing until 9:45.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": [
+        {
+          "who": "reyes",
+          "room": "judgesRoom",
+          "from": 60,
+          "to": 64
+        },
+        {
+          "who": "reyes",
+          "room": "judgesRoom",
+          "from": 105,
+          "to": 120
+        }
+      ]
+    },
+    {
+      "id": "pass-stub",
+      "title": "Visitor pass stub",
+      "detail": "Evening viewing pass, H. Quill, exhibitor. Stamped at the Orchid Room door at 8:40. Printed on the back: exhibitors may not view rival entries before judging.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": [
+        {
+          "who": "quill",
+          "room": "orchidRoom",
+          "from": 40,
+          "to": 40
+        }
+      ]
+    },
+    {
+      "id": "pot-ring",
+      "title": "Pot ring in the compost",
+      "detail": "A fresh ring pressed into the compost on the potting bench, as wide as the Orchid Room's blue show pots, with flakes of the white bark only the Orchid Room uses.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "pen",
+      "title": "Green-ink pen",
+      "detail": "A fountain pen from the judges' set, engraved JUDGE 2 and filled with green ink. It was pushed into the moss of a gallery planter.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "seed-packet",
+      "title": "Seed packet",
+      "detail": "An opened packet of Calloway Nurseries sweet pea seed on the fernery bench. Half the seed is gone.",
+      "availableAtStart": false,
+      "isDecoy": true,
+      "whereabouts": []
+    },
+    {
+      "id": "trowel",
+      "title": "Dropped trowel",
+      "detail": "A short trowel left on the gallery floor, its blade dry and clean.",
+      "availableAtStart": false,
+      "isDecoy": true,
+      "whereabouts": []
+    }
+  ],
+  "contradictions": [
+    {
+      "a": "reyes-whereabouts/cover",
+      "b": "webb-gallery/admission",
+      "explanation": "Dr. Reyes says he stayed in the Judges' Room from nine until ten, but Tansy Webb passed him on the gallery at twenty past nine."
+    },
+    {
+      "a": "reyes-gallery/cover",
+      "b": "webb-gallery/admission",
+      "explanation": "Dr. Reyes says he had no reason to be on the gallery, but Tansy Webb saw him there at twenty past nine with a covered pot."
+    },
+    {
+      "a": "webb-fernery/cover",
+      "b": "osei-tube/admission",
+      "explanation": "Tansy Webb says she misted the fernery all evening, but Bram Osei sent her to the potting shed and the boiler room at ten past nine."
+    },
+    {
+      "a": "reyes-keys/cover",
+      "b": "osei-passkey/truth",
+      "explanation": "Dr. Reyes says judges carry no keys, but Bram Osei says the judges sign two pass keys out of a register in their own room."
+    },
+    {
+      "a": "quill-whereabouts/cover",
+      "b": "quill-photo/admission",
+      "explanation": "Henrietta Quill says she never went near the Orchid Room, yet she photographed the ghost orchid on its bench at 8:48."
+    }
+  ],
+  "solution": {
+    "culprit": "reyes",
+    "motive": "Dr. Reyes holds shares in Calloway Nurseries, whose bloom would take Best in Show with the Thornfield orchid out of the running.",
+    "method": "He signed out the judges' pass key, waited until Bram Osei left the Orchid Room unlocked for the boiler, swapped the orchid for a lookalike under a label in his green ink, and hid it in the potting shed cold frame.",
+    "narrative": "Dr. Anton Reyes switched the ghost orchid. With the Orchid Room left unlocked while Bram Osei fought the boiler, he crossed the gallery with a common lookalike, set it on the bench under a label in his own green ink, and carried the true orchid to the potting shed cold frame. Tansy Webb passed him on the gallery at 9:20 and kept quiet over a cracked pane. He holds shares in the nursery that grew the runner-up.",
+    "requiredProof": [
+      {
+        "id": "opportunity",
+        "anyOf": [
+          {
+            "claim": {
+              "_0": "reyes-whereabouts/admission"
+            }
+          },
+          {
+            "claim": {
+              "_0": "reyes-gallery/admission"
+            }
+          }
+        ]
+      },
+      {
+        "id": "means",
+        "anyOf": [
+          {
+            "evidence": {
+              "_0": "key-register"
+            }
+          },
+          {
+            "evidence": {
+              "_0": "pen"
+            }
+          },
+          {
+            "claim": {
+              "_0": "reyes-keys/admission"
+            }
+          },
+          {
+            "claim": {
+              "_0": "reyes-label/admission"
+            }
+          }
+        ]
+      },
+      {
+        "id": "motive",
+        "anyOf": [
+          {
+            "evidence": {
+              "_0": "share-cert"
+            }
+          },
+          {
+            "claim": {
+              "_0": "reyes-nursery/admission"
+            }
+          }
+        ]
+      }
+    ],
+    "groupsNeededToSolve": 3,
+    "confession": "Very well. Calloway's bloom deserved its chance, and I deserved some return on my faith in it. The room stood open; Mr Osei's boiler saw to that. The true orchid is in the cold frame, quite comfortable. I would never harm a plant, Detective. Only a result.",
+    "nonConfession": "You have named the right man, Detective. You have not shown how, and a judge does not mark his own paper."
+  },
+  "questionsPerSuspect": 8
+}
