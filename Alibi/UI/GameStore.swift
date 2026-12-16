@@ -39,6 +39,9 @@ final class GameStore {
     private(set) var lastAccusation: Accusation?
     private(set) var deflectionStreak: [SuspectID: Int] = [:]
 
+    /// Pressure and rapport per suspect (Features/Pressure). Changes voice and posture, never disclosure.
+    let pressure: PressureTracker
+
     /// The in-flight turn. Internal so tests can await it.
     var activeTurn: Task<Void, Never>?
 
@@ -78,6 +81,7 @@ final class GameStore {
         self.repository = repository
         self.mode = provider.mode
         self.revealBeatDuration = revealBeatDuration
+        self.pressure = PressureTracker(provider: provider)
     }
 
     // MARK: Case lifecycle
@@ -107,6 +111,7 @@ final class GameStore {
         lastFinding = nil
         lastAccusation = nil
         deflectionStreak = [:]
+        pressure.reset()
         phase = .briefing
     }
 
@@ -136,6 +141,7 @@ final class GameStore {
         lastFinding = nil
         lastAccusation = nil
         deflectionStreak = [:]
+        pressure.reset()
         phase = .home
     }
 
@@ -150,6 +156,7 @@ final class GameStore {
         boardTab = .talk
         let interrogator = interrogator(for: suspect)
         Task { await interrogator?.prewarm() }
+        pressure.prewarm()
     }
 
     // MARK: Moves
@@ -334,8 +341,13 @@ final class GameStore {
         answeringSuspect = suspect
         isAnswering = true
         streamingText = ""
-        let stream = interrogator.ask(move)
+        let pressure = pressure
         activeTurn = Task { [weak self] in
+            // Read the tone and set the voice first; the engine still decides what is disclosed.
+            let reading = await pressure.read(move, for: suspect)
+            guard self?.turnID == id, !Task.isCancelled else { return }
+            await pressure.begin(reading, interrogator: interrogator)
+            let stream = interrogator.ask(move)
             do {
                 for try await event in stream {
                     guard let self, self.turnID == id else { return }
@@ -357,6 +369,7 @@ final class GameStore {
         guard state != nil else { return }
         _ = state?.recordPlayerMove(move, to: suspect)
         state?.recordReply(reply, from: suspect)
+        pressure.commit(move, reply: reply, from: suspect)
         switch reply.origin {
         case .fallback(.guardrail), .fallback(.refusal):
             deflectionStreak[suspect, default: 0] += 1
@@ -380,6 +393,7 @@ final class GameStore {
     }
 
     private func clearTurn() {
+        pressure.discard()
         activeTurn = nil
         pendingMove = nil
         streamingText = nil

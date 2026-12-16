@@ -20,6 +20,8 @@ actor LiveInterrogator: Interrogating {
     private var lastExchange: SuspectPromptBuilder.Exchange?
     private var consecutiveBlocks = 0
     private var budgetChecked = false
+    /// Pressure and rapport: one line of voice direction per turn (Features/Pressure).
+    private var stance: PressureStance = .steady
 
     /// True once the model became unusable for this suspect (assets or locale); replies are then engine text.
     private(set) var isDegraded = false
@@ -50,6 +52,10 @@ actor LiveInterrogator: Interrogating {
     }
 
     // MARK: Interrogating
+
+    func setStance(_ stance: PressureStance) {
+        self.stance = stance
+    }
 
     func prewarm() async {
         guard !isDegraded else { return }
@@ -190,8 +196,8 @@ actor LiveInterrogator: Interrogating {
             let dropped = Set(recalled.dropFirst(LiveTuning.maxClaimsPerTurn).map(\.id))
                 .subtracting(shown.map(\.id))
             return PreparedTurn(
-                prompt: builder.questionPrompt(text, claims: shown),
-                strictPrompt: builder.questionPrompt(text, claims: shown, strict: true),
+                prompt: builder.questionPrompt(text, claims: shown, stance: stance),
+                strictPrompt: builder.questionPrompt(text, claims: shown, strict: true, stance: stance),
                 claims: shown,
                 droppedClaimIDs: dropped,
                 brokeMemories: [],
@@ -208,8 +214,9 @@ actor LiveInterrogator: Interrogating {
             for c in claims where !memories.contains(c.memory) { memories.append(c.memory) }
             let line = SuspectPromptBuilder.detectiveLine(title: title, comment: comment)
             return PreparedTurn(
-                prompt: builder.presentationPrompt(title: title, comment: comment, result: result),
-                strictPrompt: builder.presentationPrompt(title: title, comment: comment, result: result, strict: true),
+                prompt: builder.presentationPrompt(title: title, comment: comment, result: result, stance: stance),
+                strictPrompt: builder.presentationPrompt(title: title, comment: comment, result: result, strict: true,
+                                                         stance: stance),
                 claims: claims,
                 droppedClaimIDs: [],
                 brokeMemories: memories,
@@ -314,3 +321,5 @@ actor LiveInterrogator: Interrogating {
         return allowed
     }
 }
+
+extension LiveInterrogator: StanceReceiving {}
