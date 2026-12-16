@@ -16,6 +16,17 @@ targets:
     type: application
     platform: iOS
     sources: [Alibi]
+    dependencies: [{ target: AlibiWidgets }]
+    info:
+      path: Support/Alibi-Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleURLTypes: [{ CFBundleURLName: com.dylanvo20k.alibi, CFBundleURLSchemes: [alibi] }]
+    entitlements:
+      path: Support/Alibi.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.dylanvo20k.alibi]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dylanvo20k.alibi
@@ -24,6 +35,25 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Alibi
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+  AlibiWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [AlibiWidgets, Alibi/Features/IntentsWidgets/Board]
+    info:
+      path: Support/AlibiWidgets-Info.plist
+      properties:
+        CFBundleDisplayName: Alibi
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+    entitlements:
+      path: Support/AlibiWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.dylanvo20k.alibi]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dylanvo20k.alibi.widgets
+        SKIP_INSTALL: YES
   AlibiTests:
     type: bundle.unit-test
     platform: iOS
