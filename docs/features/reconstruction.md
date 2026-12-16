@@ -34,9 +34,15 @@ The replay is built from engine truth only. Nothing is written for it and nothin
   beat moves between.
 - **`ReconstructionDirector`** (`Alibi/UI/Reconstruction/`) owns the playback handle. The shell starts it
   once, automatically, when the reveal finishes on a **solved** verdict; the verdict panel offers
-  "Replay the Evening" for any outcome. It stops when the script runs out, on Skip, or when the player
+  "Replay the Evening" after a solved or weak-case verdict. After a wrong accusation it offers "Show the
+  Solution" instead, which asks for confirmation before replaying, so a wrong guess is never spoiled by
+  accident. It stops when the script runs out, on Skip, or when the player
   leaves the verdict. `StageOptions.reconstruction` carries the handle to the stage; the stage never sees
   `GameStore`.
+- **Rewind and the replay are exclusive.** Starting the replay closes the rewind, the rewind button is
+  disabled while it plays, and `StageHost` drops the rewind frame whenever the replay plays. The
+  coordinator applies the rewind before the replay in each update, so `RewindStage` puts the figures back
+  before `ReconstructionPlayer` saves their transforms.
 - **`ReconstructionCaptionOverlay`** sits at the top of the stage: the clock (red for the discovery), the
   fact's text, progress through the night and a Skip button. In compact width the panel sheet drops to its
   peek height while the replay runs so the diorama has the screen, and returns to medium afterwards.
@@ -64,5 +70,6 @@ and `VerdictView` (environment, overlay, auto-start, replay button). No contract
 - Unnamed people (guests, the volunteer) are not staged; their facts play as captions with the room lit.
 - Figures walk through each other when two take the same lane at once; marks are spread per suspect so they
   never end on top of each other.
-- Reduce Motion keeps the walking but the camera cuts are not replaced with cross-fades.
+- Reduce Motion keeps the walking (where people go is the story) but drops the hop and waddle, snaps
+  headings and the lid, cuts the camera between beats, switches lamps instead of fading and stops the dust.
 - There is no sound design for the replay yet; the audio director treats it as the verdict scene.
