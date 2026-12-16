@@ -24,6 +24,9 @@ struct HomeCard: View {
                 ContentUnavailableView("No cases found", systemImage: "folder",
                                        description: Text("The case files couldn't be loaded."))
             }
+            if DailyCaseFeature.isEnabled() {
+                DailyCaseCard(compact: compact)
+            }
             ForEach(cases) { file in
                 CaseCard(caseFile: file, compact: compact) { start(file.id) }
             }

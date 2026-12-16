@@ -6,6 +6,7 @@ struct RootView: View {
     var body: some View {
         GameShellView()
             .modifier(ForcedLayout())
+            .modifier(DailyCaseRecorder())
             .preferredColorScheme(.dark)
             .tint(Theme.accent)
     }
