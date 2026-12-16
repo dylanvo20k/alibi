@@ -14,6 +14,7 @@ actor LiveInterrogator: Interrogating {
     private let classify: FailureClassifier
     private let retryDelay: Duration
     private let claimGuard = ClaimGuard()
+    private let storyGuard = StoryGuard()
 
     private var session: (any SessionDriving)?
     private var ledger: ContextLedger
@@ -165,10 +166,15 @@ actor LiveInterrogator: Interrogating {
             if Task.isCancelled { return try await cancelTurn() }
 
             let allowed = await allowedTerms(for: p)
-            if claimGuard.violations(in: output.text, allowed: allowed, caseEntities: caseEntities) != nil {
+            let text = Self.tidy(output.text)
+            let story = StoryGuard.Context(served: p.claims.map(\.text), said: await mind.saidSoFar().map(\.text),
+                                           isAdmission: p.isBrokenPresentation)
+            if claimGuard.violations(in: text, allowed: allowed, caseEntities: caseEntities) != nil
+                || storyGuard.problems(in: text, context: story) != nil {
                 guardFailures += 1
                 driver.discardLastTurn()
-                if guardFailures >= 2 {
+                // An admission gets pinned and cited: when in doubt, use the engine's words at once.
+                if guardFailures >= 2 || p.isBrokenPresentation {
                     consecutiveBlocks = 0
                     let text = p.claims.isEmpty ? p.emptyLine : Self.verbatim(p.claims)
                     return await finish(p, text: text, origin: .fallback(.guardFailed), counts: true, pinnable: !p.claims.isEmpty)
@@ -177,7 +183,7 @@ actor LiveInterrogator: Interrogating {
             }
 
             consecutiveBlocks = 0
-            return await finish(p, text: output.text.trimmingCharacters(in: .whitespacesAndNewlines), origin: .model, counts: true, pinnable: true)
+            return await finish(p, text: text, origin: .model, counts: true, pinnable: true)
         }
     }
 
@@ -255,6 +261,14 @@ actor LiveInterrogator: Interrogating {
     private func cancelTurn() async throws -> SuspectReply {
         _ = await mind.endTurn()
         throw CancellationError()
+    }
+
+    /// One paragraph of speech: markdown hard breaks and stray newlines become spaces.
+    static func tidy(_ text: String) -> String {
+        text.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
     }
 
     private static func verbatim(_ claims: [Claim]) -> String {

@@ -400,6 +400,41 @@ struct LiveInterrogatorErrorTests {
         #expect(r.claims == [ClaimID(rawValue: "ada-toast/truth")])
     }
 
+    // MARK: Story guard (QA-6, QA-7)
+
+    @Test func driftingAdmissionIsReplacedVerbatimWithoutRetry() async throws {
+        let h = Self.make([.reply("Something swift happened, something clever.")])
+        let (_, reply) = try await Self.run(h.interrogator, .present(.evidence(F.tillLog), title: "Till log", comment: nil))
+        let r = try #require(reply)
+        #expect(r.text == "Fine, I stayed in the Dome Room after the toast.")
+        #expect(r.origin == .fallback(.guardFailed))
+        #expect(r.isPinnable)
+        #expect(h.script.prompts.count == 1)
+        #expect(h.script.prompts.first?.contains(SuspectPromptBuilder.admissionLine) == true)
+    }
+
+    @Test func confessionWithNothingServedRegeneratesThenDeflects() async throws {
+        let h = Self.make([.reply("I was the one, and it went just as I'd planned."), .reply("Someone else must have taken it.")])
+        let r = try await Self.ask(h.interrogator, "Who did it?")
+        #expect(r.origin == .fallback(.guardFailed))
+        #expect(r.text == F.ada.fallbackLines.dontKnow)
+        #expect(h.script.discards == 2)
+    }
+
+    @Test func contradictingTheServedCoverRegenerates() async throws {
+        let h = Self.make([.reply("I remained in the Dome Room throughout the evening."),
+                           .reply("After the toast I went to the gift shop until 9:15.")])
+        let r = try await Self.ask(h.interrogator, "Where were you after the toast?")
+        #expect(r.origin == .model)
+        #expect(r.text == "After the toast I went to the gift shop until 9:15.")
+    }
+
+    @Test func markdownHardBreaksBecomeOneParagraph() async throws {
+        let h = Self.make([.reply("I gave the toast.  \nIn the Dome Room at 8:30.\n")])
+        let r = try await Self.ask(h.interrogator, "Tell me about the toast.")
+        #expect(r.text == "I gave the toast. In the Dome Room at 8:30.")
+    }
+
     // MARK: Ledger
 
     @Test func lowResetFractionTriggersRecapRebuild() async throws {
