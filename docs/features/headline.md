@@ -24,6 +24,7 @@ The feature is on by default. To turn it off, pass `-AlibiFeatureheadline NO`.
 
 - Play to a verdict and tap **Read the Morning Paper**, then use **Share**.
 - Debug shortcut: launch with `-AlibiForceScripted YES -AlibiAutoplay verdict -AlibiHeadlineOpen YES`. This plays the reference solution and opens the paper.
+- In debug builds with `-AlibiHeadlineOpen YES`, the share image is also written to the app's `Documents/morning-paper.png` so it can be checked without tapping Share.
 - Tests: `AlibiTests/HeadlineTests.swift` covers the flag, building the brief (including hiding the culprit), every guard rule, and template output for each outcome.
 
 ## Limitations
@@ -32,7 +33,6 @@ The feature is on by default. To turn it off, pass `-AlibiFeatureheadline NO`.
 - The live path has not been tried on hardware in this prototype. In scripted mode, and on the simulator without the model, you get the template page.
 - The page is written again each time the sheet opens. It is not cached per verdict.
 - The masthead, volume line and weather line are fixed flavour text. They are not drawn from the case.
-- In debug builds with `-AlibiHeadlineOpen YES`, the share image is also written to the app's `Documents/morning-paper.png` so it can be checked without tapping Share.
 
 ## Verified
 
