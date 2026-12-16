@@ -29,9 +29,10 @@ struct PressureMeter: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 14) { gauges(temper) }
-                VStack(alignment: .leading, spacing: 5) { gauges(temper) }
+            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 6) {
+                SegmentGauge(label: "Pressure", value: temper.pressure,
+                             tint: temper.pressure >= PressureTuning.corneredAt ? Theme.alarm : Theme.accent)
+                SegmentGauge(label: "Rapport", value: temper.rapport, tint: Theme.confirm)
             }
         }
         .padding(.horizontal)
@@ -44,12 +45,6 @@ struct PressureMeter: View {
         .animation(.easeOut(duration: 0.2), value: tone)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText(stance: stance, temper: temper, tone: tone))
-    }
-
-    @ViewBuilder private func gauges(_ temper: Temper) -> some View {
-        SegmentGauge(label: "Pressure", value: temper.pressure,
-                     tint: temper.pressure >= PressureTuning.corneredAt ? Theme.alarm : Theme.accent)
-        SegmentGauge(label: "Rapport", value: temper.rapport, tint: Theme.confirm)
     }
 
     private func accessibilityText(stance: PressureStance, temper: Temper, tone: QuestionTone?) -> String {
@@ -67,7 +62,7 @@ private struct SegmentGauge: View {
     private let segments = 10
 
     var body: some View {
-        HStack(spacing: 8) {
+        GridRow {
             Text(label.uppercased())
                 .font(.caption2.monospaced().weight(.semibold))
                 .tracking(1)
@@ -77,7 +72,7 @@ private struct SegmentGauge: View {
                 ForEach(0..<segments, id: \.self) { index in
                     RoundedRectangle(cornerRadius: 2)
                         .fill(fill(index))
-                        .frame(minWidth: 6, maxWidth: 14, minHeight: 6, maxHeight: 6)
+                        .frame(minWidth: 6, maxWidth: 22, minHeight: 6, maxHeight: 6)
                 }
             }
         }
