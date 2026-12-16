@@ -68,7 +68,8 @@ import simd
 
         // Camera.
         if firstApply || old?.focus != new.focus || old?.accused != new.accused || old?.culprit != new.culprit
-            || oldOptions.covered != newOptions.covered || sizeChanged {
+            || oldOptions.covered != newOptions.covered || sizeChanged
+            || oldOptions.bodyLanguage.closeUp != newOptions.bodyLanguage.closeUp {
             let shot = shot(for: new)
             let focusChanged = old?.focus != new.focus
             if firstApply || frozen || !focusChanged {
@@ -113,6 +114,7 @@ import simd
             }
         }
 
+        MicroExpressionStage.apply(newOptions.bodyLanguage, old: oldOptions.bodyLanguage, figures: realized.figures)
         lights.apply(new, animated: !frozen && !firstApply)
         effects.apply(evidence: new.evidence, frozen: frozen)
         effects.apply(presented: new.presented, frozen: frozen)
@@ -128,6 +130,10 @@ import simd
     func shot(for snapshot: SceneSnapshot) -> CameraShot {
         let aspect = viewSize.x / max(viewSize.y, 1)
         let covered = options.covered
+        if let closeUp = MicroExpressionStage.shot(for: snapshot, stage: options.bodyLanguage, layout: layout,
+                                                   aspect: aspect, covered: covered) {
+            return closeUp
+        }
         switch snapshot.focus {
         case .reveal(.accused):
             if let a = snapshot.accused, layout.suspects[a] != nil {

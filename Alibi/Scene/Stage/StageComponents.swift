@@ -50,6 +50,7 @@ struct GlintComponent: Component {
         GlintComponent.registerComponent()
         LightRoleComponent.registerComponent()
         FigureAnimationSystem.registerSystem()
+        MicroExpressionStage.register()
     }
 }
 

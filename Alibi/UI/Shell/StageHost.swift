@@ -39,15 +39,22 @@ struct StageHost: View {
                 FloatingHomeCard(height: $homeCardHeight)
             }
         }
+        .overlay(alignment: .bottom) {
+            if BodyLanguageFeature.isEnabled {
+                BodyLanguageOverlay(bottomInset: isSplit ? 0 : sheetHeight)
+            }
+        }
         .animation(reduceMotion ? nil : .snappy, value: store.examining)
     }
 
     @ViewBuilder private func stage(coverage: StageCoverage) -> some View {
         if let blueprint, !StageLaunch.usesStub {
-            SceneStageView(blueprint: blueprint, snapshot: StageLaunch.snapshot(store.sceneSnapshot),
-                           options: StageOptions(covered: coverage.covered, reduceMotion: reduceMotion,
-                                                 frozen: StageLaunch.frozen),
-                           onTap: onTap)
+            SceneStageView(blueprint: blueprint,
+                           snapshot: StageLaunch.snapshot(BodyLanguageHooks.snapshot(store.sceneSnapshot, store: store)),
+                           options: BodyLanguageHooks.options(StageOptions(covered: coverage.covered,
+                                                                           reduceMotion: reduceMotion,
+                                                                           frozen: StageLaunch.frozen)),
+                           onTap: { if !BodyLanguageHooks.handleTap($0) { onTap($0) } })
         } else if StageLaunch.usesStub {
             StageStub(caseFile: store.caseFile, snapshot: store.sceneSnapshot, coverage: coverage, onTap: onTap)
         } else {

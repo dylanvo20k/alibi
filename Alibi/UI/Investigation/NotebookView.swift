@@ -52,6 +52,7 @@ struct NotebookView: View {
                 }
             }
             .listRowBackground(Theme.cardBackground)
+            TellNotebookSection()
             let notes = entries(.contradiction)
             if !notes.isEmpty {
                 Section("Contradictions") {

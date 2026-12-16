@@ -8,6 +8,7 @@ struct StageOptions: Hashable, Sendable {
     var covered = ShotPlanner.Covered()
     var reduceMotion = false
     var frozen = false                       // screenshots
+    var bodyLanguage = BodyLanguageStage.off  // tells and the answer close-up
 }
 
 /// The persistent 3D stage. Create it once and keep it alive across phases and layouts:
