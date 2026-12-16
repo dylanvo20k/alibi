@@ -53,7 +53,7 @@ Files: `Alibi/UI/TentMode/` (new), plus small edits to `GameShellView`, `PanelHo
 - Apple's guidance is not to use hinge updates for layout; this feature only uses them as a mode switch
   and keeps `ArrangementView` in charge of geometry, but a device test is still needed to confirm the
   switch feels right mid-fold.
-- The simulator cannot fold, so the screenshots use `-AlibiTentPose`, which shows the stacked layout on a
-  flat display.
+- The simulator cannot fold, so `-AlibiTentPose` is the way to see the stacked layout on a flat display.
+  The layout has not been checked visually yet (build and tests only); a screenshot pass is the next step.
 - Briefing and verdict keep their normal layouts; only the investigation becomes a table.
 - The caption can cover the bottom of the close-up on short halves; the stage is not told about it.
