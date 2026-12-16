@@ -100,7 +100,8 @@ final class BodyLanguageDesk {
         }
 
         if let answering = signal.answering, signal.selected == answering {
-            if watching != answering {
+            // A new question ends the previous reply's window.
+            if watching != answering || window != nil {
                 close()
                 watching = answering
             }
@@ -213,7 +214,10 @@ extension GameStore {
             transcript(for: id).last { if case .suspect = $0.author { $0.reply != nil } else { false } }
         }
         return BodyLanguageDesk.Signal(isInvestigating: phase == .investigation && state?.verdict == nil,
-                                       answering: answeringSuspect, selected: selectedSuspect,
+                                       // Only while a move is in flight: once the reply is recorded the turn
+                                       // is over even if the stream has not finished closing.
+                                       answering: pendingMove != nil ? answeringSuspect : nil,
+                                       selected: selectedSuspect,
                                        lastReplyID: lastReply?.id)
     }
 }

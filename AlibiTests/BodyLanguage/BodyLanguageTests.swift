@@ -342,6 +342,16 @@ import Testing
             #expect(result == .nothingSeen)
         }
 
+        // The next question ends this reply's window and goes back to watching.
+        store.draft = "And the keys?"
+        store.send()
+        desk.sync(store.bodyLanguageSignal, store: store)
+        #expect(desk.window == nil)
+        #expect(desk.watching == vance)
+        await store.activeTurn?.value
+        desk.sync(store.bodyLanguageSignal, store: store)
+        #expect(desk.window?.messageID == store.transcript(for: vance).last?.id)
+
         // Stepping away ends the hold; old replies are not read again.
         store.stepBack()
         desk.sync(store.bodyLanguageSignal, store: store)
