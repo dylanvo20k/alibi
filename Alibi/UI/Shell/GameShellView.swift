@@ -10,6 +10,7 @@ struct GameShellView: View {
     @State private var sheetHeight: CGFloat = 0
     @State private var confirmRestart = false
     @State private var blueprint: SceneBlueprint?
+    @State private var photoOpen = false
 
     static let peek = PresentationDetent.height(96)
     /// Tall enough for the reveal's caption and its Skip button.
@@ -35,6 +36,7 @@ struct GameShellView: View {
             .toolbar { toolbar }
         }
         .background(Theme.night)
+        .overlay { PhotoModeOverlay(isOpen: $photoOpen, blueprint: blueprint) }
         .sheet(isPresented: Binding(get: { showsSheet }, set: { _ in })) {
             PanelHost(hostsExamineCard: true)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sheetHeight = $0 }
@@ -69,6 +71,7 @@ struct GameShellView: View {
         }
         .task {
             prepareLayout()
+            if PhotoModeFeature.opensOnLaunch { photoOpen = true }
             #if DEBUG
             if let step = ShellAutoplay.requestedStep() {
                 try? await ShellAutoplay.run(store, through: step, pause: .milliseconds(700))
@@ -78,7 +81,7 @@ struct GameShellView: View {
     }
 
     /// Compact width: one non-modal sheet for every phase but home.
-    private var showsSheet: Bool { isCompact && store.phase != .home }
+    private var showsSheet: Bool { isCompact && store.phase != .home && !photoOpen }
 
     private var title: String {
         switch store.phase {
@@ -152,6 +155,7 @@ struct GameShellView: View {
                 }
             }
             ToolbarOverflowMenu {
+                if PhotoModeFeature.isEnabled { PhotoModeButton(isOpen: $photoOpen) }
                 Button(action: store.reviewBriefing) {
                     Label("Case Briefing", systemImage: "doc.richtext")
                 }
@@ -160,6 +164,9 @@ struct GameShellView: View {
                 }
             }
         case .verdict:
+            if store.isRevealComplete, PhotoModeFeature.isEnabled {
+                ToolbarItem(placement: .secondaryAction) { PhotoModeButton(isOpen: $photoOpen) }
+            }
             if store.isRevealComplete {
                 ToolbarItem(placement: .primaryAction) {
                     Button(action: store.restart) {
