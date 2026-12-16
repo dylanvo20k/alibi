@@ -11,6 +11,7 @@ struct AlibiApp: App {
             case .play:
                 RootView()
                     .environment(environment.store)
+                    .alibiAudio(environment.store)
             case .requiresIntelligence(let reason):
                 RequiresIntelligenceView(reason: reason) {
                     environment = AppEnvironment.make()
