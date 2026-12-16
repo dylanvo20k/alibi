@@ -51,6 +51,13 @@ struct IntentsWidgetsFeatureTests {
         #expect(IntentsWidgetsFeature.isEnabled(["-AlibiFeatureintentswidgets", "YES"]))
         #expect(IntentsWidgetsFeature.isEnabled(["-AlibiFeatureintentswidgets"]))
     }
+
+    @Test func launchLinkArgument() {
+        #expect(IntentsWidgetsFeature.launchLink(in: ["-AlibiOpenLink", "alibi://board"]) == .board)
+        #expect(IntentsWidgetsFeature.launchLink(in: ["-AlibiOpenLink"]) == nil)
+        #expect(IntentsWidgetsFeature.launchLink(in: ["-AlibiOpenLink", "https://example.com"]) == nil)
+        #expect(IntentsWidgetsFeature.launchLink(in: []) == nil)
+    }
 }
 
 @Suite("Case board")

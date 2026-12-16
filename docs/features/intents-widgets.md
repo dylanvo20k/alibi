@@ -38,7 +38,8 @@ On by default. Pass `-AlibiFeatureintentswidgets NO` to turn the in-app side off
 ## How to try it
 
 - **Widget preview without a Home Screen:** launch with `-AlibiForceScripted YES -AlibiWidgetGallery YES`. A gallery shows every widget size for your live board and for a sample mid-case board.
-- **Deep links:** `xcrun simctl openurl <udid> "alibi://ask?suspect=park&q=Where%20were%20you%3F"` opens the case on Theo with the question typed.
+- **Deep links without the system prompt:** add `-AlibiOpenLink "alibi://ask?suspect=park&q=Where%20were%20you%3F"` to the launch arguments. The link is applied at launch exactly as a Siri or widget link would be. Combine with `-AlibiWidgetGallery YES` to see the live board with a case open.
+- **Deep links:** `xcrun simctl openurl <udid> "alibi://ask?suspect=park&q=Where%20were%20you%3F"` opens the case on Theo with the question typed. The simulator asks "Open in Alibi?" first.
 - **Siri and Shortcuts:** open the Shortcuts app and find Alibi's "Ask Where They Were", "Question a Suspect" and "Case Board". Or say "Ask Theo where he was in Alibi".
 - **Widget:** long-press the Home Screen, choose Add Widget, then Alibi, then Case Board. Play a few moves and the board updates.
 - **Spotlight:** search "Halley Lens", "Theo" or the name of a clue you've taken.
@@ -50,3 +51,5 @@ On by default. Pass `-AlibiFeatureintentswidgets NO` to turn the in-app side off
 - Siri phrases carry one parameter (the suspect). Free-form questions go through the Shortcuts "Ask a Suspect" action or Siri's follow-up prompt.
 - The Siri phrase is "where they were" for every suspect. Siri has no pronoun-aware phrase variants.
 - Spotlight items are re-indexed on every board change. That is cheap for one case and would need batching for case packs.
+- The widget gallery is an overlay on the game root, so once a suspect's interview sheet is open it is drawn underneath the sheet.
+- In the simulator test host, refreshing App Shortcut parameters can log a metadata database error. It does not affect the app or tests.

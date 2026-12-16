@@ -37,10 +37,12 @@ struct SmallBoardView: View {
             }
             .font(.caption2.weight(.semibold))
             .foregroundStyle(BoardColors.lamp)
-            Text(snapshot.headline)
-                .font(.caption2)
-                .foregroundStyle(snapshot.stage == .wrongCulprit ? BoardColors.alarm : BoardColors.faint)
-                .lineLimit(1)
+            if snapshot.stage != .noCase {
+                Text(snapshot.headline)
+                    .font(.caption2)
+                    .foregroundStyle(snapshot.stage == .wrongCulprit ? BoardColors.alarm : BoardColors.faint)
+                    .lineLimit(1)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -84,10 +86,12 @@ struct MediumBoardView: View {
                 }
                 .frame(maxHeight: .infinity)
             }
-            Text(footer)
-                .font(.caption2)
-                .foregroundStyle(snapshot.stage == .wrongCulprit ? BoardColors.alarm : BoardColors.faint)
-                .lineLimit(1)
+            if snapshot.stage != .noCase {
+                Text(footer)
+                    .font(.caption2)
+                    .foregroundStyle(snapshot.stage == .wrongCulprit ? BoardColors.alarm : BoardColors.faint)
+                    .lineLimit(1)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }

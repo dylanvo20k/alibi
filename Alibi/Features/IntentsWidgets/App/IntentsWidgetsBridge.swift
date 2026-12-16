@@ -35,6 +35,7 @@ struct IntentsWidgetsBridge: ViewModifier {
                 }
                 .task {
                     AlibiShortcuts.updateAppShortcutParameters()
+                    if let link = IntentsWidgetsFeature.launchLink { apply(link) }
                 }
                 .overlay {
                     if gallery {
