@@ -472,10 +472,11 @@ private struct Writer {
         let c = plot.culprit
         let he = culprit.pronouns.subject, His = culprit.pronouns.possessive.capitalized
         let means = keeperDidIt ? "signed the master key out at 8:35" : "borrowed the master key from \(keeper.first) at 8:35"
-        let narrative = "\(culprit.name) took \(theObject). After the 8:30 \(m) \(he) \(means), opened the display case and "
-            + "hid the \(o) in a box of star charts in the archive. \(His) gift shop story fell apart "
-            + "because the shop closed at \(shopClosed). \(herring.callName) did sneak up to \(errand.verb) it at 8:50, but the "
-            + "case was already empty. \(he.capitalized) did it \(motive.purpose)."
+        let took = keeperDidIt ? "signed out the master key" : "borrowed the master key from \(keeper.first)"
+        let narrative = "\(culprit.name) took \(theObject). After the 8:30 \(m) \(he) \(took), opened the display case and "
+            + "hid the \(o) among the archive's star charts. \(His) gift shop story fell apart because the shop closed "
+            + "at \(shopClosed). \(herring.callName) did sneak up to \(errand.verb) it at 8:50, but the case was already "
+            + "empty. \(he.capitalized) did it \(motive.purpose)."
         var meansProofs: [Proof] = [.claim(claim(c, "keys", .admission))]
         // Statements only: two found items alone (the memo and the key log) must never solve the case.
         if !keeperDidIt { meansProofs.insert(.claim(claim(.keeper, "keys", .admission)), at: 0) }
