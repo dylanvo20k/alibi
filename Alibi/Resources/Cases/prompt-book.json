@@ -1,0 +1,1511 @@
+{
+  "id": "prompt-book",
+  "title": "The Prompt Book",
+  "briefing": "Opening night at the Orpheum Theatre. At 7:10, twenty minutes before curtain, the stage manager Maud Ferrier came back to the prompt corner and found her prompt book gone: the only copy of every light, sound and scenery cue in the show. Without it the curtain cannot go up. No one was hurt and nothing was broken. Four people had the chance to take it. Question them, collect their statements, and show who took the prompt book and why.",
+  "setting": "The Orpheum Theatre opens a new play, The Lantern Bride, tonight, with curtain up at 7:30. At 7:10 the stage manager, Maud Ferrier, found her prompt book gone from the prompt desk. It is the only copy of every cue, and the show cannot start without it. A detective is asking the company about the evening.",
+  "meta": {
+    "order": 3,
+    "revision": 1,
+    "location": "The Orpheum Theatre",
+    "tagline": "The only prompt book vanishes before opening night.",
+    "difficulty": 3,
+    "tellAllowed": true,
+    "parQuestions": 18,
+    "isTutorial": false,
+    "clockStart": 1110,
+    "clockEnd": 1200,
+    "audio": {
+      "rooms": {
+        "trapRoom": "machinery",
+        "propStore": "service",
+        "stage": "stage",
+        "dressingRooms": "hall",
+        "flyGallery": "machinery",
+        "producersOffice": "study"
+      },
+      "voices": {
+        "marchetti": "cello",
+        "okafor": "clarinet",
+        "vale": "horn",
+        "lark": "harp"
+      }
+    }
+  },
+  "topics": [
+    {
+      "id": "whereabouts",
+      "label": "Where they were",
+      "keywords": [
+        "where were you",
+        "where did you go",
+        "what were you doing",
+        "whereabouts",
+        "alibi",
+        "where",
+        "were you",
+        "all evening",
+        "the whole time",
+        "between",
+        "went",
+        "go",
+        "leave",
+        "left",
+        "stay",
+        "stayed",
+        "doing",
+        "movements",
+        "seven",
+        "quarter to seven",
+        "before curtain",
+        "dressing room",
+        "dressing rooms",
+        "make up",
+        "makeup",
+        "mirror",
+        "6:45",
+        "6:55",
+        "7:05",
+        "7:20"
+      ]
+    },
+    {
+      "id": "prompt-book",
+      "label": "The prompt book",
+      "keywords": [
+        "prompt book",
+        "book",
+        "cues",
+        "cue",
+        "pages",
+        "missing",
+        "gone",
+        "vanished",
+        "disappeared",
+        "stole",
+        "steal",
+        "stolen",
+        "thief",
+        "theft",
+        "took",
+        "take",
+        "taken",
+        "who did it",
+        "who took",
+        "culprit",
+        "where is it",
+        "found",
+        "discovered",
+        "maud",
+        "ferrier",
+        "stage manager",
+        "only copy",
+        "green ink"
+      ]
+    },
+    {
+      "id": "prompt-desk",
+      "label": "The prompt desk",
+      "keywords": [
+        "prompt desk",
+        "desk",
+        "prompt corner",
+        "corner",
+        "cue light",
+        "cue lights",
+        "pencil",
+        "7:08",
+        "empty desk",
+        "looked down",
+        "view",
+        "see anything",
+        "saw anything"
+      ]
+    },
+    {
+      "id": "prop-store",
+      "label": "The prop store",
+      "keywords": [
+        "prop store",
+        "store",
+        "props",
+        "props master",
+        "paint",
+        "throne",
+        "wedge",
+        "wedged",
+        "wedged open",
+        "fumes",
+        "fire rules",
+        "sign out sheet",
+        "sheet",
+        "locked",
+        "come through",
+        "came through",
+        "through",
+        "see anyone",
+        "saw anyone",
+        "anyone",
+        "someone",
+        "nobody",
+        "7:10",
+        "6:50"
+      ]
+    },
+    {
+      "id": "trap-room",
+      "label": "The trap room and its key",
+      "keywords": [
+        "trap room",
+        "trap",
+        "trapdoor",
+        "under the stage",
+        "below",
+        "basement",
+        "downstairs",
+        "key",
+        "keys",
+        "key tag",
+        "tag",
+        "board",
+        "key board",
+        "borrow",
+        "borrowed",
+        "overcoat",
+        "coat",
+        "hook",
+        "pocket"
+      ]
+    },
+    {
+      "id": "harp",
+      "label": "The harp case",
+      "keywords": [
+        "harp",
+        "harp case",
+        "harpist",
+        "case",
+        "hide",
+        "hid",
+        "hidden",
+        "hiding",
+        "where is the book now",
+        "where is the prompt book now"
+      ]
+    },
+    {
+      "id": "office",
+      "label": "The producer's office",
+      "keywords": [
+        "office",
+        "producers office",
+        "producer s office",
+        "light",
+        "lights",
+        "light on",
+        "dark",
+        "glass door",
+        "ledger",
+        "counting",
+        "count",
+        "counted",
+        "upstairs",
+        "7:00",
+        "7:30"
+      ]
+    },
+    {
+      "id": "money",
+      "label": "Ticket sales",
+      "keywords": [
+        "money",
+        "sales",
+        "advance",
+        "advance sales",
+        "tickets",
+        "ticket sales",
+        "sold",
+        "box office",
+        "full house",
+        "seats",
+        "cash sheet",
+        "cash",
+        "takings",
+        "412",
+        "motive",
+        "poor",
+        "debt",
+        "debts",
+        "figures"
+      ]
+    },
+    {
+      "id": "cover",
+      "label": "The cancellation cover",
+      "keywords": [
+        "insurance",
+        "cover",
+        "cancellation",
+        "cancellation cover",
+        "policy",
+        "assurance",
+        "albion",
+        "letter",
+        "pays",
+        "pay out",
+        "payout",
+        "technical reasons",
+        "abandoned",
+        "cancel",
+        "cancelled",
+        "solicitor",
+        "papers",
+        "drawer"
+      ]
+    },
+    {
+      "id": "stage-door",
+      "label": "The stage door",
+      "keywords": [
+        "stage door",
+        "doorkeeper",
+        "visitor book",
+        "visitors",
+        "visitor",
+        "signed out",
+        "sign out",
+        "signed in",
+        "alley",
+        "outside",
+        "went out",
+        "slipped out",
+        "sam"
+      ]
+    },
+    {
+      "id": "film",
+      "label": "The film offer",
+      "keywords": [
+        "film",
+        "films",
+        "picture",
+        "pictures",
+        "agent",
+        "film agent",
+        "daley",
+        "studio",
+        "contract",
+        "march",
+        "offer",
+        "career",
+        "future",
+        "screen",
+        "card"
+      ]
+    },
+    {
+      "id": "fly-gallery",
+      "label": "The fly gallery",
+      "keywords": [
+        "fly gallery",
+        "flies",
+        "fly",
+        "gallery",
+        "flymen",
+        "fly foreman",
+        "ropes",
+        "up there",
+        "above",
+        "call sheet",
+        "rail",
+        "not allowed",
+        "permitted"
+      ]
+    },
+    {
+      "id": "understudy",
+      "label": "Casting and the lead",
+      "keywords": [
+        "understudy",
+        "part",
+        "role",
+        "lead",
+        "lamplighter",
+        "casting",
+        "cast",
+        "go on",
+        "chance",
+        "jealous",
+        "grievance",
+        "rival",
+        "lines",
+        "running lines",
+        "rehearse",
+        "rehearsing",
+        "pia",
+        "lark"
+      ]
+    },
+    {
+      "id": "curtain",
+      "label": "Curtain up",
+      "keywords": [
+        "curtain",
+        "opening night",
+        "opening",
+        "show",
+        "first night",
+        "critics",
+        "half past seven",
+        "audience",
+        "alarm",
+        "shouting",
+        "lantern bride",
+        "play",
+        "review",
+        "reviews"
+      ]
+    },
+    {
+      "id": "producer",
+      "label": "Hugo Marchetti",
+      "keywords": [
+        "producer",
+        "hugo",
+        "marchetti",
+        "boss",
+        "wage",
+        "wages",
+        "salary",
+        "paid",
+        "management",
+        "get on"
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "id": "f-tally",
+      "minute": 10,
+      "place": "Producer's office",
+      "text": "Hugo Marchetti tallies the advance in his office: 412 seats sold of 1,180.",
+      "topics": [
+        "money",
+        "office"
+      ],
+      "room": "producersOffice",
+      "who": [
+        "marchetti"
+      ]
+    },
+    {
+      "id": "f-vale-in",
+      "minute": 15,
+      "place": "Dressing rooms",
+      "text": "Corin Vale sits down in make-up.",
+      "topics": [
+        "whereabouts"
+      ],
+      "room": "dressingRooms",
+      "who": [
+        "vale"
+      ]
+    },
+    {
+      "id": "f-wedge",
+      "minute": 20,
+      "place": "Prop store",
+      "text": "Nell Okafor wedges the prop store door open to air the throne paint, against the fire rules.",
+      "topics": [
+        "prop-store"
+      ],
+      "room": "propStore",
+      "who": [
+        "okafor"
+      ]
+    },
+    {
+      "id": "f-maud-leaves",
+      "minute": 25,
+      "place": "Prompt corner",
+      "text": "Maud Ferrier leaves the prompt book on the prompt desk and goes front of house.",
+      "topics": [
+        "prompt-book",
+        "prompt-desk"
+      ],
+      "room": "stage",
+      "who": []
+    },
+    {
+      "id": "f-lark-up",
+      "minute": 25,
+      "place": "Fly gallery",
+      "text": "Pia Lark climbs to the fly gallery to run her lines, where understudies are not allowed.",
+      "topics": [
+        "fly-gallery",
+        "understudy"
+      ],
+      "room": "flyGallery",
+      "who": [
+        "lark"
+      ]
+    },
+    {
+      "id": "f-vale-out",
+      "minute": 30,
+      "place": "Stage door",
+      "text": "Corin Vale signs out at the stage door to meet the film agent R. Daley in the alley.",
+      "topics": [
+        "stage-door",
+        "film"
+      ],
+      "room": "dressingRooms",
+      "who": [
+        "vale"
+      ]
+    },
+    {
+      "id": "f-book-taken",
+      "minute": 35,
+      "place": "Prompt corner",
+      "text": "Hugo Marchetti takes the prompt book from the prompt desk.",
+      "topics": [
+        "prompt-book",
+        "prompt-desk"
+      ],
+      "room": "stage",
+      "who": [
+        "marchetti"
+      ]
+    },
+    {
+      "id": "f-lark-desk",
+      "minute": 38,
+      "place": "Fly gallery",
+      "text": "From the fly gallery Pia Lark sees the prompt desk empty.",
+      "topics": [
+        "prompt-desk",
+        "fly-gallery"
+      ],
+      "room": "flyGallery",
+      "who": [
+        "lark"
+      ]
+    },
+    {
+      "id": "f-key",
+      "minute": 40,
+      "place": "Prop store",
+      "text": "Hugo Marchetti crosses the open prop store and takes the trap room key from the board. Nell Okafor sees him.",
+      "topics": [
+        "prop-store",
+        "trap-room"
+      ],
+      "room": "propStore",
+      "who": [
+        "marchetti",
+        "okafor"
+      ]
+    },
+    {
+      "id": "f-office-dark",
+      "minute": 40,
+      "place": "Fly gallery",
+      "text": "Pia Lark sees the producer's office dark.",
+      "topics": [
+        "office"
+      ],
+      "room": "flyGallery",
+      "who": [
+        "lark"
+      ]
+    },
+    {
+      "id": "f-discovered",
+      "minute": 40,
+      "place": "Prompt corner",
+      "text": "Maud Ferrier returns to the prompt corner and finds the book gone.",
+      "topics": [
+        "prompt-book",
+        "curtain"
+      ],
+      "room": "stage",
+      "who": []
+    },
+    {
+      "id": "f-hidden",
+      "minute": 43,
+      "place": "Trap room",
+      "text": "Hugo Marchetti puts the prompt book in the harp case in the trap room.",
+      "topics": [
+        "harp",
+        "trap-room"
+      ],
+      "room": "trapRoom",
+      "who": [
+        "marchetti"
+      ]
+    },
+    {
+      "id": "f-coat",
+      "minute": 44,
+      "place": "Prop store",
+      "text": "Hugo Marchetti drops the trap room key into his overcoat on the prop store hook.",
+      "topics": [
+        "trap-room"
+      ],
+      "room": "propStore",
+      "who": [
+        "marchetti"
+      ]
+    },
+    {
+      "id": "f-vale-back",
+      "minute": 50,
+      "place": "Stage door",
+      "text": "Corin Vale signs back in at the stage door.",
+      "topics": [
+        "stage-door"
+      ],
+      "room": "dressingRooms",
+      "who": [
+        "vale"
+      ]
+    },
+    {
+      "id": "f-lark-down",
+      "minute": 55,
+      "place": "Fly gallery",
+      "text": "The fly foreman sends Pia Lark down from the gallery.",
+      "topics": [
+        "fly-gallery"
+      ],
+      "room": "flyGallery",
+      "who": [
+        "lark"
+      ]
+    },
+    {
+      "id": "f-policy",
+      "minute": null,
+      "place": null,
+      "text": "Hugo Marchetti's cancellation cover pays a full house if opening night is abandoned for technical reasons.",
+      "topics": [
+        "cover"
+      ],
+      "room": null,
+      "who": []
+    }
+  ],
+  "suspects": [
+    {
+      "id": "marchetti",
+      "name": "Hugo Marchetti",
+      "role": "Producer of The Lantern Bride",
+      "persona": {
+        "voice": "Expansive and theatrical, a showman's baritone that rounds every sentence off with a flourish. He speaks of the Orpheum as if she were a grand old lady.",
+        "demeanor": "Gracious and unhurried, every inch the host on opening night.",
+        "openers": [
+          "My friend,",
+          "Believe me,",
+          "Dear Detective,",
+          "Let me tell you,"
+        ],
+        "temperament": "steady"
+      },
+      "memories": [
+        {
+          "id": "marchetti-curtain",
+          "topic": "curtain",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Curtain was called for half past seven. A full house of first-nighters, they tell me, and the critics from both papers. It should have been a triumph."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "marchetti-prompt-book",
+          "topic": "prompt-book",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Maud Ferrier's prompt book holds every cue in the show, every light and every flown cloth. There is no copy. Without it, we are a room full of people in costume."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "marchetti-whereabouts",
+          "topic": "whereabouts",
+          "about": "f-book-taken",
+          "policy": {
+            "lie": {
+              "cover": "From seven until the alarm I was in my office counting the advance, door shut, ledger open. I never came downstairs.",
+              "admission": "I did come down. At five past seven I went to the prompt corner, and from there through the prop store to the trap room. I was back in my office by a quarter past.",
+              "brokenBy": [
+                {
+                  "claim": {
+                    "_0": "okafor-store/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "marchetti",
+              "room": "producersOffice",
+              "from": 30,
+              "to": 60
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "marchetti",
+              "room": "producersOffice",
+              "from": 10,
+              "to": 35
+            },
+            {
+              "who": "marchetti",
+              "room": "stage",
+              "from": 35,
+              "to": 37
+            },
+            {
+              "who": "marchetti",
+              "room": "propStore",
+              "from": 38,
+              "to": 41
+            },
+            {
+              "who": "marchetti",
+              "room": "trapRoom",
+              "from": 41,
+              "to": 44
+            },
+            {
+              "who": "marchetti",
+              "room": "propStore",
+              "from": 44,
+              "to": 44
+            },
+            {
+              "who": "marchetti",
+              "room": "producersOffice",
+              "from": 45,
+              "to": 60
+            }
+          ]
+        },
+        {
+          "id": "marchetti-trap",
+          "topic": "trap-room",
+          "about": "f-key",
+          "policy": {
+            "lie": {
+              "cover": "I haven't a key to the trap room and no reason to want one. That is Nell's kingdom down there.",
+              "admission": "I took the trap room key off Nell's board at ten past seven and went down. Coming back, I dropped it in my overcoat pocket on her hook.",
+              "brokenBy": [
+                {
+                  "claim": {
+                    "_0": "okafor-store/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "marchetti",
+              "room": "propStore",
+              "from": 40,
+              "to": 40
+            },
+            {
+              "who": "marchetti",
+              "room": "trapRoom",
+              "from": 41,
+              "to": 41
+            }
+          ]
+        },
+        {
+          "id": "marchetti-harp",
+          "topic": "harp",
+          "about": "f-hidden",
+          "policy": {
+            "withhold": {
+              "deflection": "The harp case? Our harpist went home with a cold, poor girl, and her case waits for her in the trap room.",
+              "admission": "The prompt book is in the harp case in the trap room, under the cover. Not a page is out of place.",
+              "unlockedBy": [
+                {
+                  "claim": {
+                    "_0": "okafor-store/admission"
+                  }
+                },
+                {
+                  "claim": {
+                    "_0": "marchetti-trap/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "marchetti",
+              "room": "trapRoom",
+              "from": 43,
+              "to": 43
+            }
+          ]
+        },
+        {
+          "id": "marchetti-sales",
+          "topic": "money",
+          "about": "f-tally",
+          "policy": {
+            "lie": {
+              "cover": "Advance sales are splendid. We shall be sold out for a month; ask anyone in the box office.",
+              "admission": "Sales are poor. We had sold barely a third of the house by tonight. The figures were in front of me at twenty to seven.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "cash-sheet"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "marchetti",
+              "room": "producersOffice",
+              "from": 10,
+              "to": 10
+            }
+          ]
+        },
+        {
+          "id": "marchetti-cover",
+          "topic": "cover",
+          "about": "f-policy",
+          "policy": {
+            "withhold": {
+              "deflection": "Every production carries the usual papers. My solicitor reads them so that I needn't.",
+              "admission": "The cancellation cover pays the value of a full house if opening night is abandoned for technical reasons. With sales as they are, a lost night is worth more than a played one.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "cover-letter"
+                  }
+                },
+                {
+                  "claim": {
+                    "_0": "marchetti-sales/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "marchetti-lark",
+          "topic": "understudy",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Pia Lark wanted the Lamplighter and made no bones about it. I gave the part to Corin because his name sells tickets. That is the trade."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "marchetti-vale",
+          "topic": "film",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Corin is a fine actor with one eye always on the pictures. He has been taking telephone calls from studios all week."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "I'm afraid that passed me by entirely.",
+        "deflect": "Let us keep to tonight, my friend. Tonight is what matters.",
+        "noEffect": "Charming, but it has nothing to do with me."
+      }
+    },
+    {
+      "id": "okafor",
+      "name": "Nell Okafor",
+      "role": "Props master",
+      "persona": {
+        "voice": "Brisk and practical, with a carpenter's vocabulary and a laugh that comes out of nowhere. She talks about every prop as if it were a colleague.",
+        "demeanor": "Busy and warm, forever wiping paint from her hands.",
+        "openers": [
+          "Look,",
+          "Right then,",
+          "Honest truth,",
+          "Listen,"
+        ],
+        "temperament": "opensToWarmth"
+      },
+      "memories": [
+        {
+          "id": "okafor-whereabouts",
+          "topic": "whereabouts",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "I was in the prop store from ten to seven until the shouting, touching up the throne for act two. Wet gold paint everywhere."
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "okafor",
+              "room": "propStore",
+              "from": 20,
+              "to": 60
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "okafor",
+              "room": "propStore",
+              "from": 20,
+              "to": 60
+            }
+          ]
+        },
+        {
+          "id": "okafor-store",
+          "topic": "prop-store",
+          "about": "f-key",
+          "policy": {
+            "withhold": {
+              "deflection": "The store was locked, same as every show. Nobody came through it.",
+              "admission": "I had the store door wedged open for the paint fumes, which I shouldn't. At ten past seven Mr Marchetti came through from the stage, took the trap room key off my board and went down.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "sign-out-sheet"
+                  }
+                },
+                {
+                  "evidence": {
+                    "_0": "key-tag"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "okafor",
+              "room": "propStore",
+              "from": 40,
+              "to": 40
+            },
+            {
+              "who": "marchetti",
+              "room": "propStore",
+              "from": 40,
+              "to": 40
+            }
+          ]
+        },
+        {
+          "id": "okafor-trap",
+          "topic": "trap-room",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "The trap room is under the stage, and the only way down is through my store. Its key lives on the board by my door."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "okafor-coat",
+          "topic": "trap-room",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "There's a black overcoat on my store hook tonight that isn't one of mine. Wardrobe says it isn't theirs either."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "okafor-harp",
+          "topic": "harp",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "The harp case has sat in the trap room since Thursday. Our harpist went down with a cold and left the harp at home."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "okafor-prompt-book",
+          "topic": "prompt-book",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Maud's prompt book never leaves that desk. She'd sooner leave her own head behind."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "okafor-lark",
+          "topic": "understudy",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Pia's a sweetheart, but she sulked all week after losing the Lamplighter to Corin. I'd have sulked too."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "Couldn't tell you. I had my head in a paint pot.",
+        "deflect": "Let's stick to tonight, love. I've a throne drying.",
+        "noEffect": "Doesn't mean a thing to me, sorry."
+      }
+    },
+    {
+      "id": "vale",
+      "name": "Corin Vale",
+      "role": "Leading actor",
+      "persona": {
+        "voice": "Rich, practised and a little too loud, an actor who cannot quite stop performing. He quotes his own notices.",
+        "demeanor": "Charming and restless, forever glancing at the clock.",
+        "openers": [
+          "Detective!",
+          "Darling,",
+          "Let's be frank,",
+          "Well now,"
+        ],
+        "temperament": "yieldsToPressure"
+      },
+      "memories": [
+        {
+          "id": "vale-whereabouts",
+          "topic": "whereabouts",
+          "about": "f-vale-out",
+          "policy": {
+            "lie": {
+              "cover": "I've been in make-up since a quarter to seven. You don't rush a face like this on opening night.",
+              "admission": "I slipped out of the stage door at seven to meet a film agent in the alley, and I was back at twenty past. I never went near the stage.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "visitor-book"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "vale",
+              "room": "dressingRooms",
+              "from": 15,
+              "to": 60
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "vale",
+              "room": "dressingRooms",
+              "from": 15,
+              "to": 30
+            },
+            {
+              "who": "vale",
+              "room": "dressingRooms",
+              "from": 50,
+              "to": 60
+            }
+          ]
+        },
+        {
+          "id": "vale-stage-door",
+          "topic": "stage-door",
+          "about": "f-vale-back",
+          "policy": {
+            "lie": {
+              "cover": "The stage door? I haven't set foot near it since I arrived.",
+              "admission": "I signed out at the stage door at seven and back in at twenty past. Old Sam the doorkeeper made me write it down.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "visitor-book"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "vale",
+              "room": "dressingRooms",
+              "from": 30,
+              "to": 30
+            },
+            {
+              "who": "vale",
+              "room": "dressingRooms",
+              "from": 50,
+              "to": 50
+            }
+          ]
+        },
+        {
+          "id": "vale-agent",
+          "topic": "film",
+          "about": null,
+          "policy": {
+            "withhold": {
+              "deflection": "My future is my agent's affair, Detective.",
+              "admission": "Mr Daley offered me a picture that starts filming in March. If this show folds early, I'm free to take it. I'd rather it ran, mind you.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "visitor-book"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [],
+          "guarded": {
+            "opensAt": 2
+          }
+        },
+        {
+          "id": "vale-grievance",
+          "topic": "producer",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Hugo pays me half what the posters are worth and reminds me of it twice a night. We do not love each other."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "vale-lark",
+          "topic": "understudy",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Pia knows every line of mine better than I do. Tonight would have been her big chance, if I'd missed the curtain."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "vale-prompt-book",
+          "topic": "prompt-book",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Without Maud's book there's no show. Every lighting change, every flown cloth, every sound cue is in it."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "vale-curtain",
+          "topic": "curtain",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Curtain was half past seven, and the house was already filling when Maud started shouting about her book."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "I really couldn't say. I was thinking about my first entrance.",
+        "deflect": "Let's talk about tonight, darling. Ask me anything about tonight.",
+        "noEffect": "Fascinating, I'm sure, but it's nothing to do with me."
+      }
+    },
+    {
+      "id": "lark",
+      "name": "Pia Lark",
+      "role": "Understudy",
+      "persona": {
+        "voice": "Soft and quick, her words tumbling out in a rush and then stopping short. She knows everybody's lines, including the ones they forget.",
+        "demeanor": "Eager to please and a little starstruck by the whole business.",
+        "openers": [
+          "Oh,",
+          "Um, well,",
+          "The thing is,",
+          "Honestly,"
+        ],
+        "temperament": "opensToWarmth"
+      },
+      "memories": [
+        {
+          "id": "lark-whereabouts",
+          "topic": "whereabouts",
+          "about": "f-lark-up",
+          "policy": {
+            "lie": {
+              "cover": "From five to seven I was running lines in the understudies' dressing room, on my own with the door shut, the way I always do.",
+              "admission": "I wasn't in the dressing room. I was up in the fly gallery from five to seven until twenty-five past, running lines where nobody could hear. Understudies aren't allowed up there.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "call-sheet"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "lark",
+              "room": "dressingRooms",
+              "from": 25,
+              "to": 55
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "lark",
+              "room": "flyGallery",
+              "from": 25,
+              "to": 55
+            },
+            {
+              "who": "lark",
+              "room": "dressingRooms",
+              "from": 56,
+              "to": 60
+            }
+          ]
+        },
+        {
+          "id": "lark-desk",
+          "topic": "prompt-desk",
+          "about": "f-lark-desk",
+          "policy": {
+            "withhold": {
+              "deflection": "I didn't see anything worth telling.",
+              "admission": "From the fly gallery you look straight down on the prompt corner. At 7:08 the desk was empty and the book was gone. Maud wasn't there either.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "call-sheet"
+                  }
+                },
+                {
+                  "evidence": {
+                    "_0": "prompt-desk"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "lark",
+              "room": "flyGallery",
+              "from": 38,
+              "to": 38
+            }
+          ]
+        },
+        {
+          "id": "lark-office",
+          "topic": "office",
+          "about": "f-office-dark",
+          "policy": {
+            "withhold": {
+              "deflection": "I don't keep track of who's in which office.",
+              "admission": "The producer's office light was out at ten past seven. You can see its glass door from the gallery, and Mr Marchetti always works with it blazing.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "call-sheet"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "lark",
+              "room": "flyGallery",
+              "from": 40,
+              "to": 40
+            }
+          ],
+          "guarded": {
+            "opensAt": 2
+          }
+        },
+        {
+          "id": "lark-part",
+          "topic": "understudy",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "I was meant to open as the Lamplighter. Three weeks ago Mr Marchetti gave the part to Corin, because his name sells tickets."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "lark-motive",
+          "topic": "curtain",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Everyone keeps looking at me, because I'd have gone on if Corin missed the curtain. But I wanted my chance, not his part on a bad night."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "lark-vale",
+          "topic": "film",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Corin had a card from a film studio tucked in his mirror all week. He showed it to everyone who came past."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "lark-prompt-book",
+          "topic": "prompt-book",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Maud's book is beautiful, every cue in green ink and every page tabbed. I've read it twice, when she wasn't looking."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "I don't know, sorry. I wasn't paying attention to that.",
+        "deflect": "Can we talk about tonight instead? I'll tell you anything about tonight.",
+        "noEffect": "I don't understand what that has to do with me."
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "id": "prompt-desk",
+      "title": "Prompt desk",
+      "detail": "The stage manager's desk in the prompt corner: cue light switches, a hooded lamp and an empty space where the prompt book lay. Maud Ferrier's pencil is still on the ledge. It is in plain view of the fly gallery.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "cover-letter",
+      "title": "Cancellation cover letter",
+      "detail": "From the Albion Assurance Company to H. Marchetti: the policy pays the value of a full house should opening night be abandoned for technical reasons.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "sign-out-sheet",
+      "title": "Prop store sign-out sheet",
+      "detail": "Tonight's sheet in Nell Okafor's hand. 6:50: store door wedged open to air the throne paint. N.O.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": [
+        {
+          "who": "okafor",
+          "room": "propStore",
+          "from": 20,
+          "to": 20
+        }
+      ]
+    },
+    {
+      "id": "key-tag",
+      "title": "Trap room key tag",
+      "detail": "A brass tag stamped TRAP ROOM, with its key, found in the pocket of a black overcoat on the prop store hook. The key belongs on the board by the store door.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "visitor-book",
+      "title": "Stage door visitor book",
+      "detail": "7:00, C. Vale, out, to see Mr R. Daley. 7:20, C. Vale, in. Each line initialled by the doorkeeper.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "call-sheet",
+      "title": "Fly gallery call sheet",
+      "detail": "The fly foreman's sheet. Flymen on at 6:45. In the margin: P. Lark in the gallery from 6:55, sent down 7:25. Not permitted.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": [
+        {
+          "who": "lark",
+          "room": "flyGallery",
+          "from": 25,
+          "to": 55
+        }
+      ]
+    },
+    {
+      "id": "cash-sheet",
+      "title": "Office cash sheet",
+      "detail": "The advance, tallied at 6:40 and signed H.M.: 412 seats sold of 1,180. Nothing is added after 6:40.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": [
+        {
+          "who": "marchetti",
+          "room": "producersOffice",
+          "from": 10,
+          "to": 10
+        }
+      ]
+    },
+    {
+      "id": "ticket-stub",
+      "title": "Torn ticket stub",
+      "detail": "Half of a ticket for tonight, row F, seat 9, found under the prompt desk. The other half is nowhere on the stage.",
+      "availableAtStart": false,
+      "isDecoy": true,
+      "whereabouts": []
+    }
+  ],
+  "contradictions": [
+    {
+      "a": "marchetti-whereabouts/cover",
+      "b": "okafor-store/admission",
+      "explanation": "Hugo Marchetti says he never left his office after seven, but Nell Okafor saw him come through the prop store at 7:10."
+    },
+    {
+      "a": "marchetti-whereabouts/cover",
+      "b": "lark-office/admission",
+      "explanation": "Hugo Marchetti says he was counting the advance in his office, but Pia Lark saw the office dark at 7:10."
+    },
+    {
+      "a": "marchetti-trap/cover",
+      "b": "okafor-store/admission",
+      "explanation": "Hugo Marchetti says he has no key to the trap room, but Nell Okafor saw him take it off her board at 7:10."
+    },
+    {
+      "a": "okafor-store/deflection",
+      "b": "marchetti-whereabouts/admission",
+      "explanation": "Nell Okafor says nobody came through the prop store, but Hugo Marchetti says he crossed it on his way to the trap room."
+    },
+    {
+      "a": "vale-whereabouts/cover",
+      "b": "vale-stage-door/admission",
+      "explanation": "Corin Vale says he sat in make-up from a quarter to seven, but he also says he signed out at the stage door at seven."
+    }
+  ],
+  "solution": {
+    "culprit": "marchetti",
+    "motive": "Advance sales were poor, and Hugo Marchetti's cancellation cover paid the value of a full house if opening night was abandoned for technical reasons.",
+    "method": "At 7:05 he took the prompt book from the prompt desk, crossed the prop store, took the trap room key from Nell Okafor's board and hid the book in the harp case in the trap room, then said he had been counting the advance in his office.",
+    "narrative": "Hugo Marchetti took the prompt book. At 7:05, with Maud Ferrier front of house, he lifted it from the prompt desk, crossed the prop store Nell Okafor had wedged open, took her trap room key and hid the book in the harp case below the stage. With a third of the house sold, his cancellation cover would pay more than the play. Corin Vale was out meeting a film agent; Pia Lark was in the fly gallery.",
+    "requiredProof": [
+      {
+        "id": "opportunity",
+        "anyOf": [
+          {
+            "claim": {
+              "_0": "marchetti-whereabouts/admission"
+            }
+          },
+          {
+            "claim": {
+              "_0": "marchetti-harp/admission"
+            }
+          }
+        ]
+      },
+      {
+        "id": "means",
+        "anyOf": [
+          {
+            "claim": {
+              "_0": "marchetti-trap/admission"
+            }
+          }
+        ]
+      },
+      {
+        "id": "motive",
+        "anyOf": [
+          {
+            "evidence": {
+              "_0": "cover-letter"
+            }
+          },
+          {
+            "claim": {
+              "_0": "marchetti-sales/admission"
+            }
+          },
+          {
+            "claim": {
+              "_0": "marchetti-cover/admission"
+            }
+          }
+        ]
+      }
+    ],
+    "groupsNeededToSolve": 2,
+    "confession": "Yes. A third of a house on opening night, and a policy that pays for a full one if the curtain never rises. I carried Maud's book through Nell's store and laid it in the harp case. Not a page is harmed. The play would have closed in a week regardless.",
+    "nonConfession": "You have the right man, Detective, and a fine instinct for theatre. But you have not shown how it was done, and I never give a performance for free."
+  },
+  "questionsPerSuspect": 8
+}
