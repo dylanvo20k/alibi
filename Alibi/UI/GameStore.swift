@@ -64,6 +64,8 @@ final class GameStore {
     var revealTask: Task<Void, Never>?
     /// Overheard conversations between neighbouring suspects; nil when the feature is off.
     var overheard: OverheardDesk?
+    /// One generation at a time: background talk yields to suspect turns and the judge.
+    let generations = GenerationLane()
     let revealBeatDuration: Duration
 
     // MARK: Private
@@ -195,6 +197,7 @@ final class GameStore {
               case .statement(let sa) = a.content, case .statement(let sb) = b.content,
               state?.verdict == nil
         else { return }
+        generations.preemptBackground()
         isJudging = true
         defer { isJudging = false }
         let finding = await judge.compare(sa, sb)
@@ -217,6 +220,7 @@ final class GameStore {
               Self.citeRange.contains(accusation.cited.count)
         else { return }
         cancelTurn()
+        generations.preemptBackground()
         examining = nil
         accusationCulprit = accusation.culprit
         isJudging = true
@@ -338,6 +342,7 @@ final class GameStore {
 
     private func run(_ move: PlayerMove, with suspect: SuspectID) {
         guard let interrogator = interrogator(for: suspect) else { return }
+        generations.preemptBackground()
         let id = UUID()
         turnID = id
         pendingMove = move

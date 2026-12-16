@@ -451,4 +451,23 @@ private enum H {
         #expect(!desk.isListening)
         await store.activeTurn?.value
     }
+
+    @Test func aQuestionStopsTheConversationAndFreesTheLane() async throws {
+        let (store, desk) = try makeStore()
+        await ask(store, H.park, "Where were you?")
+        await ask(store, H.park, "The toast?")
+        desk.listen(in: store)
+        #expect(desk.isListening)
+        #expect(store.generations.isBackgroundBusy)
+        store.select(H.vance)
+        store.draft = "Where were you?"
+        store.send()
+        #expect(store.isAnswering)
+        #expect(!desk.isListening)
+        #expect(!store.generations.isBackgroundBusy)
+        await store.activeTurn?.value
+        await desk.task?.value
+        #expect(!desk.isListening)
+        #expect(!store.generations.isBackgroundBusy)
+    }
 }

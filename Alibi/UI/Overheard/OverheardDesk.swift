@@ -33,6 +33,8 @@ final class OverheardDesk {
     @ObservationIgnored private var eavesdropper: (caseID: String, value: any Eavesdropping)?
     @ObservationIgnored private var cachedPairs: (layout: SceneLayout, pairs: [SuspectPair])?
     @ObservationIgnored var task: Task<Void, Never>?
+    /// The claim on the store's generation lane while a conversation runs.
+    @ObservationIgnored private var lane: (lane: GenerationLane, id: UUID)?
 
     init(makeEavesdropper: @escaping @MainActor (CaseFile) -> any Eavesdropping) {
         self.makeEavesdropper = makeEavesdropper
@@ -65,12 +67,16 @@ final class OverheardDesk {
 
     // MARK: Listening
 
-    /// Starts the waiting conversation and shows it. Does nothing while a suspect is answering, so only
-    /// one generation runs at a time.
+    /// Starts the waiting conversation and shows it. Its generations go through the store's serial lane:
+    /// it does nothing while a suspect is answering or the judge is weighing, and a new question or
+    /// verdict stops it (what was heard so far stays).
     func listen(in store: GameStore) {
-        guard !store.isAnswering, !store.isJudging, let cue = cue(in: store), let caseFile = store.caseFile,
-              let state = store.state, let planner = planner(in: store)
+        guard let cue = cue(in: store), let caseFile = store.caseFile,
+              let state = store.state, let planner = planner(in: store),
+              let claim = store.generations.beginBackground(foregroundBusy: store.isAnswering || store.isJudging,
+                                                            preempt: { [weak self] in self?.stop() })
         else { return }
+        lane = (store.generations, claim)
         let heard = planner.heardMemories(transcripts: state.transcripts, history: history)
         let minds = cue.pair.members.compactMap { store.minds[$0] }
         let memories = caseFile.suspects.filter { cue.pair.contains($0.id) }.flatMap(\.memories).map(\.id)
@@ -109,7 +115,8 @@ final class OverheardDesk {
             } catch {
                 // Cancelled: what was heard so far stays in the record.
             }
-            self.finish()
+            // A stopped conversation was already finished; never finish a newer one.
+            if self.lane?.id == claim { self.finish() }
         }
     }
 
@@ -120,17 +127,16 @@ final class OverheardDesk {
 
     func reset() {
         task?.cancel()
-        task = nil
+        finish()
         history = []
         newLeads = []
         eavesdropper = nil
-        speakingBeat = nil
-        partialText = ""
-        isListening = false
         if isPresented { isPresented = false }
     }
 
     private func finish() {
+        if let lane { lane.lane.end(lane.id) }
+        lane = nil
         task = nil
         speakingBeat = nil
         partialText = ""
