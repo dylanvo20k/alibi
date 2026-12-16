@@ -4,12 +4,14 @@ import SwiftUI
 /// (compact width, home). Tells the stage how much of it is covered so shots frame the visible part.
 struct StageHost: View {
     @Environment(GameStore.self) private var store
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The diorama, built once per launch by the shell. Nil until it is ready.
     var blueprint: SceneBlueprint?
     /// Height of the compact panel sheet over the bottom edge; 0 when there is none.
     var sheetHeight: CGFloat
+    /// True when the shell is split (scene beside the panel). Decided by the shell's size class:
+    /// inside the split the stage pane itself reports compact width.
+    var isSplit: Bool
     var onTap: @MainActor (SceneTarget) -> Void
     @State private var homeCardHeight: CGFloat = 0
 
@@ -25,7 +27,7 @@ struct StageHost: View {
                 .padding(.top, 8)
         }
         .overlay(alignment: .bottom) {
-            if sizeClass == .regular, store.phase == .investigation, let evidence = store.examining {
+            if isSplit, store.phase == .investigation, let evidence = store.examining {
                 ExamineCard(evidence: evidence)
                     .frame(maxWidth: 520)
                     .padding()
@@ -33,7 +35,7 @@ struct StageHost: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if sizeClass != .regular, store.phase == .home {
+            if !isSplit, store.phase == .home {
                 FloatingHomeCard(height: $homeCardHeight)
             }
         }
@@ -68,9 +70,9 @@ struct StageHost: View {
         if insets.trailing > 0 {
             occlusions.append(CGRect(x: full.width - insets.trailing, y: 0, width: insets.trailing, height: full.height))
         }
-        let floating = sizeClass != .regular && store.phase == .home ? homeCardHeight + insets.bottom : 0
+        let floating = !isSplit && store.phase == .home ? homeCardHeight + insets.bottom : 0
         // In compact width the accusation sheet opens at its medium detent over the lineup.
-        let accusing = sizeClass != .regular && store.accusationOpen ? full.height * 0.5 : 0
+        let accusing = !isSplit && store.accusationOpen ? full.height * 0.5 : 0
         let panel = min(max(sheetHeight > 0 ? sheetHeight + insets.bottom : 0, floating, accusing), full.height * 0.6)
         return StageCoverage.compute(size: full, topInset: insets.top, bottomPanel: panel, occlusions: occlusions)
     }

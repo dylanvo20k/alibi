@@ -24,7 +24,7 @@ struct GameShellView: View {
     var body: some View {
         NavigationStack {
             StageArrangement {
-                StageHost(blueprint: blueprint, sheetHeight: showsSheet ? sheetHeight : 0, onTap: handleTap)
+                StageHost(blueprint: blueprint, sheetHeight: showsSheet ? sheetHeight : 0, isSplit: !isCompact, onTap: handleTap)
             } panel: {
                 PanelHost(hostsExamineCard: false)
             }
