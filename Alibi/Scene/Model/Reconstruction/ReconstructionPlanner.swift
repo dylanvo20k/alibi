@@ -45,7 +45,14 @@ enum ReconstructionPlanner {
         for (index, fact) in facts.enumerated() {
             let room = fact.place.flatMap(room(forPlace:))
             let actors = self.actors(in: fact.text, suspects: caseFile.suspects).filter { position[$0] != nil }
+            let before = lens
             lens = lensState(after: fact.text, actors: actors, current: lens)
+            // Whoever takes or hides the lens walks to the case or the box, not to their usual mark.
+            let prop: SceneLayout.Box? = switch lens {
+            case .carried where lens != before: layout.displayCase
+            case .hidden where lens != before: layout.lensBox
+            default: nil
+            }
             let start = cursor
             var arrival = start
             var framed: [RoomID] = []
@@ -55,7 +62,8 @@ enum ReconstructionPlanner {
                 let present = order.filter { position[$0] != nil }
                 for actor in actors {
                     guard let from = position[actor], let slot = present.firstIndex(of: actor) else { continue }
-                    let to = grounds.spot(in: room, slot: slot, of: present.count)
+                    var to = grounds.spot(in: room, slot: slot, of: present.count)
+                    if let prop, actor == actors.first { to = grounds.spot(in: room, beside: prop) }
                     guard simd_distance(from, to) > 0.05 else { continue }
                     if let startRoom = grounds.room(at: from), !framed.contains(startRoom) {
                         framed.insert(startRoom, at: 0)
@@ -180,6 +188,16 @@ enum ReconstructionPlanner {
             if hi < lo { (lo, hi) = (box.center.x, box.center.x) }
             let u = (Float(slot) + 0.5) / Float(max(count, 1))
             return [lo + (hi - lo) * u, Self.floor(of: box), markZ]
+        }
+
+        /// A mark just in front of and beside a prop (the display case, the star-chart box), inside its room.
+        func spot(in room: RoomID, beside prop: SceneLayout.Box) -> SIMD3<Float> {
+            guard let box = rooms[room] else { return .zero }
+            let lo = box.center.x - box.size.x / 2 + 0.4, hi = box.center.x + box.size.x / 2 - 0.4
+            let left = prop.center.x - prop.size.x / 2 - 0.35
+            let x = left >= lo ? left : min(prop.center.x + prop.size.x / 2 + 0.35, hi)
+            let z = min(prop.center.z + prop.size.z / 2 + 0.25, markZ + 0.3)
+            return [x, Self.floor(of: box), max(z, markZ - 0.3)]
         }
 
         func isUpper(_ p: SIMD3<Float>) -> Bool {
