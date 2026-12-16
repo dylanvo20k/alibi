@@ -46,6 +46,14 @@ Feature flag: on by default; launch with `-AlibiFeatureliveactivity NO` to turn 
    for the expanded view. Lock the device to see the Lock Screen card.
 4. Tap it to return to the case and the last suspect who spoke.
 
+## Verified
+
+On an iPhone Duo simulator (iOS 27.2) with `-AlibiForceScripted YES -AlibiAutoplay question`, the
+system log shows the activity requested when the investigation begins and its content state updated
+as replies arrive (`[CaseActivityAttributes] Updating activity ... to state: active`). The iPhone Duo
+has no Dynamic Island, so the island presentations were not seen on screen there; use an iPhone with
+a Dynamic Island or the Lock Screen to look at the views.
+
 ## Tests
 
 `AlibiTests/LiveActivity/CaseActivityTests.swift`: the state from a fresh and a played case (autoplay

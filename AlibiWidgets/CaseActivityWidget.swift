@@ -225,7 +225,7 @@ private struct LastLine: View {
     let line: String
 
     var body: some View {
-        (Text(speaker + ": ").bold().foregroundStyle(Ink.lamp) + Text("\u{201C}\(line)\u{201D}").italic())
+        Text("\(Text(speaker + ": ").bold().foregroundStyle(Ink.lamp))\(Text("\u{201C}\(line)\u{201D}").italic())")
             .font(.footnote)
             .lineLimit(2)
             .frame(maxWidth: .infinity, alignment: .leading)
