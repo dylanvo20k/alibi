@@ -46,7 +46,9 @@ struct StageHost: View {
         if let blueprint, !StageLaunch.usesStub {
             SceneStageView(blueprint: blueprint, snapshot: StageLaunch.snapshot(store.sceneSnapshot),
                            options: StageOptions(covered: coverage.covered, reduceMotion: reduceMotion,
-                                                 frozen: StageLaunch.frozen),
+                                                 frozen: StageLaunch.frozen,
+                                                 flashlight: FlashlightFeature.isEnabled
+                                                     && (store.phase == .investigation || store.phase == .briefing)),
                            onTap: onTap)
         } else if StageLaunch.usesStub {
             StageStub(caseFile: store.caseFile, snapshot: store.sceneSnapshot, coverage: coverage, onTap: onTap)

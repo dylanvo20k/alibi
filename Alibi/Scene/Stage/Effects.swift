@@ -25,6 +25,11 @@ import simd
     private var lensLocation: LensLocation = .hidden
     private var lensAge: Double = 10
     private var clock: Double = 0
+    private var lastEvidence: [EvidenceID: EvidenceVisual] = [:]
+    /// Flashlight search: undiscovered props whose glint stays hidden until the beam finds them.
+    var concealed: Set<EvidenceID> = [] {
+        didSet { if concealed != oldValue { refreshGlints() } }
+    }
 
     let burst = Entity()
     let sweat = Entity()
@@ -80,9 +85,10 @@ import simd
 
     func apply(evidence: [EvidenceID: EvidenceVisual], frozen: Bool) {
         var nowExamining: EvidenceID?
+        lastEvidence = evidence
         for (id, prop) in scene.evidenceProps {
             let state = evidence[id] ?? .undiscovered
-            glints[id]?.isEnabled = state != .collected
+            glints[id]?.isEnabled = state != .collected && !concealed.contains(id)
             tags[id]?.isEnabled = state == .collected
             if state == .examining { nowExamining = id }
             if state != .examining, let rest = propRest[id], examining == id {
@@ -96,6 +102,26 @@ import simd
             if frozen { prop.transform = lifted } else { prop.move(to: lifted, relativeTo: prop.parent, duration: 0.6) }
         }
         examining = nowExamining
+    }
+
+    private func refreshGlints() {
+        for id in scene.evidenceProps.keys {
+            let state = lastEvidence[id] ?? .undiscovered
+            glints[id]?.isEnabled = state != .collected && !concealed.contains(id)
+        }
+    }
+
+    private var poppedAt: [ObjectIdentifier: Double] = [:]
+
+    /// The glint bursts open (flashlight found it) before settling into its slow shimmer.
+    func popGlint(_ id: EvidenceID) {
+        guard let glint = glints[id] else { return }
+        poppedAt[ObjectIdentifier(glint)] = clock
+    }
+
+    /// Where a prop's glint sits, in world space (the flashlight sparkles there when it finds the prop).
+    func glintPosition(_ id: EvidenceID) -> SIMD3<Float>? {
+        glints[id]?.position(relativeTo: nil)
     }
 
     // MARK: Presented prop
@@ -264,6 +290,12 @@ import simd
             let phase = glint.components[GlintComponent.self]?.phase ?? 0
             if frozen {
                 glint.transform.scale = .one
+                glint.components.set(OpacityComponent(opacity: 1))
+            } else if let at = poppedAt[ObjectIdentifier(glint)], clock - at < 0.9 {
+                let u = Float((clock - at) / 0.9)
+                let size = 1.7 * sin(min(u * 2.2, 1) * .pi / 2) * (1 - 0.45 * u)
+                glint.transform.scale = .init(repeating: max(size, 0.01))
+                glint.orientation = simd_quatf(angle: Float(clock * 3 + phase), axis: [0, 0, 1])
                 glint.components.set(OpacityComponent(opacity: 1))
             } else {
                 let w = Float(0.5 + 0.5 * sin((clock + phase) * 2 * .pi / 2.2))

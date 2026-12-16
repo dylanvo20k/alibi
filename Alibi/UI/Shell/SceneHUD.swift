@@ -19,7 +19,11 @@ struct SceneHUD: View {
                      emphasized: missing && overdue)
                     .accessibilityLabel("Evidence found: \(progress.found) of \(progress.total)")
                 if progress.found == 0, store.examining == nil, store.selectedSuspect == nil {
-                    Chip(systemImage: "hand.tap", text: "Tap the display case", emphasized: false)
+                    if FlashlightFeature.isEnabled {
+                        Chip(systemImage: "flashlight.on.fill", text: "Drag to sweep your flashlight", emphasized: false)
+                    } else {
+                        Chip(systemImage: "hand.tap", text: "Tap the display case", emphasized: false)
+                    }
                 }
                 if store.isJudging {
                     Chip(systemImage: "scalemass",

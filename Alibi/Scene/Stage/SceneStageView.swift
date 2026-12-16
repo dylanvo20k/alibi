@@ -8,6 +8,7 @@ struct StageOptions: Hashable, Sendable {
     var covered = ShotPlanner.Covered()
     var reduceMotion = false
     var frozen = false                       // screenshots
+    var flashlight = false                   // flashlight search (dark rooms, beam follows the finger)
 }
 
 /// The persistent 3D stage. Create it once and keep it alive across phases and layouts:
@@ -73,6 +74,7 @@ struct SceneStageView: View {
                 .realityViewCameraControls(.none)
                 .modifier(TapModifier(holder: holder, onTap: onTap))
                 .simultaneousGesture(turntable(width: Float(geometry.size.width)))
+                .simultaneousGesture(flashlightSweep(size: size))
                 .simultaneousGesture(pinchBack)
 
                 StageMaterials.swiftUIColor(.night)
@@ -92,6 +94,16 @@ struct SceneStageView: View {
                 holder.coordinator?.setTurn(degrees: Float(value.translation.width) / max(width, 1) * 60)
             }
             .onEnded { _ in holder.coordinator?.resetTurn(animated: true) }
+    }
+
+    /// Flashlight search: the beam follows the finger from touch-down. Taps still go through.
+    private func flashlightSweep(size: SIMD2<Float>) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                let p = SIMD2<Float>(Float(value.location.x), Float(value.location.y))
+                holder.coordinator?.flashlight.point(at: p, viewSize: size)
+            }
+            .onEnded { _ in holder.coordinator?.flashlight.release() }
     }
 
     private var pinchBack: some Gesture {

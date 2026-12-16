@@ -169,8 +169,9 @@ import simd
         return levels
     }
 
-    func apply(_ snapshot: SceneSnapshot, animated: Bool) {
-        let levels = Self.levels(for: snapshot, layout: layout)
+    func apply(_ snapshot: SceneSnapshot, animated: Bool, searchDark: Bool = false) {
+        var levels = Self.levels(for: snapshot, layout: layout)
+        if searchDark { levels = Self.searchDarkened(levels) }
         let key = String(describing: levels)
         // Track the caught flash per selected figure (once per change into .caught).
         if let sel = levels.selection?.target {
@@ -189,6 +190,15 @@ import simd
         } else {
             body()
         }
+    }
+
+    /// Flashlight search: the room lamps, hero and moon turned well down (the beam does the lighting).
+    static func searchDarkened(_ levels: Levels) -> Levels {
+        var dark = levels
+        for (room, level) in dark.lamps { dark.lamps[room] = level * FlashlightSearch.lampDim }
+        dark.hero *= FlashlightSearch.heroDim
+        dark.moon *= FlashlightSearch.moonDim
+        return dark
     }
 
     private func set(_ levels: Levels) {

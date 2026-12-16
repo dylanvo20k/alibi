@@ -20,7 +20,9 @@ struct BriefingCard: View {
                     SuspectChip(suspect: suspect)
                 }
             }
-            Text("Search the observatory for \(store.caseFile?.evidence.count ?? 0) clues. Tap anything that glints in brass, then take it for your notebook.")
+            Text(FlashlightFeature.isEnabled
+                 ? "The lights are down. Drag a finger over the rooms to sweep your flashlight; \(store.caseFile?.evidence.count ?? 0) clues sparkle once the beam rests on them. Tap one, then take it for your notebook."
+                 : "Search the observatory for \(store.caseFile?.evidence.count ?? 0) clues. Tap anything that glints in brass, then take it for your notebook.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Button(action: store.beginInvestigation) {

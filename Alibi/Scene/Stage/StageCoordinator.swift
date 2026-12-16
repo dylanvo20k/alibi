@@ -12,6 +12,7 @@ import simd
     let camera: CameraRig
     let lights: LightRig
     let effects: Effects
+    let flashlight: FlashlightRig
     private let materials = StageMaterials()
 
     private(set) var snapshot: SceneSnapshot?
@@ -42,6 +43,7 @@ import simd
                                                      covered: .init()))
         lights = LightRig(scene: realized, layout: blueprint.layout)
         effects = Effects(scene: realized, layout: blueprint.layout, materials: materials)
+        flashlight = FlashlightRig(scene: realized, layout: blueprint.layout)
         StageDebug.counters.stageBuilds += 1
         StageDebug.counters.rootIdentity = ObjectIdentifier(realized.root)
         StageDebug.emit("ALIBI_STAGE_BUILD \(StageDebug.counters.stageBuilds)")
@@ -113,7 +115,9 @@ import simd
             }
         }
 
-        lights.apply(new, animated: !frozen && !firstApply)
+        flashlight.apply(new, options: newOptions, effects: effects)
+        if flashlight.isActive { resetTurn(animated: !frozen) }
+        lights.apply(new, animated: !frozen && !firstApply, searchDark: flashlight.isActive)
         effects.apply(evidence: new.evidence, frozen: frozen)
         effects.apply(presented: new.presented, frozen: frozen)
         effects.apply(lens: new.lens, focus: new.focus, frozen: frozen)
@@ -149,7 +153,7 @@ import simd
 
     var turntableAllowed: Bool {
         switch snapshot?.focus {
-        case .overview?, .room?: return true
+        case .overview?, .room?: return !flashlight.isActive
         default: return false
         }
     }
@@ -188,6 +192,7 @@ import simd
         camera.tick(dt: frozen ? 0 : dt)
         lights.tick(dt: dt, frozen: frozen)
         effects.tick(dt: dt, frozen: frozen)
+        flashlight.tick(dt: dt, camera: camera, viewSize: viewSize, frozen: frozen, effects: effects)
         framesSinceStart += 1
         if !readyLogged, snapshot != nil, framesSinceStart >= 3, camera.isSettled || !frozen {
             readyLogged = true
