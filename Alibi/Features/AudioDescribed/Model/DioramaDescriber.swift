@@ -146,11 +146,12 @@ enum DioramaDescriber {
                 parts.append("\(DioramaSpatial.pacesPhrase(person.paces).capitalizedFirst) from \(person.name).")
             }
         }
-        parts.append(switch state {
+        let condition = switch state {
         case .undiscovered: "Glinting; not examined yet."
         case .examining: "Lifted up and turning for a close look."
         case .collected: "Tagged; in your notebook."
-        })
+        }
+        parts.append(condition)
         let canExamine = scene.phase == .investigation && !isLineup(scene) && !isJudging(scene) && state != .examining
         return DioramaElement(
             id: "evidence.\(id.rawValue)", kind: .evidence, target: .evidence(id),
@@ -203,12 +204,12 @@ enum DioramaDescriber {
 
 extension String {
     var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
-    /// Lowercases the first letter unless the second is also upper case ("Board sale memo" -> "board
-    /// sale memo", "Dr. Vance" stays).
+    /// Lowercases the first letter, except for titles and acronyms ("Board sale memo" -> "board sale
+    /// memo"; "Dr. Vance" and "TV" stay).
     var lowercasedFirst: String {
         guard let first = first, first.isUppercase else { return self }
-        let second = dropFirst().first
-        if let second, second.isUppercase || second == "." { return self }
+        let word = prefix { $0 != " " }
+        if word.hasSuffix(".") || (word.count > 1 && word.allSatisfy { $0.isUppercase || !$0.isLetter }) { return self }
         return first.lowercased() + dropFirst()
     }
 }
