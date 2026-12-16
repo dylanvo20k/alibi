@@ -102,7 +102,8 @@ private enum H {
         let caseFile = try H.caseFile()
         let planner = H.planner(caseFile)
         let heard: Set<MemoryID> = [MemoryID(rawValue: "bell-whereabouts")]
-        let cue = try #require(planner.cue(for: H.parkBell, excluding: [], heard: heard))
+        let others = Set(planner.sharedTopics(H.parkBell).filter { $0 != TopicID(rawValue: "whereabouts") })
+        let cue = try #require(planner.cue(for: H.parkBell, excluding: others, heard: heard))
         #expect(cue.topic == TopicID(rawValue: "whereabouts"))
         #expect(cue.opener == H.park)
     }
@@ -243,7 +244,7 @@ private enum H {
                                             .reply("Fair enough.")])
         let bellScript = FakeSessionScript([.reply("Never went near them.")])
         let dialogue = OverheardDialogue(caseFile: caseFile, makeSession: { instructions in
-            FakeSessionDriver(script: instructions.contains("Theo Park,") ? parkScript : bellScript)
+            FakeSessionDriver(script: instructions.contains("Stay in character as Theo Park") ? parkScript : bellScript)
         }, classify: { _ in .other })
         let lines = try await run(dialogue, plan)
         #expect(lines[0].text == plan.beats[0].fallback)
@@ -389,9 +390,10 @@ private enum H {
             await ask(store, suspect, "Where were you during the toast, and what about the key?")
             await ask(store, suspect, "Tell me about the sale.")
         }
-        // Then question Vance twice, leaving Park and Bell alone.
+        // Then question Vance three times, leaving Park and Bell alone longer than Vance and Bell.
         await ask(store, H.vance, "Tell me about the toast.")
         await ask(store, H.vance, "And the lens?")
+        await ask(store, H.vance, "Tell me about the sale.")
         let cue = try #require(desk.cue(in: store))
         #expect(cue.pair == H.parkBell)
         #expect(cue.topic == TopicID(rawValue: "stairs"))
