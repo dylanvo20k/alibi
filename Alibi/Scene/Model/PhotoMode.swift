@@ -78,6 +78,20 @@ struct PhotoCamera: Hashable, Sendable {
         distance = min(max(distance / scale, Self.distanceRange.lowerBound), Self.distanceRange.upperBound)
     }
 
+    /// Moves a shot framed for the whole view into the print's square: backs off so what filled the view
+    /// fits the square, then slides the target so the old view centre lands on the square's centre.
+    /// Sizes are in points, in the view's own coordinates.
+    func reframed(viewWidth: Float, viewHeight: Float, squareMidX: Float, squareMidY: Float, squareSide: Float,
+                  bounds: SceneLayout.Box) -> PhotoCamera {
+        guard viewWidth > 1, viewHeight > 1, squareSide > 1 else { return self }
+        var camera = self
+        let fit = min(max(squareSide / min(viewWidth, viewHeight), 0.5), 1)
+        camera.dolly(scale: fit)
+        camera.pan(dx: squareMidX - viewWidth / 2, dy: squareMidY - viewHeight / 2,
+                   viewHeight: viewHeight, bounds: bounds)
+        return camera
+    }
+
     mutating func setFocalLength(_ mm: Float) {
         focalLength = mm
         clampLens()
@@ -328,8 +342,13 @@ struct PolaroidCaption: Hashable, Sendable {
                      names: [SuspectID: String], date: Date, calendar: Calendar = Calendar(identifier: .gregorian))
         -> PolaroidCaption {
         let trimmed = caseTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let title = trimmed.isEmpty ? "Pinecrest Observatory" : trimmed
-        var subtitle = "Pinecrest Observatory, \(preset.captionPhrase)"
+        let place = "Pinecrest Observatory"
+        let title = trimmed.isEmpty ? place : trimmed
+        // Do not repeat the place when the title already names it.
+        let phrase = preset.captionPhrase
+        var subtitle = title.localizedCaseInsensitiveContains(place)
+            ? phrase.prefix(1).uppercased() + phrase.dropFirst()
+            : "\(place), \(phrase)"
         // Name the most dramatic pose in the shot, if any figure is acting.
         let ranked = poses.filter { $0.value.mood != .calm }
             .sorted { rank($0.value.mood) > rank($1.value.mood) || (rank($0.value.mood) == rank($1.value.mood) && $0.key.rawValue < $1.key.rawValue) }

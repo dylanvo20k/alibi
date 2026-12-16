@@ -14,8 +14,8 @@ Pure model, `Alibi/Scene/Model/PhotoMode.swift` (Foundation and simd only):
 
 - `PhotoCamera` is an orbit camera (target, yaw, pitch, distance) with a lens in millimetres (18 to 105 mm,
   mapped to a vertical field of view). Orbit, pan in the screen plane, pinch dolly, and clamps that keep the
-  target inside the diorama's bounds. It starts from the game's current overview shot, so photo mode opens
-  on what the player was looking at.
+  target inside the diorama's bounds. It starts from the game's overview shot, then `reframed(...)` backs
+  off and slides it so the diorama sits inside the print's square rather than behind the controls.
 - `PhotoLightingPreset` (`gala`, `blackout`, `dawn`) resolves to `PhotoLightLevels`: lamp, moon, hero and
   torch intensities, palette tints, moon direction, image-based fill and the sky gradient. Colours are
   `PaletteColor` references, so colour literals stay in `Scene/Kit/Palette.swift`.
@@ -24,7 +24,8 @@ Pure model, `Alibi/Scene/Model/PhotoMode.swift` (Foundation and simd only):
 - `FocusBand` describes the depth-of-field look: an in-focus horizontal band with a soft ramp to blur
   above and below, with mask stops for the live preview and a per-row blur amount for the developed print.
 - `PolaroidLayout` and `PolaroidCaption` size the card (border, square photo, chin) and write the caption:
-  case title, location and preset phrase, the most rattled suspect, and a date stamp.
+  case title, location (dropped when the title already names it) and preset phrase, the most rattled
+  suspect, and a date stamp.
 
 Stage, `Alibi/Scene/Stage/PhotoStage.swift` (the only new RealityKit code):
 
@@ -67,7 +68,7 @@ xcrun simctl launch <udid> com.dylanvo20k.alibi -AlibiForceScripted YES -AlibiAu
 ```
 
 Tests: `AlibiTests/Scene/PhotoModeTests.swift` covers the lens and field-of-view round trip, orbit and
-pitch clamps, pan bounds, dolly limits, preset levels and light direction, pose seeding and cycling, the
+pitch clamps, pan bounds, dolly limits, reframing into the print square, preset levels and light direction, pose seeding and cycling, the
 focus band curve and mask, polaroid layout and square crop, and caption wording.
 
 ## Limitations
@@ -79,5 +80,5 @@ focus band curve and mask, polaroid layout and square crop, and caption wording.
 - The camera clamps the target to the diorama bounds but does not collide with walls, so a very short
   distance can put the camera inside geometry.
 - The only case-specific text is the case title; the location line assumes the Pinecrest Observatory set.
-- Not verified on device; on the shared, heavily loaded build machine the app could not be launched in the
-  simulator for a screenshot during the last pass (build and the full test suite passed).
+- Verified in the iPhone Duo simulator (folded, portrait) with the gala, blackout and dawn presets and the
+  auto shutter; not yet checked on device or in the unfolded wide layout.

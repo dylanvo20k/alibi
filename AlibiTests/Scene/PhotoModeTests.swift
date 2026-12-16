@@ -80,6 +80,28 @@ import Testing
         #expect(c.target.y <= Self.bounds.center.y + Self.bounds.size.y / 2 + 1.5 + 1e-4)
     }
 
+    @Test func reframingMovesTheShotIntoAHighSmallSquare() {
+        var c = Self.camera()
+        c.pitch = 0
+        // A 400 x 800 view whose print square (300 pt) sits high, centred 150 pt above the middle.
+        let r = c.reframed(viewWidth: 400, viewHeight: 800, squareMidX: 200, squareMidY: 250, squareSide: 300,
+                           bounds: Self.bounds)
+        #expect(r.distance > c.distance)
+        // The target drops, so the diorama rises on screen into the square.
+        #expect(r.target.y < c.target.y)
+        #expect(abs(r.target.x - c.target.x) < 1e-4)
+        #expect(r.yaw == c.yaw && r.pitch == c.pitch && r.focalLength == c.focalLength)
+    }
+
+    @Test func reframingACentredFullSquareChangesNothing() {
+        let c = Self.camera()
+        let r = c.reframed(viewWidth: 400, viewHeight: 400, squareMidX: 200, squareMidY: 200, squareSide: 400,
+                           bounds: Self.bounds)
+        #expect(r == c)
+        #expect(c.reframed(viewWidth: 0, viewHeight: 0, squareMidX: 0, squareMidY: 0, squareSide: 0,
+                           bounds: Self.bounds) == c)
+    }
+
     // MARK: Presets
 
     @Test func everyPresetHasDistinctLook() {
@@ -236,6 +258,12 @@ import Testing
     @Test func captionFallsBackWithoutATitleOrActing() {
         let caption = PolaroidCaption.make(caseTitle: "  ", preset: .dawn, poses: [:], names: [:], date: Date())
         #expect(caption.title == "Pinecrest Observatory")
-        #expect(caption.subtitle.hasSuffix("first light"))
+        #expect(caption.subtitle == "First light")
+    }
+
+    @Test func captionNamesThePlaceWhenTheTitleDoesNot() {
+        let caption = PolaroidCaption.make(caseTitle: "The Halley Lens", preset: .gala, poses: [:], names: [:],
+                                           date: Date())
+        #expect(caption.subtitle == "Pinecrest Observatory, gala night")
     }
 }

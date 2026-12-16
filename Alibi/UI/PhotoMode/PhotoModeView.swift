@@ -66,7 +66,9 @@ struct PhotoModeView: View {
     @State private var topBarFrame: CGRect = .zero
     @State private var controlsFrame: CGRect = .zero
     @State private var printFrame: CGRect = .zero
-    private let home: PhotoCamera
+    @State private var home: PhotoCamera
+    /// Set once the opening shot has been moved into the print's square.
+    @State private var framed = false
     @Environment(\.displayScale) private var displayScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -89,7 +91,7 @@ struct PhotoModeView: View {
         self.subjects = subjects
         self.onClose = onClose
         let camera = PhotoCamera(shot: startShot)
-        home = camera
+        _home = State(initialValue: camera)
         var poses: [SuspectID: PhotoPose] = [:]
         for s in subjects { poses[s.id] = s.pose }
         _setup = State(initialValue: PhotoSetup(camera: camera, preset: PhotoModeFeature.startingPreset, poses: poses))
@@ -159,8 +161,23 @@ struct PhotoModeView: View {
             .onTapGesture(count: 2) { withAnimation(.snappy) { setup.camera = home } }
             .onAppear { viewSize = size; printFrame = frame }
             .onChange(of: size) { _, new in viewSize = new }
-            .onChange(of: frame) { _, new in printFrame = new }
+            .onChange(of: frame) { _, new in
+                printFrame = new
+                frameOpeningShot(square: new, size: size)
+            }
         }
+    }
+
+    /// The opening shot was framed for the whole screen; once the chrome has been measured, move it into the
+    /// print's square. Only while the player has not moved the camera.
+    private func frameOpeningShot(square: CGRect, size: CGSize) {
+        guard !framed, topBarFrame.height > 0, controlsFrame.height > 0, setup.camera == home else { return }
+        framed = true
+        let camera = home.reframed(viewWidth: Float(size.width), viewHeight: Float(size.height),
+                                   squareMidX: Float(square.midX), squareMidY: Float(square.midY),
+                                   squareSide: Float(square.width), bounds: blueprint.layout.bounds)
+        home = camera
+        setup.camera = camera
     }
 
     /// The part of the viewfinder (in its own coordinates) not covered by the top bar or the controls.
