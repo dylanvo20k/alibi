@@ -23,27 +23,33 @@ struct PressureMeter: View {
                 if let tone {
                     ToneChip(tone: tone)
                         .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                } else if temper.turns == 0 {
+                    Text("Courtesy loosens tongues")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
-            SegmentGauge(label: "Pressure", value: temper.pressure, tint: temper.pressure >= PressureTuning.corneredAt
-                  ? Theme.alarm : Theme.accent)
-            SegmentGauge(label: "Rapport", value: temper.rapport, tint: Theme.confirm)
-            if temper.turns == 0 {
-                Text("Courtesy loosens tongues. Accusations make people clam up.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) { gauges(temper) }
+                VStack(alignment: .leading, spacing: 5) { gauges(temper) }
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 12))
         .padding(.horizontal)
-        .padding(.vertical, 6)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.panel)
+        .overlay(alignment: .bottom) { Divider() }
         .animation(.spring(duration: 0.45), value: temper)
         .animation(.spring(duration: 0.45), value: stance)
         .animation(.easeOut(duration: 0.2), value: tone)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText(stance: stance, temper: temper, tone: tone))
+    }
+
+    @ViewBuilder private func gauges(_ temper: Temper) -> some View {
+        SegmentGauge(label: "Pressure", value: temper.pressure,
+                     tint: temper.pressure >= PressureTuning.corneredAt ? Theme.alarm : Theme.accent)
+        SegmentGauge(label: "Rapport", value: temper.rapport, tint: Theme.confirm)
     }
 
     private func accessibilityText(stance: PressureStance, temper: Temper, tone: QuestionTone?) -> String {
@@ -66,12 +72,12 @@ private struct SegmentGauge: View {
                 .font(.caption2.monospaced().weight(.semibold))
                 .tracking(1)
                 .foregroundStyle(.secondary)
-                .frame(width: 72, alignment: .leading)
-            HStack(spacing: 3) {
+                .fixedSize()
+            HStack(spacing: 2) {
                 ForEach(0..<segments, id: \.self) { index in
                     RoundedRectangle(cornerRadius: 2)
                         .fill(fill(index))
-                        .frame(height: 8)
+                        .frame(minWidth: 6, maxWidth: 14, minHeight: 6, maxHeight: 6)
                 }
             }
         }

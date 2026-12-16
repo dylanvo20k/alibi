@@ -72,7 +72,7 @@ struct HeuristicToneClassifier: ToneClassifying {
         "liar", "lying", "lied", "you're lying", "stop lying", "admit it", "confess", "you took",
         "you stole", "you did it", "you did this", "thief", "guilty", "i don't believe", "don't believe you",
         "nonsense", "convenient", "suspicious", "hiding something", "you're hiding", "cover up", "covering",
-        "come on", "rubbish", "really expect", "nice try", "you know something", "story doesn't",
+        "come on", "rubbish", "don't lie", "do not lie", "really expect", "nice try", "you know something", "story doesn't",
         "doesn't add up", "explain yourself",
     ]
 
