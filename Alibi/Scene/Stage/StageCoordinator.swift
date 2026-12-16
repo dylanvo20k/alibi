@@ -69,7 +69,8 @@ import simd
         // Camera.
         if firstApply || old?.focus != new.focus || old?.accused != new.accused || old?.culprit != new.culprit
             || oldOptions.covered != newOptions.covered || sizeChanged
-            || oldOptions.bodyLanguage.closeUp != newOptions.bodyLanguage.closeUp {
+            || oldOptions.bodyLanguage.closeUp != newOptions.bodyLanguage.closeUp
+            || oldOptions.bodyLanguage.reservedBottom != newOptions.bodyLanguage.reservedBottom {
             let shot = shot(for: new)
             let focusChanged = old?.focus != new.focus
             if firstApply || frozen || !focusChanged {
@@ -131,7 +132,7 @@ import simd
         let aspect = viewSize.x / max(viewSize.y, 1)
         let covered = options.covered
         if let closeUp = MicroExpressionStage.shot(for: snapshot, stage: options.bodyLanguage, layout: layout,
-                                                   aspect: aspect, covered: covered) {
+                                                   viewSize: viewSize, covered: covered) {
             return closeUp
         }
         switch snapshot.focus {

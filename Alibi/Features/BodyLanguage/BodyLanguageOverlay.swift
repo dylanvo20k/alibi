@@ -15,6 +15,9 @@ struct BodyLanguageOverlay: View {
     /// Points of the scene hidden under the bottom panel.
     var bottomInset: CGFloat
 
+    /// Height the watch bar takes over the scene, with its margin; the close-up frames the face above it.
+    static let reservedHeight: Float = 72
+
     var body: some View {
         VStack(spacing: 10) {
             if let feedback = desk.feedback {
@@ -47,19 +50,15 @@ private struct WatchBar: View {
     var onNote: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("WATCH CLOSELY")
-                    .font(.caption2.monospaced().weight(.semibold))
-                    .tracking(1.2)
-                    .foregroundStyle(Theme.accent)
-                Text(isOpen ? "Eyes, hands, shoulders. Tap if \(name) gives something away."
-                            : "\(name) is answering…")
-                    .font(.footnote)
-                    .foregroundStyle(.primary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        HStack(spacing: 10) {
+            Image(systemName: isOpen ? "eye.fill" : "ellipsis.bubble")
+                .foregroundStyle(Theme.accent)
+                .symbolEffect(.pulse, isActive: isOpen)
+                .accessibilityHidden(true)
+            Text(isOpen ? "Watch closely" : "\(name) is answering…")
+                .font(.footnote.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             Spacer(minLength: 4)
             Button(action: onNote) {
                 Label("Note Tell", systemImage: "eye")
@@ -70,10 +69,10 @@ private struct WatchBar: View {
             .accessibilityHint("Writes what you just saw into the notebook")
         }
         .padding(.leading, 14)
-        .padding(.trailing, 8)
-        .padding(.vertical, 8)
-        .background(Theme.panel.opacity(0.92), in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.accent.opacity(isOpen ? 0.55 : 0.15)))
+        .padding(.trailing, 6)
+        .padding(.vertical, 6)
+        .background(Theme.panel.opacity(0.92), in: Capsule())
+        .overlay(Capsule().strokeBorder(Theme.accent.opacity(isOpen ? 0.55 : 0.15)))
     }
 }
 
@@ -172,6 +171,7 @@ private struct TellRow: View {
         guard BodyLanguageFeature.isEnabled else { return options }
         var out = options
         out.bodyLanguage = desk.stage
+        if out.bodyLanguage.closeUp != nil { out.bodyLanguage.reservedBottom = BodyLanguageOverlay.reservedHeight }
         return out
     }
 

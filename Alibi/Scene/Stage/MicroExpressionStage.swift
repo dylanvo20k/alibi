@@ -82,9 +82,12 @@ struct MicroExpressionSystem: System {
     }
 
     /// The close-up shot, when the snapshot is already on that suspect.
-    static func shot(for snapshot: SceneSnapshot, stage: BodyLanguageStage, layout: SceneLayout, aspect: Float,
-                     covered: ShotPlanner.Covered) -> CameraShot? {
+    static func shot(for snapshot: SceneSnapshot, stage: BodyLanguageStage, layout: SceneLayout,
+                     viewSize: SIMD2<Float>, covered: ShotPlanner.Covered) -> CameraShot? {
         guard let id = stage.closeUp, snapshot.focus == .suspect(id) else { return nil }
-        return MicroExpression.closeUpShot(for: id, layout: layout, aspect: aspect, covered: covered)
+        var covered = covered
+        covered.bottom += stage.reservedBottom / max(viewSize.y, 1)
+        return MicroExpression.closeUpShot(for: id, layout: layout, aspect: viewSize.x / max(viewSize.y, 1),
+                                           covered: covered)
     }
 }

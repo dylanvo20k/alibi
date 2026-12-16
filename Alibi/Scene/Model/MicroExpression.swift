@@ -23,6 +23,8 @@ struct MicroTellCue: Hashable, Sendable {
 struct BodyLanguageStage: Hashable, Sendable {
     var closeUp: SuspectID?
     var cue: MicroTellCue?
+    /// Points at the bottom of the view the close-up should keep the face clear of (the watch bar).
+    var reservedBottom: Float = 0
 
     static let off = BodyLanguageStage()
 }
@@ -67,10 +69,10 @@ enum MicroExpression {
         case .eyeDart:
             // Eyes flick to the side and back twice, the head follows a little late, brows pinch.
             let dart = Float(sin(tau * 2.2 * tf)) >= 0 ? Float(1) : -0.55
-            let side = 0.22 * r * k * dart
+            let side = 0.3 * r * k * dart
             p[.eyeL] = .init(offset: [side, 0.02 * r * k, 0], euler: .zero, scale: [1, 1 - 0.18 * k, 1])
             p[.eyeR] = .init(offset: [side, 0.02 * r * k, 0], euler: .zero, scale: [1, 1 - 0.18 * k, 1])
-            p[.head] = .init(offset: .zero, euler: [0, 0.16 * k * dart, 0], scale: .one)
+            p[.head] = .init(offset: .zero, euler: [0, 0.22 * k * dart, 0], scale: .one)
             p[.browL] = .init(offset: [0, -0.008 * k, 0], euler: [0, 0, 0.12 * k], scale: .one)
             p[.browR] = .init(offset: [0, -0.008 * k, 0], euler: [0, 0, -0.12 * k], scale: .one)
         case .handFidget:
@@ -105,10 +107,10 @@ enum MicroExpression {
     /// The box a close-up frames: head and shoulders of a figure whose rest bounds are `figure`.
     static func closeUpBox(figure: SceneLayout.Box) -> SceneLayout.Box {
         let top = figure.center.y + figure.size.y / 2
-        let height: Float = 0.95
-        let width = max(min(figure.size.x, 0.9), 0.7)
-        return .init(center: [figure.center.x, top - height / 2 + 0.04, figure.center.z],
-                     size: [width, height, max(min(figure.size.z, 0.8), 0.5)])
+        let height: Float = 0.72
+        let width = max(min(figure.size.x, 0.8), 0.6)
+        return .init(center: [figure.center.x, top - height / 2 + 0.02, figure.center.z],
+                     size: [width, height, 0.4])
     }
 
     /// A tight, slightly low and turned shot on the face and hands, framed in the uncovered part of the view.
