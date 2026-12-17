@@ -40,7 +40,7 @@ private func brokenBell(_ caseFile: CaseFile) -> GameState {
     @Test func facingKeepsTheHostCloseUpAndLetsTheCaughtBeatPlay() throws {
         let caseFile = try EngineFixtures.halley()
         let snapshot = SceneDirector.snapshot(from: input(caseFile, stage: .facing, state: brokenBell(caseFile)))
-        #expect(snapshot.focus == .suspect(F2F.bell))
+        #expect(snapshot.focus == .faceToFace(host: F2F.bell, visitor: F2F.park))
         #expect(snapshot.suspects[F2F.bell]?.mood == .caught)
         #expect(snapshot.suspects[F2F.park]?.activity == .listening)
         #expect(snapshot.suspects[F2F.park]?.visiting == F2F.bell)
@@ -58,6 +58,7 @@ private func brokenBell(_ caseFile: CaseFile) -> GameState {
     @Test func returningSendsTheVisitorHome() throws {
         let caseFile = try EngineFixtures.halley()
         let snapshot = SceneDirector.snapshot(from: input(caseFile, stage: .returning))
+        #expect(snapshot.focus == .suspect(F2F.bell))
         #expect(snapshot.suspects[F2F.park]?.visiting == nil)
         #expect(snapshot.suspects[F2F.park]?.activity == .idle)
     }
@@ -164,6 +165,21 @@ private func brokenBell(_ caseFile: CaseFile) -> GameState {
         let straight = FaceToFaceStaging.Route(legs: [.hop(park, bell, lift: 0.1)])
         let rooms = [layout.suspectRoom[F2F.park], layout.suspectRoom[F2F.bell]].compactMap { $0 }
         #expect(!FaceToFaceStaging.isClear(straight, rooms: rooms, layout: layout, ignoring: [F2F.park]))
+    }
+
+    @Test func theTwoShotFramesTheHostAndTheGuestSpot() throws {
+        let (_, layout) = try #require(try Self.dioramas().first { $0.0.id == "halley-lens" })
+        let spot = try #require(FaceToFaceStaging.guestSpot(for: F2F.bell, in: layout))
+        let (boxes, _, _, _) = ShotPlanner.composition(for: .faceToFace(host: F2F.bell, visitor: F2F.park), layout: layout)
+        #expect(boxes.count == 2)
+        #expect(boxes.contains { FaceToFaceStaging.contains($0, spot + [0, 0.1, 0], margin: 0) })
+        // Both stand inside the shot on a narrow portrait view.
+        let shot = ShotPlanner.shot(for: .faceToFace(host: F2F.bell, visitor: F2F.park), layout: layout,
+                                    aspect: 0.46, covered: .init(bottom: 0.1))
+        for point in [spot + [0, 0.9, 0], try #require(FaceToFaceStaging.feet(of: F2F.bell, in: layout)) + [0, 0.9, 0]] {
+            let ndc = try #require(ShotPlanner.project(point, shot: shot, aspect: 0.46))
+            #expect(abs(ndc.x) < 0.95 && abs(ndc.y) < 0.95)
+        }
     }
 
     @Test func providedGuestSpotsWin() throws {

@@ -54,9 +54,10 @@ enum FaceToFaceDirector {
         }
         snapshot.suspects[visitor] = guest
 
-        if stage == .crossing {
-            // The caught beat plays when the visitor is there to see it.
-            if snapshot.suspects[host]?.mood == .caught { snapshot.suspects[host]?.mood = .nervous }
+        // The caught beat plays when the visitor is there to see it.
+        if stage == .crossing, snapshot.suspects[host]?.mood == .caught { snapshot.suspects[host]?.mood = .nervous }
+        // The two-shot while they stand together; the host's own close-up as the visitor leaves.
+        if stage != .returning, input.examining == nil {
             snapshot.focus = .faceToFace(host: host, visitor: visitor)
         }
 

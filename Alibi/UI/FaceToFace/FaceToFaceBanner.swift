@@ -51,7 +51,7 @@ struct FaceToFaceBanner: View {
                         FileLabel(store.name(of: current.visitor))
                     }
                     Text(current.aside.isEmpty ? "…" : "\u{201C}\(current.aside)\u{201D}")
-                        .font(.subheadline)
+                        .font(.footnote)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else if let line = status(current) {

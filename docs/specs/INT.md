@@ -66,7 +66,7 @@ live prompt; a stance-specific lead in the template).
 | `AI/Live/LiveAside.swift` | `LiveAside.make(for:)`: the real model session. |
 | `Features/Pressure/PressureModel.swift`, `PressureTracker.swift` | Confrontation pressure (section 3). |
 | `UI/Overheard/OverheardDesk.swift` | No overheard cue while a confrontation plays. |
-| `Features/Pressure/PressureDemo.swift` | Debug: `-AlibiFaceToFaceDemo YES` plays one confrontation for screenshots. |
+| `Features/Pressure/PressureDemo.swift` | Debug: `-AlibiFaceToFaceDemo <stage>` (crossing, facing, aside or play) plays one confrontation (Park's stairs statement put to Bell) and holds it at that stage. `-AlibiTravelSlowdown <n>` (plugin) slows trips for captures. |
 | `AlibiTests/Interrogation/FaceToFace*Tests.swift` | Tests (section 7). |
 
 ## 5. Staging
@@ -82,18 +82,18 @@ suspects are in the snapshot and differ:
   home); activity `listening` while facing, `talking` (pulse = aside words) or `thinking` during the
   aside; never selected.
 - host: during crossing a `caught` mood is held back as `nervous`, so the caught beat fires on arrival.
-- camera: crossing frames both (`.faceToFace(host:visitor:)`, which today frames both figures' homes:
-  the whole trip). Later stages keep the director's own focus (the host, selected), whose frame already
-  holds the guest spot (see 5.2).
+- camera: `.faceToFace(host:visitor:)` from crossing to the aside (not while a close-up of evidence is
+  open), the two-shot of the host and the guest spot; while returning, the director's own focus (the
+  host, selected). The visitor hops into the two-shot as the camera settles on it.
 - wing: if the two rooms are in different wings, the host's wing is active.
 
 ### 5.2 Guest spot and route (pure, `FaceToFaceStaging`)
 
-Guest spot: `layout.guestSpot[host]` when KIT provides one, else computed: candidate floor points around
-the host's feet at 0.62 m (towards the room centre first, then the other side, then the diagonals in
-front), kept 0.22 m inside the room's walls, whose visitor-sized footprint (0.5 x 0.5 m) overlaps no
-other figure, evidence box, container, the prize home or the hiding place. 0.62 m keeps the visitor inside
-the host's close-up (the shot's bounding sphere is about 1.4 m in radius).
+Guest spot: `layout.guestSpot[host]` when KIT provides one, else computed: candidate floor points beside
+the host, half the host's width plus 0.42 m from their feet (towards the room centre first, then the other
+side, then the same 0.3 m further back, then the front diagonals; never straight in front, where the
+visitor would hide the host), kept 0.22 m inside the room's walls, whose visitor-sized footprint
+(0.5 x 0.5 m) overlaps no other figure, evidence box, container, the prize home or the hiding place.
 
 Route from A to B (feet points, rooms known from the layout):
 - same room: one hop, lift 0.32 m;
@@ -158,9 +158,10 @@ send the visitor home.
   the claim, so it loses nothing; it never sees the visitor's memories.
 - **No `GameStore.confront`.** The store is CORE's; the model drives the existing `select` and `present`
   and reads `activeTurn` and the transcript. CORE can add the one-line forwarder later.
-- **Two-shot framing.** `ShotPlanner` frames `.faceToFace` from the figures' home boxes, so it is used
-  for the crossing (the whole trip in frame); the conversation keeps the host close-up, wide enough for
-  the guest spot.
+- **Two-shot framing.** `ShotPlanner` (KIT) framed `.faceToFace` from both figures' home boxes, which is
+  a wide shot when they live rooms apart, and the host's close-up cut the visitor in half on a portrait
+  phone. One hunk in `ShotPlanner.composition` now frames the host and a visitor-sized box at the guest
+  spot (`FaceToFaceStaging.guestSpot`, so it works before the builder fills `layout.guestSpot`).
 
 ## 9. Not in this pass
 
@@ -173,11 +174,13 @@ Hardware check of the hop on the outer display (kill criterion: keep the two-sho
 1. CORE: `GameStore.confront(_:with:)` forwarding to `features.faceToFace.confront`, and route every
    `present` of a statement to a suspect other than its speaker through it (UI's "Present to" and DEV's
    drag), so every such presentation is staged.
-2. KIT: `ShotPlanner` `.faceToFace(host:visitor:)` framing the host and a figure-sized box at
-   `guestSpot[host]` (a real two-shot), and `layout.guestSpot` filled by the builder.
+2. KIT: keep the `.faceToFace` two-shot hunk in `ShotPlanner` (or reframe it your way), and fill
+   `layout.guestSpot` in the builder (the staging test checks every bundled diorama's spots).
 3. UI: host `FaceToFaceBanner` in `SceneHUD` and the peek on confrontation in `GameShellView` (done here
-   as two small hunks, listed below, for UI to keep or move); add `ConfrontAction`'s menu to the notebook
-   row's accessibility actions.
+   as two small hunks, listed below, for UI to keep or move); count the banner's height as covered in
+   `StageHost.coverage` (as the replay caption is), so the two-shot frames below it; add
+   `ConfrontAction`'s menu to the notebook row's accessibility actions.
 
 Touched outside INT: `UI/Shell/SceneHUD.swift` (one line: the banner), `UI/Shell/GameShellView.swift`
-(an `onChange` that drops the compact sheet to its peek while a confrontation plays).
+(an `onChange` that drops the compact sheet to its peek while a confrontation plays),
+`Scene/Model/ShotPlanner.swift` (the `.faceToFace` case: the two-shot).
