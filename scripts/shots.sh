@@ -126,7 +126,7 @@ for target in "${TARGETS[@]}"; do
         sleep 0.5
       done
       sleep 0.5
-      xcrun simctl io "$udid" screenshot "${display_flag[@]}" "$OUT/$name.png" >/dev/null 2>&1 || true
+      xcrun simctl io "$udid" screenshot ${display_flag[@]+"${display_flag[@]}"} "$OUT/$name.png" >/dev/null 2>&1 || true
       kill "$launcher" 2>/dev/null || true
       xcrun simctl terminate "$udid" "$BUNDLE_ID" >/dev/null 2>&1 || true
       status="ready"; [[ $ready -eq 1 ]] || status="NOT READY after ${READY_TIMEOUT}s"
