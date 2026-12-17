@@ -198,7 +198,8 @@ actor LiveInterrogator: Interrogating {
             let text = Self.tidy(output.text)
             let story = StoryGuard.Context(served: p.claims.map(\.text), said: await mind.saidSoFar().map(\.text),
                                            isAdmission: p.isBrokenPresentation)
-            if claimGuard.violations(in: text, allowed: allowed, caseEntities: caseEntities) != nil
+            if PromptEcho.isEcho(text)
+                || claimGuard.violations(in: text, allowed: allowed, caseEntities: caseEntities) != nil
                 || storyGuard.problems(in: text, context: story) != nil {
                 guardFailures += 1
                 driver.discardLastTurn()

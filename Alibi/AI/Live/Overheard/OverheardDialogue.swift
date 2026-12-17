@@ -81,7 +81,8 @@ struct OverheardDialogue: Eavesdropping {
                 }
             }
             let text = output.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !text.isEmpty, guardrail.violations(in: text, allowed: allowed, caseEntities: caseEntities) == nil {
+            if !text.isEmpty, !PromptEcho.isEcho(text),
+               guardrail.violations(in: text, allowed: allowed, caseEntities: caseEntities) == nil {
                 return (text, .model)
             }
             session.discardLastTurn()
