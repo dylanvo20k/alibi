@@ -70,8 +70,8 @@ enum FaceToFaceDirector {
 /// The geometry of a visit: where the visitor stands and the route there. All points are in layout space
 /// (the blueprint's world space): +Y up, the diorama's open front faces +Z.
 enum FaceToFaceStaging {
-    /// Distance from the host's feet to the guest spot. Inside the host's close-up framing.
-    static let guestDistance: Float = 0.62
+    /// Gap from the edge of the host's bounds to the guest spot, so two figures stand shoulder to shoulder.
+    static let guestGap: Float = 0.42
     /// The visitor's footprint (metres) when checking that a spot is clear.
     static let footprint: Float = 0.5
     /// Kept clear of the room's walls.
@@ -110,18 +110,18 @@ enum FaceToFaceStaging {
         return candidates(for: host, in: layout).first { isClear($0, for: host, in: layout) }
     }
 
-    /// Candidate floor points around the host: beside them towards the room's centre, the other side, then
-    /// the diagonals in front.
+    /// Candidate floor points around the host: beside them towards the room's centre, the other side, the
+    /// same a little further back, then the front diagonals. Never straight in front: the visitor would hide
+    /// the host from the camera.
     static func candidates(for host: SuspectID, in layout: SceneLayout) -> [SIMD3<Float>] {
-        guard let feet = feet(of: host, in: layout) else { return [] }
+        guard let feet = feet(of: host, in: layout), let box = layout.suspects[host] else { return [] }
         let roomCentre = layout.suspectRoom[host].flatMap { layout.rooms[$0]?.center.x } ?? feet.x
         let inward: Float = roomCentre >= feet.x ? 1 : -1
-        let d = guestDistance
-        let diagonal = d * 0.75
+        let d = box.size.x / 2 + guestGap
         let offsets: [SIMD3<Float>] = [
             [inward * d, 0, 0.05], [-inward * d, 0, 0.05],
-            [inward * diagonal, 0, diagonal], [-inward * diagonal, 0, diagonal],
-            [0, 0, d],
+            [inward * d, 0, -0.3], [-inward * d, 0, -0.3],
+            [inward * d * 0.85, 0, 0.45], [-inward * d * 0.85, 0, 0.45],
         ]
         return offsets.map { feet + $0 }
     }

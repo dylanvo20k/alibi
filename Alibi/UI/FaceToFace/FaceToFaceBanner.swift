@@ -20,6 +20,10 @@ struct FaceToFaceBanner: View {
         .onChange(of: model.current?.stage) { _, stage in
             announce(stage, model.current)
         }
+        .onChange(of: model.current?.outcome) { _, outcome in
+            guard let outcome, outcome != .cancelled, let current = model.current, let line = status(current) else { return }
+            AccessibilityNotification.Announcement(line).post()
+        }
         .onChange(of: model.current?.asideOrigin) { _, origin in
             guard origin != nil, let current = model.current, !current.aside.isEmpty else { return }
             AccessibilityNotification.Announcement("\(store.name(of: current.visitor)) said: \(current.aside)").post()
@@ -28,16 +32,24 @@ struct FaceToFaceBanner: View {
 
     private func card(_ current: FaceToFaceModel.Confrontation) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: "person.2.fill")
-                    .foregroundStyle(Theme.accent)
-                Text(heading(current))
-                    .font(.footnote.weight(.semibold))
-                    .lineLimit(2)
+            let quoting = current.stage == .aside || (current.stage == .returning && !current.aside.isEmpty)
+            if !quoting {
+                HStack(spacing: 6) {
+                    Image(systemName: "person.2.fill")
+                        .foregroundStyle(Theme.accent)
+                    Text(heading(current))
+                        .font(.footnote.weight(.semibold))
+                        .lineLimit(2)
+                }
             }
-            if current.stage == .aside || (current.stage == .returning && !current.aside.isEmpty) {
+            if quoting {
                 VStack(alignment: .leading, spacing: 2) {
-                    FileLabel(first(current.visitor))
+                    HStack(spacing: 6) {
+                        Image(systemName: "person.2.fill")
+                            .foregroundStyle(Theme.accent)
+                            .font(.caption)
+                        FileLabel(store.name(of: current.visitor))
+                    }
                     Text(current.aside.isEmpty ? "…" : "\u{201C}\(current.aside)\u{201D}")
                         .font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
@@ -66,24 +78,28 @@ struct FaceToFaceBanner: View {
 
     private func status(_ c: FaceToFaceModel.Confrontation) -> String? {
         let visitor = first(c.visitor), host = first(c.host)
-        switch c.stage {
-        case .crossing:
+        switch (c.stage, c.outcome) {
+        case (.crossing, _):
             return "\(visitor) crosses to \(host)."
-        case .facing:
-            return store.answeringSuspect == c.host ? "\(host) hears \(visitor)'s words…" : "\(host) answers."
-        case .aside:
+        case (.facing, .broke?):
+            return "\(host)'s story gives way."
+        case (.facing, .held?):
+            return "\(host) sticks to the story."
+        case (.facing, _):
+            return "\(host) hears \(visitor)'s words…"
+        case (.aside, _):
             return nil
-        case .returning:
-            switch c.outcome {
-            case .broke?: return "\(host)'s story gave way."
-            case .held?: return "\(host) stands by their story."
-            case .cancelled?, nil: return "\(visitor) goes back."
-            }
+        case (.returning, .broke?):
+            return "\(host)'s story gave way."
+        case (.returning, .held?):
+            return "\(host) stuck to the story."
+        case (.returning, _):
+            return "\(visitor) goes back."
         }
     }
 
     private func lineColor(_ c: FaceToFaceModel.Confrontation) -> Color {
-        c.stage == .returning && c.outcome == .broke ? Theme.alarm : .secondary
+        c.outcome == .broke ? Theme.alarm : .secondary
     }
 
     private func accessibilityText(_ c: FaceToFaceModel.Confrontation) -> String {
@@ -99,9 +115,7 @@ struct FaceToFaceBanner: View {
         case .crossing:
             AccessibilityNotification.Announcement(
                 "\(store.name(of: c.visitor)) is brought face to face with \(store.name(of: c.host))").post()
-        case .returning:
-            if let line = status(c), c.outcome != .cancelled { AccessibilityNotification.Announcement(line).post() }
-        case .facing, .aside:
+        case .facing, .aside, .returning:
             break
         }
     }

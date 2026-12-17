@@ -120,7 +120,8 @@ private func brokenBell(_ caseFile: CaseFile) -> GameState {
                 }
                 // Close enough to stay in the host's close-up.
                 let feet = try #require(FaceToFaceStaging.feet(of: suspect.id, in: layout))
-                #expect(simd_distance(spot, feet) < 0.9)
+                #expect(simd_distance(spot, feet) < 1.2)
+                #expect(spot.z < feet.z + 0.5, "\(suspect.id.rawValue): guest spot in front of the host")
             }
         }
     }

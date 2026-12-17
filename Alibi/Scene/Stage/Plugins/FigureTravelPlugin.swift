@@ -75,11 +75,23 @@ import simd
         }
     }
 
+    #if DEBUG
+    /// Debug only: `-AlibiTravelSlowdown <factor>` plays trips slower, so a hop can be captured mid-air.
+    private static let slowdown: Float = {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.lastIndex(of: "-AlibiTravelSlowdown"), index + 1 < arguments.count,
+              let value = Float(arguments[index + 1]), value >= 1 else { return 1 }
+        return value
+    }()
+    #else
+    private static let slowdown: Float = 1
+    #endif
+
     func update(deltaTime: Float) {
         guard !trips.isEmpty else { return }
         for id in Array(trips.keys) {
             guard var trip = trips[id], let figure = figures[id] else { continue }
-            trip.elapsed += deltaTime
+            trip.elapsed += deltaTime / Self.slowdown
             trips[id] = trip
             if trip.elapsed >= trip.duration {
                 finish(id)
