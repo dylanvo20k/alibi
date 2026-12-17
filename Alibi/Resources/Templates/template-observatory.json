@@ -1,0 +1,304 @@
+{
+ "id": "observatory",
+ "location": "Pinecrest Observatory",
+ "theme": "observatory",
+ "stagedOn": "halley-lens",
+ "clockStart": 1140,
+ "rooms": [
+  {
+   "id": "domeRoom",
+   "title": "Dome Room",
+   "phrase": "the Dome Room",
+   "archetype": "gallery",
+   "tone": "machinery"
+  },
+  {
+   "id": "archive",
+   "title": "Archive",
+   "phrase": "the archive",
+   "archetype": "office",
+   "tone": "vault"
+  },
+  {
+   "id": "reception",
+   "title": "Reception",
+   "phrase": "the reception hall",
+   "archetype": "hall",
+   "tone": "hall"
+  },
+  {
+   "id": "giftShop",
+   "title": "Gift Shop",
+   "phrase": "the gift shop",
+   "archetype": "shop",
+   "tone": "service"
+  },
+  {
+   "id": "keyNook",
+   "title": "Key Nook",
+   "phrase": "the key nook",
+   "archetype": "lodge",
+   "tone": "service"
+  },
+  {
+   "id": "eastStairs",
+   "title": "East Stairs",
+   "phrase": "the east stairs",
+   "archetype": "corridor",
+   "tone": "hall"
+  }
+ ],
+ "gatheringRoom": "reception",
+ "corridorRoom": "eastStairs",
+ "prizeRoom": "domeRoom",
+ "stand": {
+  "id": "display-case",
+  "title": "Display case",
+  "room": "domeRoom",
+  "form": "displayCase",
+  "detail": "The Dome Room display case was opened with a key. The lock is unmarked, the glass is intact, and the velvet stand is empty."
+ },
+ "standLabel": "The display case",
+ "standKeywords": [
+  "display case",
+  "display",
+  "glass case",
+  "velvet",
+  "stand"
+ ],
+ "access": {
+  "item": "master key",
+  "place": "the key cabinet",
+  "label": "The master key",
+  "keywords": [
+   "key",
+   "master key",
+   "key cabinet",
+   "key log",
+   "keyring",
+   "initials"
+  ],
+  "log": {
+   "id": "key-log",
+   "title": "Key cabinet log",
+   "room": "keyNook",
+   "form": "register",
+   "detail": "{item} signed out at {out} and returned at {back}. Initials: {initials}"
+  }
+ },
+ "alibis": [
+  {
+   "room": "giftShop",
+   "label": "The gift shop",
+   "keywords": [
+    "gift shop",
+    "shop",
+    "till",
+    "till log",
+    "souvenir",
+    "shutter",
+    "postcards"
+   ],
+   "closer": "a volunteer counts the till and closes the gift shop",
+   "dark": "the lights were off and the shutter was down",
+   "activities": [
+    "counting the postcard stock",
+    "tidying the souvenir shelves",
+    "checking the till for the volunteers"
+   ],
+   "record": {
+    "id": "till-log",
+    "title": "Gift shop till log",
+    "room": "giftShop",
+    "form": "ledger",
+    "detail": "The register was counted and closed at {closed} by a volunteer. No entries after that time."
+   }
+  }
+ ],
+ "movement": {
+  "place": "the coat check",
+  "label": "The coat check",
+  "keywords": [
+   "coat",
+   "coat check",
+   "cloakroom",
+   "ticket",
+   "bag"
+  ],
+  "record": {
+   "id": "coat-ticket",
+   "title": "Coat-check ticket",
+   "room": "reception",
+   "form": "ticket",
+   "detail": "Ticket {number}, {herring}. {thing} collected at {time}."
+  }
+ },
+ "motiveRecord": {
+  "id": "sale-memo",
+  "title": "",
+  "room": "archive",
+  "form": "memo",
+  "detail": ""
+ },
+ "hidings": [
+  {
+   "room": "archive",
+   "container": "starChartBox",
+   "title": "a box of star charts",
+   "phrase": "in a box of star charts in the archive",
+   "keywords": [
+    "box",
+    "star charts",
+    "charts",
+    "chart box"
+   ]
+  }
+ ],
+ "secretRooms": [
+  "keyNook"
+ ],
+ "slots": [
+  {
+   "id": "vance",
+   "room": "domeRoom",
+   "pronoun": "she",
+   "isStaff": true,
+   "isKeyholder": false,
+   "roles": [
+    "Curator of instruments",
+    "Keeper of the collection",
+    "Head of research"
+   ],
+   "voice": "cello",
+   "walk": "went to fetch my notes from the office",
+   "wait": "talking with the donors by the window",
+   "honorific": "Dr."
+  },
+  {
+   "id": "park",
+   "room": "keyNook",
+   "pronoun": "he",
+   "isStaff": true,
+   "isKeyholder": true,
+   "roles": [
+    "Night keeper",
+    "Caretaker",
+    "Building manager"
+   ],
+   "voice": "clarinet",
+   "walk": "did my round of the ground floor",
+   "wait": "by the front doors, greeting the guests"
+  },
+  {
+   "id": "bell",
+   "room": "reception",
+   "pronoun": "he",
+   "isStaff": false,
+   "isKeyholder": false,
+   "roles": [
+    "Visiting collector",
+    "Donor and amateur astronomer",
+    "Journalist covering the evening"
+   ],
+   "voice": "vibraphone",
+   "walk": "went for a breath of air along the ground floor",
+   "wait": "by the dessert table, chatting with the other guests"
+  }
+ ],
+ "events": [
+  {
+   "name": "Comet Night gala",
+   "moment": "toast",
+   "keywords": [
+    "toast",
+    "gala",
+    "champagne",
+    "cheers"
+   ]
+  },
+  {
+   "name": "midwinter donors' dinner",
+   "moment": "toast",
+   "keywords": [
+    "toast",
+    "dinner",
+    "donors"
+   ]
+  },
+  {
+   "name": "star party",
+   "moment": "unveiling",
+   "keywords": [
+    "unveiling",
+    "unveiled",
+    "star party"
+   ]
+  },
+  {
+   "name": "anniversary lecture",
+   "moment": "lecture",
+   "keywords": [
+    "lecture",
+    "lecturer",
+    "anniversary"
+   ]
+  }
+ ],
+ "prizes": [
+  {
+   "title": "The Meridian Lens",
+   "short": "lens",
+   "description": "a brass telescope lens ground in 1838",
+   "lore": "was ground for the observatory's first telescope",
+   "keywords": [
+    "lens",
+    "meridian lens",
+    "brass lens",
+    "telescope lens"
+   ]
+  },
+  {
+   "title": "The Halcyon Astrolabe",
+   "short": "astrolabe",
+   "description": "a brass astrolabe engraved with the winter stars",
+   "lore": "came to the observatory from its founder",
+   "keywords": [
+    "astrolabe",
+    "halcyon astrolabe"
+   ]
+  },
+  {
+   "title": "The Founder's Chronometer",
+   "short": "chronometer",
+   "description": "a silver chronometer that kept the observatory's time",
+   "lore": "kept the observatory's time for a hundred years",
+   "keywords": [
+    "chronometer",
+    "founder's chronometer",
+    "timepiece"
+   ]
+  },
+  {
+   "title": "The Royle Sextant",
+   "short": "sextant",
+   "description": "a navigator's sextant in brass and ebony",
+   "lore": "guided a survey ship round the Cape",
+   "keywords": [
+    "sextant",
+    "royle sextant"
+   ]
+  },
+  {
+   "title": "The Comet Plate",
+   "short": "plate",
+   "description": "a glass photograph of the great comet",
+   "lore": "holds the only photograph of the great comet",
+   "keywords": [
+    "plate",
+    "comet plate",
+    "photograph"
+   ]
+  }
+ ],
+ "decoys": []
+}

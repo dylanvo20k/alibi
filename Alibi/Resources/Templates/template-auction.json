@@ -1,0 +1,344 @@
+{
+ "id": "auction",
+ "location": "Harrowgate Hall",
+ "theme": "auction",
+ "stagedOn": null,
+ "clockStart": 1140,
+ "rooms": [
+  {
+   "id": "saleroom",
+   "title": "Saleroom",
+   "phrase": "the saleroom",
+   "archetype": "gallery",
+   "tone": "hall"
+  },
+  {
+   "id": "entranceHall",
+   "title": "Entrance Hall",
+   "phrase": "the entrance hall",
+   "archetype": "hall",
+   "tone": "hall"
+  },
+  {
+   "id": "strongroomCorridor",
+   "title": "Strongroom Corridor",
+   "phrase": "the strongroom corridor",
+   "archetype": "corridor",
+   "tone": "service"
+  },
+  {
+   "id": "library",
+   "title": "Library",
+   "phrase": "the library",
+   "archetype": "office",
+   "tone": "study"
+  },
+  {
+   "id": "strongroom",
+   "title": "Strongroom",
+   "phrase": "the strongroom",
+   "archetype": "vault",
+   "tone": "vault"
+  },
+  {
+   "id": "conservationWorkshop",
+   "title": "Conservation Workshop",
+   "phrase": "the conservation workshop",
+   "archetype": "workshop",
+   "tone": "machinery"
+  }
+ ],
+ "gatheringRoom": "entranceHall",
+ "corridorRoom": "strongroomCorridor",
+ "prizeRoom": "saleroom",
+ "stand": {
+  "id": "viewing-case",
+  "title": "Viewing case",
+  "room": "saleroom",
+  "form": "displayCase",
+  "detail": "The saleroom viewing case was opened with a key. The lock is unmarked and the felt inside is empty."
+ },
+ "standLabel": "The viewing case",
+ "standKeywords": [
+  "viewing case",
+  "felt",
+  "lot",
+  "display"
+ ],
+ "access": {
+  "item": "strongroom key",
+  "place": "the porter's key box",
+  "label": "The strongroom key",
+  "keywords": [
+   "key",
+   "strongroom key",
+   "key box",
+   "key register",
+   "initials"
+  ],
+  "log": {
+   "id": "strongroom-register",
+   "title": "Strongroom register",
+   "room": "strongroomCorridor",
+   "form": "register",
+   "detail": "{item} signed out at {out} and returned at {back}. Initials: {initials}"
+  }
+ },
+ "alibis": [
+  {
+   "room": "library",
+   "label": "The library",
+   "keywords": [
+    "library",
+    "books",
+    "catalogue",
+    "desk diary",
+    "reading"
+   ],
+   "closer": "the librarian locks the library for the night",
+   "dark": "the library was locked and the lamps were out",
+   "activities": [
+    "checking the sale catalogue",
+    "reading up on tomorrow's lots"
+   ],
+   "record": {
+    "id": "library-diary",
+    "title": "Library desk diary",
+    "room": "library",
+    "form": "ledger",
+    "detail": "Library locked at {closed}. No readers signed in after that time."
+   }
+  },
+  {
+   "room": "conservationWorkshop",
+   "label": "The workshop",
+   "keywords": [
+    "workshop",
+    "conservation",
+    "order book",
+    "repairs",
+    "bench"
+   ],
+   "closer": "the conservator covers the bench and locks the workshop",
+   "dark": "the workshop was dark and the door was locked",
+   "activities": [
+    "checking the varnish on a frame",
+    "looking over a torn map"
+   ],
+   "record": {
+    "id": "workshop-book",
+    "title": "Workshop order book",
+    "room": "conservationWorkshop",
+    "form": "ledger",
+    "detail": "Workshop locked at {closed}. Last job signed off by the conservator."
+   }
+  }
+ ],
+ "movement": {
+  "place": "the cloakroom",
+  "label": "The cloakroom",
+  "keywords": [
+   "cloakroom",
+   "coat",
+   "cloakroom register",
+   "ticket"
+  ],
+  "record": {
+   "id": "cloakroom-register",
+   "title": "Cloakroom register",
+   "room": "entranceHall",
+   "form": "register",
+   "detail": "Number {number}: {herring}. {thing} collected at {time}."
+  }
+ },
+ "motiveRecord": {
+  "id": "house-letter",
+  "title": "",
+  "room": "strongroom",
+  "form": "envelope",
+  "detail": ""
+ },
+ "hidings": [
+  {
+   "room": "strongroom",
+   "container": "deedBox",
+   "title": "a deed box",
+   "phrase": "in a deed box in the strongroom",
+   "keywords": [
+    "deed box",
+    "box"
+   ]
+  },
+  {
+   "room": "library",
+   "container": "mapChest",
+   "title": "the map chest",
+   "phrase": "in the map chest in the library",
+   "keywords": [
+    "map chest",
+    "chest"
+   ]
+  }
+ ],
+ "secretRooms": [
+  "library",
+  "conservationWorkshop",
+  "strongroom"
+ ],
+ "slots": [
+  {
+   "id": "porter",
+   "room": "strongroomCorridor",
+   "pronoun": "he",
+   "isStaff": true,
+   "isKeyholder": true,
+   "roles": [
+    "Head porter",
+    "Night porter"
+   ],
+   "voice": "clarinet",
+   "walk": "did my rounds of the doors",
+   "wait": "in the entrance hall, taking coats"
+  },
+  {
+   "id": "cataloguer",
+   "room": "library",
+   "pronoun": "she",
+   "isStaff": true,
+   "isKeyholder": false,
+   "roles": [
+    "Cataloguer",
+    "Head of the map department"
+   ],
+   "voice": "viola",
+   "walk": "went to fetch the condition reports",
+   "wait": "in the entrance hall, answering bidders' questions"
+  },
+  {
+   "id": "dealer",
+   "room": "saleroom",
+   "pronoun": "he",
+   "isStaff": false,
+   "isKeyholder": false,
+   "roles": [
+    "Dealer in rare books",
+    "Bidder from the city"
+   ],
+   "voice": "cello",
+   "walk": "stepped out to look at the portraits",
+   "wait": "by the sherry table in the entrance hall"
+  },
+  {
+   "id": "auctioneer",
+   "room": "entranceHall",
+   "pronoun": "she",
+   "isStaff": true,
+   "isKeyholder": false,
+   "roles": [
+    "Auctioneer",
+    "Owner of the house"
+   ],
+   "voice": "horn",
+   "walk": "went round thanking the bidders",
+   "wait": "in the entrance hall, greeting the bidders"
+  }
+ ],
+ "events": [
+  {
+   "name": "evening viewing",
+   "moment": "toast",
+   "keywords": [
+    "toast",
+    "viewing",
+    "sherry"
+   ]
+  },
+  {
+   "name": "winter sale preview",
+   "moment": "presentation",
+   "keywords": [
+    "presentation",
+    "preview",
+    "winter sale"
+   ]
+  },
+  {
+   "name": "charity auction",
+   "moment": "toast",
+   "keywords": [
+    "toast",
+    "charity",
+    "bids"
+   ]
+  }
+ ],
+ "prizes": [
+  {
+   "title": "The Linden Atlas",
+   "short": "atlas",
+   "description": "a hand-coloured atlas of the northern seas",
+   "lore": "was made for a king who never paid for it",
+   "keywords": [
+    "atlas",
+    "linden atlas",
+    "maps"
+   ]
+  },
+  {
+   "title": "The Sable Snuffbox",
+   "short": "snuffbox",
+   "description": "a gold snuffbox set with a miniature portrait",
+   "lore": "once belonged to an ambassador",
+   "keywords": [
+    "snuffbox",
+    "sable snuffbox",
+    "gold box"
+   ]
+  },
+  {
+   "title": "The Harrowgate Psalter",
+   "short": "psalter",
+   "description": "an illuminated psalter with gilt initials",
+   "lore": "has never left the house in three hundred years",
+   "keywords": [
+    "psalter",
+    "harrowgate psalter",
+    "manuscript"
+   ]
+  },
+  {
+   "title": "The Orrery Clock",
+   "short": "clock",
+   "description": "a gilt clock with a tiny moving orrery",
+   "lore": "still keeps time after two hundred years",
+   "keywords": [
+    "clock",
+    "orrery clock",
+    "orrery"
+   ]
+  }
+ ],
+ "decoys": [
+  {
+   "id": "paddle-31",
+   "title": "Bidder's paddle 31",
+   "room": "saleroom",
+   "form": "label",
+   "detail": "A numbered paddle left on a chair in the second row."
+  },
+  {
+   "id": "frame-key",
+   "title": "Spare frame key",
+   "room": "conservationWorkshop",
+   "form": "keyTag",
+   "detail": "A small brass key for a picture frame. It fits nothing in the saleroom."
+  },
+  {
+   "id": "dispatch-label",
+   "title": "Carrier's dispatch label",
+   "room": "entranceHall",
+   "form": "label",
+   "detail": "A blank carrier's label, already gummed."
+  }
+ ]
+}

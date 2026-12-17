@@ -1,0 +1,343 @@
+{
+ "id": "sleeper",
+ "location": "The Aurora Limited",
+ "theme": "sleeper",
+ "stagedOn": null,
+ "clockStart": 1200,
+ "rooms": [
+  {
+   "id": "observationCar",
+   "title": "Observation Car",
+   "phrase": "the observation car",
+   "archetype": "gallery",
+   "tone": "carriage"
+  },
+  {
+   "id": "diningSaloon",
+   "title": "Dining Saloon",
+   "phrase": "the dining saloon",
+   "archetype": "hall",
+   "tone": "hall"
+  },
+  {
+   "id": "compartments",
+   "title": "Compartments",
+   "phrase": "the sleeping-car corridor",
+   "archetype": "corridor",
+   "tone": "carriage"
+  },
+  {
+   "id": "galley",
+   "title": "Galley",
+   "phrase": "the galley",
+   "archetype": "workshop",
+   "tone": "service"
+  },
+  {
+   "id": "luggageVan",
+   "title": "Luggage Van",
+   "phrase": "the luggage van",
+   "archetype": "van",
+   "tone": "carriage"
+  },
+  {
+   "id": "conductorCabin",
+   "title": "Conductor's Cabin",
+   "phrase": "the conductor's cabin",
+   "archetype": "office",
+   "tone": "study"
+  }
+ ],
+ "gatheringRoom": "diningSaloon",
+ "corridorRoom": "compartments",
+ "prizeRoom": "observationCar",
+ "stand": {
+  "id": "glass-cabinet",
+  "title": "Glass cabinet",
+  "room": "observationCar",
+  "form": "displayCase",
+  "detail": "The observation car's glass cabinet was opened with a key. The catch is unmarked and the stand inside is empty."
+ },
+ "standLabel": "The glass cabinet",
+ "standKeywords": [
+  "glass cabinet",
+  "cabinet",
+  "display",
+  "stand"
+ ],
+ "access": {
+  "item": "carriage key",
+  "place": "the key board",
+  "label": "The carriage key",
+  "keywords": [
+   "key",
+   "carriage key",
+   "key board",
+   "key book",
+   "initials"
+  ],
+  "log": {
+   "id": "key-book",
+   "title": "Conductor's key book",
+   "room": "conductorCabin",
+   "form": "register",
+   "detail": "{item} signed out at {out} and returned at {back}. Initials: {initials}"
+  }
+ },
+ "alibis": [
+  {
+   "room": "galley",
+   "label": "The galley",
+   "keywords": [
+    "galley",
+    "kitchen",
+    "order slips",
+    "stove",
+    "cook"
+   ],
+   "closer": "the cook banks the stove and locks the galley",
+   "dark": "the stove was cold and the hatch was shut",
+   "activities": [
+    "helping the cook with the coffee",
+    "waiting for a plate of sandwiches"
+   ],
+   "record": {
+    "id": "galley-slips",
+    "title": "Galley order slips",
+    "room": "galley",
+    "form": "ledger",
+    "detail": "Last order taken at {closed}. Galley closed and locked by the cook."
+   }
+  },
+  {
+   "room": "luggageVan",
+   "label": "The luggage van",
+   "keywords": [
+    "luggage van",
+    "luggage",
+    "trunks",
+    "guard"
+   ],
+   "closer": "the guard locks the luggage van for the night",
+   "dark": "the van door was padlocked and the lamp was out",
+   "activities": [
+    "looking for a case I'd left with the guard",
+    "fetching a rug from my trunk"
+   ],
+   "record": {
+    "id": "van-tally",
+    "title": "Luggage van tally",
+    "room": "luggageVan",
+    "form": "clipboard",
+    "detail": "Van locked by the guard at {closed}. No luggage handed out after that time."
+   }
+  }
+ ],
+ "movement": {
+  "place": "the steward's cupboard",
+  "label": "The steward's cupboard",
+  "keywords": [
+   "steward's cupboard",
+   "cupboard",
+   "claim chit",
+   "chit"
+  ],
+  "record": {
+   "id": "claim-chit",
+   "title": "Steward's claim chit",
+   "room": "diningSaloon",
+   "form": "ticket",
+   "detail": "Chit {number}, {herring}. {thing} collected at {time}."
+  }
+ },
+ "motiveRecord": {
+  "id": "telegram",
+  "title": "",
+  "room": "conductorCabin",
+  "form": "envelope",
+  "detail": ""
+ },
+ "hidings": [
+  {
+   "room": "luggageVan",
+   "container": "steamerTrunk",
+   "title": "a steamer trunk",
+   "phrase": "in a steamer trunk in the luggage van",
+   "keywords": [
+    "steamer trunk",
+    "trunk"
+   ]
+  },
+  {
+   "room": "galley",
+   "container": "breadBin",
+   "title": "the bread bin",
+   "phrase": "in the bread bin in the galley",
+   "keywords": [
+    "bread bin",
+    "bread"
+   ]
+  }
+ ],
+ "secretRooms": [
+  "conductorCabin",
+  "galley",
+  "luggageVan"
+ ],
+ "slots": [
+  {
+   "id": "conductor",
+   "room": "conductorCabin",
+   "pronoun": "he",
+   "isStaff": true,
+   "isKeyholder": true,
+   "roles": [
+    "Conductor of the Aurora Limited",
+    "Sleeping-car conductor"
+   ],
+   "voice": "horn",
+   "walk": "walked the train checking the tickets",
+   "wait": "in the dining saloon, seeing to the passengers"
+  },
+  {
+   "id": "steward",
+   "room": "galley",
+   "pronoun": "she",
+   "isStaff": true,
+   "isKeyholder": false,
+   "roles": [
+    "Dining-car steward",
+    "Head steward"
+   ],
+   "voice": "oboe",
+   "walk": "carried the coffee tray along the train",
+   "wait": "in the dining saloon, pouring the coffee"
+  },
+  {
+   "id": "soloist",
+   "room": "compartments",
+   "pronoun": "she",
+   "isStaff": false,
+   "isKeyholder": false,
+   "roles": [
+    "Travelling violinist",
+    "Passenger in berth four"
+   ],
+   "voice": "viola",
+   "walk": "walked to the end of the train for some air",
+   "wait": "at a corner table in the dining saloon"
+  },
+  {
+   "id": "traveller",
+   "room": "diningSaloon",
+   "pronoun": "he",
+   "isStaff": false,
+   "isKeyholder": false,
+   "roles": [
+    "Commercial traveller",
+    "Passenger bound for the coast"
+   ],
+   "voice": "bassoon",
+   "walk": "went to stretch my legs along the corridor",
+   "wait": "at the bar in the dining saloon, playing cards"
+  }
+ ],
+ "events": [
+  {
+   "name": "farewell supper",
+   "moment": "toast",
+   "keywords": [
+    "toast",
+    "supper",
+    "farewell"
+   ]
+  },
+  {
+   "name": "Christmas Eve run",
+   "moment": "carol",
+   "keywords": [
+    "carol",
+    "carols",
+    "singing"
+   ]
+  },
+  {
+   "name": "first run in new colours",
+   "moment": "toast",
+   "keywords": [
+    "toast",
+    "first run",
+    "new colours"
+   ]
+  }
+ ],
+ "prizes": [
+  {
+   "title": "The Aurora Cup",
+   "short": "cup",
+   "description": "a silver loving cup presented to the line's first driver",
+   "lore": "was presented to the line's first driver in 1904",
+   "keywords": [
+    "cup",
+    "aurora cup",
+    "loving cup",
+    "trophy"
+   ]
+  },
+  {
+   "title": "The Ivory Baton",
+   "short": "baton",
+   "description": "a conductor's baton of ivory and silver",
+   "lore": "once led an orchestra before three kings",
+   "keywords": [
+    "baton",
+    "ivory baton"
+   ]
+  },
+  {
+   "title": "The Crown Inkstand",
+   "short": "inkstand",
+   "description": "a gilt inkstand from the royal saloon",
+   "lore": "travelled in the royal saloon for forty years",
+   "keywords": [
+    "inkstand",
+    "crown inkstand",
+    "gilt"
+   ]
+  },
+  {
+   "title": "The Halvard Clock",
+   "short": "clock",
+   "description": "a carriage clock that once kept the line's time",
+   "lore": "kept the time on the line's first timetable",
+   "keywords": [
+    "clock",
+    "halvard clock",
+    "carriage clock"
+   ]
+  }
+ ],
+ "decoys": [
+  {
+   "id": "kid-glove",
+   "title": "Grey kid glove",
+   "room": "diningSaloon",
+   "form": "tool",
+   "detail": "A single grey kid glove, left on a chair. Nobody has asked for it."
+  },
+  {
+   "id": "timetable",
+   "title": "Pocket timetable",
+   "room": "compartments",
+   "form": "ledger",
+   "detail": "A pocket timetable for the winter service, its corners worn soft."
+  },
+  {
+   "id": "menu-card",
+   "title": "Supper menu card",
+   "room": "diningSaloon",
+   "form": "memo",
+   "detail": "Tonight's menu, with a wine ring on the corner."
+  }
+ ]
+}
