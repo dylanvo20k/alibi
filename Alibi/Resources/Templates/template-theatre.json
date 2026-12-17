@@ -53,7 +53,7 @@
  "prizeRoom": "foyer",
  "stand": {
   "id": "glass-case",
-  "title": "Foyer glass case",
+  "title": "Glass case",
   "room": "foyer",
   "form": "displayCase",
   "detail": "The foyer glass case was opened with a key. Not a mark on the lock, and the plinth inside is bare."
