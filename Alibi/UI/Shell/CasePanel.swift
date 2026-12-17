@@ -93,7 +93,7 @@ private struct PanelHeader: View {
         guard let id = store.selectedSuspect else {
             let progress = store.evidenceProgress
             if progress.total > 0, progress.found == progress.total {
-                return "Every clue is in your notebook. Question them, then accuse."
+                return "Every clue found. Now question them."
             }
             return "Tap a figure to question them, or anything that glints to examine it."
         }

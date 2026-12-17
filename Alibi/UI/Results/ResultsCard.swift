@@ -38,6 +38,24 @@ struct ResultsCard: View {
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(Theme.accent)
                 }
+                let earned = commendations(result: result, caseFile: caseFile)
+                if !earned.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        FileLabel("Commendations")
+                        ForEach(earned) { commendation in
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Image(systemName: "rosette")
+                                    .foregroundStyle(Theme.accent)
+                                    .accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(commendation.title).font(.subheadline.weight(.semibold))
+                                    Text(commendation.detail).font(.footnote).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                    .padding(.top, 4)
+                }
                 if let next = summary.nextStar {
                     Text(next)
                         .font(.footnote)
@@ -48,9 +66,20 @@ struct ResultsCard: View {
             .cardStyle()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Detective rating")
-            .accessibilityValue(summary.accessibilityDescription)
+            .accessibilityValue(summary.accessibilityDescription + commendationSentence(result: result, caseFile: caseFile))
             .task(id: result) { await fill(to: summary.stars) }
         }
+    }
+
+    private func commendations(result: CaseResult, caseFile: CaseFile) -> [Commendation] {
+        guard let state = store.state else { return [] }
+        return Commendations.earned(caseFile: caseFile, state: state, result: result,
+                                    progress: desk.campaign.progress, campaign: store.catalogCases())
+    }
+
+    private func commendationSentence(result: CaseResult, caseFile: CaseFile) -> String {
+        let titles = commendations(result: result, caseFile: caseFile).map(\.title)
+        return titles.isEmpty ? "" : " Commendations: " + ResultsSummary.list(titles) + "."
     }
 
     /// Lights the stars one at a time; all at once with Reduce Motion.

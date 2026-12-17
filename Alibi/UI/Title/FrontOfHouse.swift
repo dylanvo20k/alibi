@@ -17,10 +17,11 @@ struct FrontOfHousePanel: View {
                     TitleMenu()
                         .frame(maxWidth: 420)
                 case .cases:
-                    CaseSelectView(floating: false)
+                    // A short panel (the Duo's stacked split) uses the tighter card so the action stays in view.
+                    CaseSelectView(floating: height < 560)
                 }
             }
-            .padding(24)
+            .padding(height < 560 ? 16 : 24)
             .frame(maxWidth: .infinity, minHeight: height, alignment: desk.screen == .title ? .center : .top)
             .transition(.opacity)
         }

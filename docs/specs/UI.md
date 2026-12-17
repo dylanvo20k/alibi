@@ -68,10 +68,10 @@ tracking), one line "Every suspect has a story." Menu: **Continue** (only when `
 "★ 4 of 15" when any star exists. The scripted-mode notice (DEBUG) as one footnote.
 
 **Cases** (`UI/Cases/`). `CaseCards.make(cases:progress:hasSave:)` is pure and returns one `CaseCard` per
-playable case: number ("Case 1"), title, location, tagline, difficulty (1...5 pips), suspects, clues (genuine
-only), best stars, seals, and a `status`: `.open`, `.resume`, `.closed(stars)`, `.locked(line)` where the line
+playable case: number ("Case 1"), title, location, tagline, difficulty (1...5 pips), suspects, clues (every
+item; decoys are named only in the results), best stars, seals, and a `status`: `.open`, `.resume`, `.closed(stars)`, `.locked(line)` where the line
 is "Close The Halley Lens to unlock". The view is a horizontal `ScrollView` with `.scrollTargetBehavior(
-.viewAligned)` and `.scrollPosition(id:)` bound to `FrontDesk.browsedCaseID`, page dots, and for VoiceOver one
+.viewAligned)` and a `ScrollPosition` kept in step with `FrontDesk.browsedCaseID` both ways, page dots, and for VoiceOver one
 adjustable element per pager ("Case 2 of 5, The Kestrel Violin, locked") with increment and decrement. The
 primary button is Open Case, Resume or none (locked). `ColdCaseDrawer()` sits under the pager (empty today).
 DEBUG `-AlibiShowAllCases YES` lists bundled cases without a diorama as locked "Diorama in preparation", only
@@ -150,7 +150,10 @@ at AX5.
 - `PanelHost`: home shows `FrontOfHouse`; verdict shows the wrong-culprit panel when pending.
 - `StageHost`: compact home overlay is `FrontOfHouse(floating: true)`; frozen while paused; the examine card's
   height counts as covered in split (QA-14 on the Duo inner display).
-- `SceneHUD`: the coach banner.
+- `SceneHUD`: the coach banner; the old "Tap the display case" chip becomes "Tap anything that glints", shown
+  only with Hints on and no coach step.
+- `RevealPanel`: captions from the layout and the case title (the hiding room is the layout's, else the room
+  whose box holds the hiding place), not the observatory's archive.
 - `BriefingView`: QA-12 (resuming once the investigation has begun), location from `meta.location`.
 - `HomeView.swift` is deleted (replaced by Title and Cases).
 
@@ -165,9 +168,11 @@ at AX5.
 ## 7. Part (b)
 
 - Seals on case cards from `progress.seals` (done with the pager).
-- `Engine/Commendations.swift`: pure `Commendations.earned(caseFile:state:result:progress:)` for the
-  commendations the engine can verify today (section 8 lists them), shown on the results card as "New
-  commendation". Recording them in `progress.commendations` is CORE's `record` path.
+- `Engine/Commendations.swift`: pure `Commendations.earned(caseFile:state:result:progress:campaign:)`, twelve
+  commendations the engine can verify today (Case Closed, Hard-boiled, Under Par, Economy of Words, Thorough,
+  Nothing Left Standing, Two Stories, On My Own, First Try, Under Seal, The Whole File, Spotless Record), listed
+  on the results card. Recording them in `progress.commendations` is CORE's `record` path (`Commendations.new`
+  filters the held ones).
 - The 3D cabinet (`Scene/Shelf/ShelfBuilder`) needs KIT's per-wing proxies and the builder; not started. The
   pager is the full path, as the plan requires.
 - The case postcard: not started.
@@ -184,6 +189,9 @@ at AX5.
   the given defaults, next case.
 - `FrontDeskTests`: screen changes, browsing clamps to the catalog, settings and pause flags.
 - `CommendationsTests`.
+- `FrontOfHouseRenderTests`: title, cards, results, wrong-culprit panel and coach banner laid out off screen at
+  440 and 300 pt wide, at the default size and AX5, with every slot empty; `TEST_RUNNER_ALIBI_RENDER_DIR` writes
+  the images for review.
 
 ## 9. Integration: `StoreCampaign` once CORE lands
 
