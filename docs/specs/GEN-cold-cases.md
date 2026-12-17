@@ -28,7 +28,7 @@ free flavour lines, and a kill-safe on-disk cache.
 
 `CaseSkeleton.make(seed:template:) -> CaseFile` (the PLAN-GAME 8.2 signature) and
 `CaseSkeleton.generate(seed:template:pools:difficulty:) -> GeneratedCase`, which also returns the plot,
-the staging and the seed. Determinism: SplitMix64 seeded by FNV-1a of `"<day>#<salt>"`; no `Set` or
+the staging and the seed. Determinism: SplitMix64 seeded by FNV-1a of `"alibi-cold-case|<day>|<salt>"`; no `Set` or
 `Dictionary` iteration reaches the output order.
 
 **Plot.** Slots are the template's figures. One slot holds the access item (the keyholder `K`). The plot
