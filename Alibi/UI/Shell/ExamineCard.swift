@@ -13,7 +13,7 @@ struct ExamineCard: View {
         let taken = store.hasTaken(evidence)
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                FileLabel(item.flatMap { store.room(of: .evidence($0.id))?.displayName } ?? "Exhibit")
+                FileLabel(item.flatMap { store.room(of: .evidence($0.id))?.displayName(in: store.sceneLayout) } ?? "Exhibit")
                 Spacer()
                 Button(action: store.dismissExamine) {
                     Label("Close", systemImage: "xmark")

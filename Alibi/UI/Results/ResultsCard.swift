@@ -1,0 +1,135 @@
+// UI/Results/ResultsCard.swift
+// The results of a closed case (PLAN-GAME 1.1, 1.3): the stars, filled one by one, their title, the lines
+// behind them, the seals and what a third star needed. Replaces the old score card on the verdict screen.
+import SwiftUI
+
+struct ResultsCard: View {
+    @Environment(FrontDesk.self) private var desk
+    @Environment(GameStore.self) private var store
+    @Environment(DetectiveMonologue.self) private var monologue: DetectiveMonologue?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var lit = 0
+
+    var body: some View {
+        if let result = desk.campaign.lastResult, let caseFile = store.caseFile {
+            let summary = ResultsSummary(result: result, hasDecoys: caseFile.evidence.contains(where: \.isDecoy))
+            let showsHints = monologue?.isEnabled ?? true
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        FileLabel("Detective rating")
+                        Text(summary.title)
+                            .caseTitleStyle(.title2)
+                    }
+                    Spacer(minLength: 8)
+                    StarRow(stars: summary.stars, font: .title2, lit: lit)
+                }
+                VStack(spacing: 0) {
+                    ForEach(summary.lines.filter { showsHints || $0.label != "Hints" }) { line in
+                        ResultLineRow(line: line)
+                        if line.id != summary.lines.last?.id { Divider().opacity(0.5) }
+                    }
+                }
+                if !summary.seals.isEmpty {
+                    Label("Seals: " + summary.seals.joined(separator: ", "), systemImage: "seal.fill")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Theme.accent)
+                }
+                if let next = summary.nextStar {
+                    Text(next)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .cardStyle()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Detective rating")
+            .accessibilityValue(summary.accessibilityDescription)
+            .task(id: result) { await fill(to: summary.stars) }
+        }
+    }
+
+    /// Lights the stars one at a time; all at once with Reduce Motion.
+    private func fill(to stars: Int) async {
+        if reduceMotion {
+            withAnimation(.easeIn(duration: 0.3)) { lit = stars }
+            return
+        }
+        lit = 0
+        for star in 0..<stars {
+            try? await Task.sleep(for: .milliseconds(star == 0 ? 350 : 220))
+            guard !Task.isCancelled else { return }
+            withAnimation(.spring(duration: 0.35, bounce: 0.4)) { lit = star + 1 }
+        }
+    }
+}
+
+private struct ResultLineRow: View {
+    var line: ResultsSummary.Line
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                mark
+                Text(line.label).font(.subheadline.weight(.semibold))
+                Spacer(minLength: 12)
+                Text(line.value)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.trailing)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline) {
+                    mark
+                    Text(line.label).font(.subheadline.weight(.semibold))
+                }
+                Text(line.value)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 9)
+    }
+
+    private var mark: some View {
+        Image(systemName: line.met ? "checkmark.circle.fill" : "circle.dashed")
+            .foregroundStyle(line.met ? Theme.confirm : Color.secondary)
+            .font(.subheadline)
+    }
+}
+
+/// Where to go after the results: the next case when it is open, the case select, or this case again.
+struct ResultsActions: View {
+    @Environment(FrontDesk.self) private var desk
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        let caseID = store.caseFile?.id
+        let canGoOn = caseID.map { desk.campaign.canPlayNext(after: $0) } ?? false
+        VStack(spacing: 10) {
+            if canGoOn, let id = caseID, let next = desk.campaign.nextCase(after: id) {
+                Button(action: desk.playNextCase) {
+                    MenuLabel(title: "Next Case", subtitle: next.title, systemImage: "arrow.forward")
+                }
+                .buttonStyle(.lamp)
+                .controlSize(.large)
+                Button { desk.leaveForCases(from: caseID) } label: {
+                    MenuLabel(title: "Cases", systemImage: "books.vertical")
+                }
+                .buttonStyle(.quietLamp)
+            } else {
+                Button { desk.leaveForCases(from: caseID) } label: {
+                    MenuLabel(title: "Cases", systemImage: "books.vertical")
+                }
+                .buttonStyle(.lamp)
+                .controlSize(.large)
+                Button(action: desk.restartCase) {
+                    MenuLabel(title: "Play Again", systemImage: "arrow.counterclockwise")
+                }
+                .buttonStyle(.quietLamp)
+            }
+        }
+        .tint(Theme.accent)
+    }
+}

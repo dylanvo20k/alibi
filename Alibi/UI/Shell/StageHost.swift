@@ -15,6 +15,9 @@ struct StageHost: View {
     var isSplit: Bool
     var onTap: @MainActor (SceneTarget) -> Void
     @State private var homeCardHeight: CGFloat = 0
+    @State private var wordmarkHeight: CGFloat = 0
+    @State private var examineCardHeight: CGFloat = 0
+    @Environment(FrontDesk.self) private var desk
     @Environment(RewindModel.self) private var rewind: RewindModel?
     @State private var rewindBarHeight: CGFloat = 0
 
@@ -54,13 +57,14 @@ struct StageHost: View {
             if isSplit, store.phase == .investigation, let evidence = store.examining {
                 ExamineCard(evidence: evidence)
                     .frame(maxWidth: 520)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { examineCardHeight = $0 }
                     .padding()
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .overlay(alignment: .bottom) {
             if !isSplit, store.phase == .home {
-                FloatingHomeCard(height: $homeCardHeight)
+                FloatingFrontOfHouse(bottomHeight: $homeCardHeight, topHeight: $wordmarkHeight)
             }
         }
         .animation(reduceMotion ? nil : .snappy, value: store.examining)
@@ -70,7 +74,7 @@ struct StageHost: View {
         if let blueprint, !StageLaunch.usesStub {
             SceneStageView(blueprint: blueprint, snapshot: StageLaunch.snapshot(stageSnapshot),
                            options: StageOptions(covered: coverage.covered, reduceMotion: reduceMotion,
-                                                 frozen: StageLaunch.frozen, rewind: rewindFrame,
+                                                 frozen: StageLaunch.frozen || desk.isPauseOpen, rewind: rewindFrame,
                                                  reconstruction: reconstruction?.playback),
                            onTap: { if !isRewinding, reconstruction?.isPlaying != true { onTap($0) } })
         } else if StageLaunch.usesStub {
@@ -110,34 +114,18 @@ struct StageHost: View {
         if reconstruction?.isPlaying == true, captionHeight > 0 {
             occlusions.append(CGRect(x: 0, y: 0, width: full.width, height: insets.top + 8 + captionHeight))
         }
-        let floating = !isSplit && store.phase == .home ? homeCardHeight + insets.bottom : 0
+        let home = !isSplit && store.phase == .home
+        let floating = home ? homeCardHeight + insets.bottom : 0
+        // Split: the floating examine card sits over the bottom of the scene, so the close-up frames above it.
+        let examining = isSplit && store.phase == .investigation && store.examining != nil
+            ? examineCardHeight + 32 : 0
         // In compact width the accusation sheet opens at its medium detent over the lineup.
         let accusing = !isSplit && store.accusationOpen ? full.height * 0.5 : 0
-        let panel = min(max(sheetHeight > 0 ? sheetHeight + insets.bottom : 0, floating, accusing), full.height * 0.6)
+        let panel = min(max(sheetHeight > 0 ? sheetHeight + insets.bottom : 0, floating, accusing, examining),
+                        full.height * 0.6)
         let rewindBar = isRewinding ? rewindBarHeight + 4 : 0
-        return StageCoverage.compute(size: full, topInset: insets.top + rewindBar, bottomPanel: panel, occlusions: occlusions)
-    }
-}
-
-/// Compact width: the title card floats over the bottom of the night exterior.
-private struct FloatingHomeCard: View {
-    @Binding var height: CGFloat
-
-    var body: some View {
-        VStack {
-            Spacer(minLength: 120)
-            ViewThatFits(in: .vertical) {
-                card.fixedSize(horizontal: false, vertical: true)
-                ScrollView { card }
-            }
-            .background(Theme.panel.opacity(0.94), in: RoundedRectangle(cornerRadius: 24))
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 8)
-        }
-    }
-
-    private var card: some View {
-        HomeCard(compact: true).padding(20)
+        let wordmark = home && desk.screen == .title ? wordmarkHeight : 0
+        return StageCoverage.compute(size: full, topInset: insets.top + rewindBar + wordmark, bottomPanel: panel,
+                                     occlusions: occlusions)
     }
 }

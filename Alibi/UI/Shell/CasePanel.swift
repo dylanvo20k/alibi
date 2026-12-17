@@ -91,7 +91,11 @@ private struct PanelHeader: View {
 
     private var line: String {
         guard let id = store.selectedSuspect else {
-            return "Tap a figure to question them, or anything brass to examine it."
+            let progress = store.evidenceProgress
+            if progress.total > 0, progress.found == progress.total {
+                return "Every clue is in your notebook. Question them, then accuse."
+            }
+            return "Tap a figure to question them, or anything that glints to examine it."
         }
         if store.answeringSuspect == id {
             let text = store.streamingText ?? ""

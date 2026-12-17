@@ -23,39 +23,54 @@ struct PeopleTab: View {
             }
             .listRowBackground(Theme.cardBackground)
 
-            Section {
-                if store.sceneLayout == nil {
-                    ForEach(store.caseFile?.evidence ?? []) { item in
-                        EvidenceSearchRow(evidence: item)
-                    }
-                }
-                ForEach(rooms, id: \.self) { room in
-                    DisclosureGroup(isExpanded: binding(for: room)) {
-                        ForEach(items(in: room)) { item in
+            ForEach(RoomGroups.make(layout: store.sceneLayout), id: \.self) { group in
+                Section {
+                    if store.sceneLayout == nil {
+                        ForEach(store.caseFile?.evidence ?? []) { item in
                             EvidenceSearchRow(evidence: item)
                         }
-                    } label: {
-                        Button { store.focusRoom(room) } label: {
-                            Text(room.displayName).font(.headline)
-                        }
-                        .tint(.primary)
-                        .accessibilityHint("Shows this room in the scene.")
+                    }
+                    ForEach(group.rooms.filter(hasEvidence), id: \.self) { room in
+                        roomRow(room)
+                    }
+                } header: {
+                    Text(group.wing.map { "Search the \($0.displayName(in: store.sceneLayout))" } ?? "Search the rooms")
+                } footer: {
+                    if group == RoomGroups.make(layout: store.sceneLayout).last {
+                        let progress = store.evidenceProgress
+                        Text("\(progress.found) of \(progress.total) clues in your notebook.")
                     }
                 }
-            } header: {
-                Text("Search the rooms")
-            } footer: {
-                let progress = store.evidenceProgress
-                Text("\(progress.found) of \(progress.total) clues in your notebook.")
+                .listRowBackground(Theme.cardBackground)
             }
-            .listRowBackground(Theme.cardBackground)
         }
         .nightPanelBackground()
     }
 
-    private var rooms: [RoomID] {
-        guard let layout = store.sceneLayout else { return [] }
-        return layout.orderedRooms.filter { room in layout.evidenceRoom.values.contains(room) }
+    private func hasEvidence(_ room: RoomID) -> Bool {
+        store.sceneLayout?.evidenceRoom.values.contains(room) ?? false
+    }
+
+    private func roomRow(_ room: RoomID) -> some View {
+        let items = items(in: room)
+        let taken = items.filter { store.hasTaken($0.id) }.count
+        return DisclosureGroup(isExpanded: binding(for: room)) {
+            ForEach(items) { item in
+                EvidenceSearchRow(evidence: item)
+            }
+        } label: {
+            Button { store.focusRoom(room) } label: {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(room.displayName(in: store.sceneLayout)).font(.headline)
+                    Spacer(minLength: 8)
+                    Text("\(taken) of \(items.count) taken")
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(taken == items.count ? Theme.confirm : .secondary)
+                }
+            }
+            .tint(.primary)
+            .accessibilityHint("Shows this room in the scene.")
+        }
     }
 
     private func items(in room: RoomID) -> [Evidence] {
@@ -119,5 +134,21 @@ private struct SuspectRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityValue("\(left) questions left")
+    }
+}
+
+/// The Rooms list's sections: one per wing when the diorama has more than one, else one for every room.
+struct RoomGroups: Hashable {
+    var wing: WingID?
+    var rooms: [RoomID]
+
+    static func make(layout: SceneLayout?) -> [RoomGroups] {
+        guard let layout else { return [RoomGroups(wing: nil, rooms: [])] }
+        let rooms = layout.orderedRooms
+        guard layout.wings.count > 1 else { return [RoomGroups(wing: nil, rooms: rooms)] }
+        var groups = layout.wings.map { wing in RoomGroups(wing: wing, rooms: rooms.filter { layout.roomWing[$0] == wing }) }
+        let loose = rooms.filter { layout.roomWing[$0] == nil }
+        if !loose.isEmpty { groups.append(RoomGroups(wing: nil, rooms: loose)) }
+        return groups.filter { !$0.rooms.isEmpty }
     }
 }

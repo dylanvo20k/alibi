@@ -48,7 +48,7 @@ struct VerdictSummaryView: View {
                 .padding(.horizontal)
                 .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 14))
 
-                CaseScoreCard()
+                ResultsCard()
 
                 VStack(alignment: .leading, spacing: 8) {
                     FileLabel("The judge")
@@ -68,15 +68,11 @@ struct VerdictSummaryView: View {
                 }
                 .cardStyle()
 
+                ConfessionSection()
                 ReconstructionReplayButton()
                 MorningPaperButton()
 
-                Button(action: store.restart) {
-                    Label("Play Again", systemImage: "arrow.counterclockwise")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.lamp)
-                .controlSize(.large)
+                ResultsActions()
             }
         }
     }

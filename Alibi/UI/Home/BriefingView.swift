@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The case text and the three persons of interest, over the camera's flight into the Dome Room.
+/// The case text and the persons of interest, over the camera's flight into the briefing room.
 /// Evidence is no longer listed here: every item is found in the scene.
 struct BriefingCard: View {
     @Environment(GameStore.self) private var store
@@ -20,7 +20,7 @@ struct BriefingCard: View {
                     SuspectChip(suspect: suspect)
                 }
             }
-            Text("Search the observatory for \(store.caseFile?.evidence.count ?? 0) clues. Tap anything that glints in brass, then take it for your notebook.")
+            Text(Self.searchLine(store.caseFile))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Button(action: store.beginInvestigation) {
@@ -33,13 +33,24 @@ struct BriefingCard: View {
         }
     }
 
-    /// True once the player has done anything, so the card reads as a review.
+    /// True once the investigation has begun, so the card reads as a review (QA-12).
     var isResuming: Bool { Self.isResuming(store) }
 
     static func isResuming(_ store: GameStore) -> Bool {
         guard let state = store.state else { return false }
+        if store.features.meta.investigationBegun, store.features.meta.caseID == store.caseFile?.id { return true }
         let atStart = store.caseFile?.evidence.filter(\.availableAtStart).count ?? 0
         return state.transcripts.values.contains { !$0.isEmpty } || state.notebook.count > atStart
+    }
+
+    /// "Search Pinecrest Observatory for 5 clues. Tap anything that glints, then take it for your notebook."
+    nonisolated static func searchLine(_ caseFile: CaseFile?) -> String {
+        let clues = caseFile?.evidence.count ?? 0
+        var place = caseFile?.meta.location ?? ""
+        if place.isEmpty { place = "the scene" }
+        if place.hasPrefix("The ") { place = "the " + place.dropFirst(4) }
+        let count = clues == 1 ? "1 clue" : "\(clues) clues"
+        return "Search \(place) for \(count). Tap anything that glints, then take it for your notebook."
     }
 }
 
