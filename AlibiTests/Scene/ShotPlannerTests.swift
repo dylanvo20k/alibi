@@ -28,6 +28,23 @@ import simd
         p.x >= rect.min.x - slack && p.x <= rect.max.x + slack && p.y >= rect.min.y - slack && p.y <= rect.max.y + slack
     }
 
+    /// A close-up camera stays under its room's ceiling, so the floor above cannot hide the prop (QA-8).
+    @Test func closeUpsStayUnderTheCeiling() {
+        let layout = StageFixtures.shippedBlueprint().layout
+        let duoOuter: Float = 466.0 / 678.0
+        for aspect in Self.aspects.map(\.1) + [duoOuter] {
+            for (coverName, covered) in Self.coverings {
+                for (id, room) in layout.evidenceRoom {
+                    let interior = try! #require(layout.rooms[room])
+                    let shot = ShotPlanner.shot(for: .evidence(id), layout: layout, aspect: aspect, covered: covered)
+                    let ceiling = interior.center.y + interior.size.y / 2
+                    #expect(ShotPlanner.cameraPosition(shot).y < ceiling,
+                            "\(id.rawValue) camera above the \(room.rawValue) ceiling (\(coverName), aspect \(aspect))")
+                }
+            }
+        }
+    }
+
     /// The framed boxes of every focus project inside the uncovered rectangle, for all aspects and coverings.
     @Test(arguments: [StageTestCard.layout(), StageFixtures.shippedBlueprint().layout])
     func focusTargetStaysInVisibleRect(layout: SceneLayout) {
