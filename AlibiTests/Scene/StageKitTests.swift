@@ -153,7 +153,8 @@ import Testing
         #expect(names == ["OpeningsPlugin", "FigureTravelPlugin", "FacadePlugin"])
     }
 
-    /// A plugin with nothing to do moves nothing.
+    /// A plugin with nothing to do moves nothing. (Attaching may add its own disabled nodes, such as the
+    /// façade's stand-in panels, after the diorama's; everything already there stays put.)
     @Test func idlePluginsLeaveTheSceneAsItIs() throws {
         let b = try DioramaBuilderTests.halley()
         let scene = try Realizer.realize(b)
@@ -164,8 +165,8 @@ import Testing
             plugin.update(deltaTime: 0.1)
         }
         let after = Self.transforms(scene.root)
-        #expect(before.count == after.count)
-        for (key, t) in before { #expect(after[key] == t, "\(key) moved") }
+        #expect(after.count >= before.count)
+        for (key, t) in before { #expect(after[key] == t, "\(key) moved or was removed") }
     }
 
     // MARK: Swap
