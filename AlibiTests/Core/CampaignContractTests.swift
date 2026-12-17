@@ -105,6 +105,8 @@ import Testing
         store.beginInvestigation()
         let file = try #require(store.caseFile)
         store.sceneLayout = SceneBuilder.halleyLens(caseFile: file).layout
+        // Case 1 is the tutorial: its coach highlights a target through the seam. Without tips it adds nothing.
+        store.features.meta.skipTips()
         var bare = store.sceneInput
         bare.features = FeatureSceneInput()
         #expect(SceneDirector.snapshot(from: bare, layout: store.sceneLayout) == store.sceneSnapshot)
