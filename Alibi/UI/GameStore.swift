@@ -7,6 +7,7 @@ import Observation
 final class GameStore {
     enum Phase: Hashable, Sendable { case home, briefing, investigation, verdict }
     enum BoardTab: Hashable, Sendable { case talk, notebook, people }
+    enum CaseError: Error, Equatable { case noDiorama(String) }
 
     static let draftLimit = 200
     static let theoryLimit = 200
@@ -90,12 +91,20 @@ final class GameStore {
 
     // MARK: Case lifecycle
 
-    /// Playable cases: only those whose diorama exists, so a case never opens into another case's scene.
+    /// Every bundled case in campaign order (`meta.order`, then ID), playable or not.
+    func catalogCases() -> [CaseFile] {
+        repository.availableCaseIDs().compactMap { try? repository.loadCase(id: $0) }
+            .sorted { ($0.meta.order, $0.id) < ($1.meta.order, $1.id) }
+    }
+
+    /// Playable cases in campaign order: only those whose diorama exists, so a case never opens into another
+    /// case's scene. Cases without one stay hidden until their diorama lands.
     func availableCases() -> [CaseFile] {
-        repository.availableCaseIDs().filter { $0 == "halley-lens" }.compactMap { try? repository.loadCase(id: $0) }
+        catalogCases().filter { DioramaCatalog.hasDiorama($0.id) }
     }
 
     func startCase(id: String) throws {
+        guard DioramaCatalog.hasDiorama(id) else { throw CaseError.noDiorama(id) }
         start(try repository.loadCase(id: id))
     }
 

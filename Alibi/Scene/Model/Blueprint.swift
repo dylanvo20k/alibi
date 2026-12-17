@@ -6,9 +6,17 @@ enum FigureJoint: String, CaseIterable, Sendable {
     case root, body, head, browL, browR, eyeL, eyeR, handL, handR, prop
 }
 
+/// Colour slots. The structural slots (`night` ... `moon`) are re-tinted per `PaletteTheme`; their names now
+/// mean a role (wall, floor, trim ...). Brass, paper, skins, coats and `alarm` are global.
 enum PaletteColor: String, CaseIterable, Sendable {
     case night, slateDeep, slate, slateLight, plywood, walnut, velvet, brass, paper,
-         lampWarm, moon, skinLight, skinMid, skinDeep, vanceTeal, parkMustard, bellBurgundy, alarm
+         lampWarm, moon, skinLight, skinMid, skinDeep, alarm
+    case coat1, coat2, coat3, coat4, coat5, coat6, coat7, coat8
+}
+
+/// One per diorama, plus the case-select cabinet. Values live in `Scene/Kit/Palette*.swift`.
+enum PaletteTheme: String, CaseIterable, Codable, Sendable {
+    case observatory, sleeper, theatre, glasshouse, auction, cabinet
 }
 
 struct MaterialSpec: Hashable, Sendable {
@@ -50,8 +58,13 @@ enum NodeRole: Hashable, Sendable {
     case evidenceProp(EvidenceID)
     case roomShell(RoomID)
     case dioramaRoot                 // what the turntable drag rotates
-    case lens, lensBoxLid, domeSlit
+    case prize                       // the case's missing object
+    case hidingLid                   // the lid of the prize's hiding place (becomes an `opening`, KIT)
+    case skyGlow                     // an opening to the night sky that brightens while judging
     case lampGlow(RoomID)
+    case wing(WingID), wingProxy(WingID)
+    case opening(String)             // a lid, drawer or door that a container's tap swings open
+    case facade(left: Bool)          // SF6 front panels, hinged at the outer edges
 }
 
 struct NodeSpec: Hashable, Sendable {
@@ -67,6 +80,7 @@ struct NodeSpec: Hashable, Sendable {
     var children: [NodeSpec] = []
 }
 
+/// Where things stand, computed from the blueprint's tree (never typed in).
 struct SceneLayout: Hashable, Sendable {
     struct Box: Hashable, Sendable { var center: SIMD3<Float>; var size: SIMD3<Float> }
     var bounds: Box
@@ -75,13 +89,34 @@ struct SceneLayout: Hashable, Sendable {
     var suspectRoom: [SuspectID: RoomID]
     var evidence: [EvidenceID: Box]
     var evidenceRoom: [EvidenceID: RoomID]
-    var lensBox: Box
-    var displayCase: Box
+    var hidingPlace: Box                     // where the prize is hidden (was the lens box)
+    var prizeHome: Box                       // where the prize belongs (was the display case)
+    var roomOrder: [RoomID] = []             // reading order for lists; replaces RoomID.allCases
+    var roomTitles: [RoomID: String] = [:]
+    var wings: [WingID] = []
+    var wingBounds: [WingID: Box] = [:]
+    var wingTitles: [WingID: String] = [:]
+    var roomWing: [RoomID: WingID] = [:]
+    var guestSpot: [SuspectID: SIMD3<Float>] = [:]   // Face to Face: a clear floor point beside each figure
+    var evidenceContainer: [EvidenceID: String] = [:]  // concealed items only
+    var containers: [String: Box] = [:]
+    var containerRoom: [String: RoomID] = [:]
+    var hidingContainer: String = ""
+    var prizeRoom: RoomID?
+    var hidingRoom: RoomID?
+    var briefingRoom: RoomID?
+
+    /// Rooms in reading order: `roomOrder` when the builder gave one, else by raw value.
+    var orderedRooms: [RoomID] {
+        roomOrder.isEmpty ? rooms.keys.sorted { $0.rawValue < $1.rawValue } : roomOrder.filter { rooms[$0] != nil }
+    }
 }
 
 struct SceneBlueprint: Hashable, Sendable {
     var root: NodeSpec
     var layout: SceneLayout
+    var caseID: String = ""
+    var theme: PaletteTheme = .observatory
     struct Stats: Hashable, Sendable { var nodes, drawnMeshes, triangles, materials, lights, shadowLights: Int }
     // `var stats: Stats` is provided in an extension by workstream K (MeshMath).
 }

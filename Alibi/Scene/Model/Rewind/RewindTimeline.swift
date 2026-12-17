@@ -200,6 +200,7 @@ extension RoomID {
         case .giftShop: "Gift shop"
         case .keyNook: "Key nook"
         case .eastStairs: "East stairs"
+        default: rawValue
         }
     }
 

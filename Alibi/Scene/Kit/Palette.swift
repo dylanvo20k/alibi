@@ -1,12 +1,12 @@
 // Scene/Kit/Palette.swift
-// The only place under Scene/ where colour values are written down.
+// With its theme rows in `Palette+<Case>.swift`, the only place under Scene/ where colour values are written down.
 import Foundation
 import simd
 
 enum Palette {
-    /// sRGB hex per palette colour (PLAN-3D 3.3). `vanceTeal` and `bellBurgundy` are lighter than the
-    /// plan's first draft so each suspect accent keeps a 3:1 contrast against `slate` walls, and `parkMustard`
-    /// is pushed towards orange so it never reads as brass.
+    /// sRGB hex per palette colour (PLAN-3D 3.3), in the observatory theme. Coats 1 to 3 are The Halley Lens's
+    /// teal, mustard and burgundy: lighter than the plan's first draft so each keeps a 3:1 contrast against
+    /// `slate` walls, and the mustard pushed towards orange so it never reads as brass.
     static func hex(_ color: PaletteColor) -> UInt32 {
         switch color {
         case .night: 0x0A0D1F
@@ -23,10 +23,43 @@ enum Palette {
         case .skinLight: 0xF0C9A8
         case .skinMid: 0xC98F6B
         case .skinDeep: 0x8A5A3C
-        case .vanceTeal: 0x2A9A93
-        case .parkMustard: 0xD9842E
-        case .bellBurgundy: 0xD85A72
         case .alarm: 0xFF5A4A
+        case .coat1: 0x2A9A93
+        case .coat2: 0xD9842E
+        case .coat3: 0xD85A72
+        case .coat4: 0x8C9BEA
+        case .coat5: 0x5DB36A
+        case .coat6: 0xB585D6
+        case .coat7: 0xA6C84E
+        case .coat8: 0x5FB8DB
+        }
+    }
+
+    /// Structural slots a theme re-tints; everything else is global (PLAN-GAME 4.4).
+    static let themedSlots: Set<PaletteColor> = [.night, .slateDeep, .slate, .slateLight, .plywood, .walnut, .velvet,
+                                                 .lampWarm, .moon]
+
+    /// The theme's value for a themed slot, else the global value.
+    static func hex(_ color: PaletteColor, theme: PaletteTheme) -> UInt32 {
+        guard themedSlots.contains(color), let value = row(for: theme)[color] else { return hex(color) }
+        return value
+    }
+
+    /// sRGB components in 0...1 for a theme.
+    static func rgb(_ color: PaletteColor, theme: PaletteTheme) -> SIMD3<Float> {
+        let h = hex(color, theme: theme)
+        return SIMD3(Float((h >> 16) & 0xFF), Float((h >> 8) & 0xFF), Float(h & 0xFF)) / 255
+    }
+
+    /// A theme's overrides. Empty rows fall back to the observatory values. Each diorama author owns its row.
+    static func row(for theme: PaletteTheme) -> [PaletteColor: UInt32] {
+        switch theme {
+        case .observatory: [:]
+        case .sleeper: sleeperRow
+        case .theatre: theatreRow
+        case .glasshouse: glasshouseRow
+        case .auction: auctionRow
+        case .cabinet: cabinetRow
         }
     }
 
@@ -82,9 +115,9 @@ enum Palette {
     static let skinLight = MaterialSpec(color: .skinLight, finish: .matte)
     static let skinMid = MaterialSpec(color: .skinMid, finish: .matte)
     static let skinDeep = MaterialSpec(color: .skinDeep, finish: .matte)
-    static let vanceCoat = MaterialSpec(color: .vanceTeal, finish: .matte)
-    static let parkCoat = MaterialSpec(color: .parkMustard, finish: .matte)
-    static let bellCoat = MaterialSpec(color: .bellBurgundy, finish: .matte)
+    static let vanceCoat = MaterialSpec(color: .coat1, finish: .matte)
+    static let parkCoat = MaterialSpec(color: .coat2, finish: .matte)
+    static let bellCoat = MaterialSpec(color: .coat3, finish: .matte)
 
     static let materials: [MaterialSpec] = [
         floor, wall, trim, cut, wood, velvet, brass, paper, glass, glow,

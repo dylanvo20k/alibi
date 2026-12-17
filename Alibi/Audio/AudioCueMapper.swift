@@ -107,9 +107,9 @@ enum AudioCueMapper {
     /// Overview 0, room 1, suspect or evidence 2.
     static func depth(_ focus: CameraFocus) -> Int {
         switch focus {
-        case .title, .overview, .lineup, .reveal: 0
+        case .title, .overview, .lineup, .reveal, .cabinet: 0
         case .room: 1
-        case .suspect, .evidence: 2
+        case .suspect, .evidence, .container, .faceToFace: 2
         }
     }
 
@@ -196,10 +196,10 @@ enum AudioCueMapper {
             case .accused:
                 m.stems = [.pad: 0.3, .lineup: 0.45]
                 m.ambience = .archive; m.ambienceGain = 0.4; m.brightness = 0.5
-            case .archive:
+            case .hidingPlace:
                 m.stems = [.pad: 0.3, .lineup: 0.25]
                 m.ambience = .archive; m.ambienceGain = 0.4; m.brightness = 0.5
-            case .lensFound:
+            case .prizeFound:
                 m.stems = [.pad: 0.3]
                 m.ambience = .archive; m.ambienceGain = 0.4; m.brightness = 0.5
             case .restored:

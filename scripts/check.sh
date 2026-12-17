@@ -125,13 +125,13 @@ fi
 
 COLOR_HITS="$(grep -RnE --include='*.swift' \
   '(#colorLiteral|Color\((red|white|hue|displayP3Red|srgbRed|gray):[[:space:]]*[-0-9.]|0x[0-9A-Fa-f]{6}\b|"#?[0-9A-Fa-f]{6}")' \
-  Alibi/Scene 2>/dev/null | grep -vE '^Alibi/Scene/Kit/Palette\.swift:' || true)"
+  Alibi/Scene 2>/dev/null | grep -vE '^Alibi/Scene/Kit/Palette(\+[A-Za-z]+)?\.swift:' || true)"
 if [[ -n "$COLOR_HITS" ]]; then
-  echo "FAIL: colour literals under Scene/ outside Kit/Palette.swift"
+  echo "FAIL: colour literals under Scene/ outside Kit/Palette*.swift"
   echo "$COLOR_HITS" | sed 's/^/    /'
   FAILURES=$((FAILURES + 1))
 else
-  echo "ok:   colour literals under Scene/ only in Kit/Palette.swift"
+  echo "ok:   colour literals under Scene/ only in Kit/Palette*.swift"
 fi
 
 forbid '\b(UIScreen|UIDevice|userInterfaceIdiom|UIInterfaceOrientation|UIDeviceOrientation|interfaceOrientation)\b' \

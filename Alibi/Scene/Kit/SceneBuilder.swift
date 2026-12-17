@@ -6,6 +6,8 @@ import simd
 enum SceneBuilder {
     typealias P = Palette
 
+    static let halleyLensCaseID = "halley-lens"
+
     // MARK: Plan
 
     /// Column boundaries in x (outer walls at the ends, partitions between).
@@ -33,6 +35,7 @@ enum SceneBuilder {
         case .archive: (0, upperFloor, "ARCHIVE")
         case .domeRoom: (1, upperFloor, "DOME ROOM")
         case .eastStairs: (2, upperFloor, "EAST STAIRS")
+        default: (1, lowerFloor, id.rawValue.uppercased())
         }
         let (x0, x1) = interior(column: column)
         return RoomBuilder(id: id, title: title, origin: [(x0 + x1) / 2, storey, 0], width: x1 - x0,
@@ -184,14 +187,14 @@ enum SceneBuilder {
         // Diorama root.
         var diorama = NodeSpec(name: "diorama", role: .dioramaRoot)
         diorama.children += building()
-        for id in RoomID.allCases { if let r = rooms[id] { diorama.children.append(r.node()) } }
+        for id in RoomID.halleyLens { if let r = rooms[id] { diorama.children.append(r.node()) } }
 
         // Star-chart box lid and the hidden lens, in diorama space.
         let archiveOrigin = room(.archive).origin
         let boxWorld = archiveOrigin + starChartBoxBase
         diorama.children.append(PropBuilder.starChartLid().group(
-            "starChartBox.lid", position: boxWorld + [0, PropBuilder.starChartBoxSize.y, 0], role: .lensBoxLid))
-        diorama.children.append(PropBuilder.lens().group("lens", position: boxWorld + [0, 0.2, 0], role: .lens))
+            "starChartBox.lid", position: boxWorld + [0, PropBuilder.starChartBoxSize.y, 0], role: .hidingLid))
+        diorama.children.append(PropBuilder.lens().group("lens", position: boxWorld + [0, 0.2, 0], role: .prize))
 
         // Lights that live in the diorama.
         let caseWorld = room(.domeRoom).origin + displayCaseBase
@@ -221,7 +224,7 @@ enum SceneBuilder {
                      light: LightSpec(kind: .directional, role: .moon, color: .moon, intensity: moonIntensity, castsShadow: true)),
             diorama,
         ])
-        return SceneBlueprint(root: root, layout: layout(of: root, rooms: rooms))
+        return SceneBlueprint(root: root, layout: layout(of: root, rooms: rooms), caseID: caseFile.id, theme: .observatory)
     }
 
     // MARK: Building: plinth, title, roofs, dome
@@ -303,7 +306,7 @@ enum SceneBuilder {
         // The slit: a dark opening with a few stars showing through. The stage brightens the stars when judging.
         let (opening, specks) = slit(inner: innerR, outer: outerR)
         nodes.append(NodeSpec(name: "building.slit", position: shellBase, shape: opening.shape, material: P.floor,
-                              role: .domeSlit, castsShadow: false, children: [
+                              role: .skyGlow, castsShadow: false, children: [
                                   NodeSpec(name: "building.slit.stars", shape: specks.shape, material: P.glow, castsShadow: false),
                               ]))
         return nodes
@@ -417,9 +420,16 @@ enum SceneBuilder {
         let glass = PropBuilder.displayCaseGlass
         let displayCase = SceneLayout.Box(center: room(.domeRoom).origin + displayCaseBase + glass.center, size: glass.size)
         var roomBoxes: [RoomID: SceneLayout.Box] = [:]
-        for (id, r) in rooms { roomBoxes[id] = r.interior }
+        var titles: [RoomID: String] = [:]
+        for (id, r) in rooms {
+            roomBoxes[id] = r.interior
+            titles[id] = r.title.capitalized
+        }
         return SceneLayout(bounds: bounds ?? SceneLayout.Box(center: .zero, size: .one), rooms: roomBoxes,
                            suspects: suspects, suspectRoom: suspectRoom, evidence: evidence, evidenceRoom: evidenceRoom,
-                           lensBox: lensBox, displayCase: displayCase)
+                           hidingPlace: lensBox, prizeHome: displayCase,
+                           roomOrder: RoomID.halleyLens.filter { rooms[$0] != nil }, roomTitles: titles,
+                           hidingContainer: "starChartBox", prizeRoom: .domeRoom, hidingRoom: .archive,
+                           briefingRoom: .domeRoom)
     }
 }

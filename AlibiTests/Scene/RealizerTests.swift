@@ -41,7 +41,7 @@ import simd
         }
         #expect(scene.evidenceProps.count == 5)
         #expect(scene.lamps.count == 6)
-        #expect(scene.lens != nil && scene.lensBoxLid != nil && scene.domeSlit != nil)
+        #expect(scene.prize != nil && scene.hidingLid != nil && scene.skyGlow != nil)
         for role in [LightSpec.Role.moon, .hero, .selection, .rim] { #expect(scene.lights[role]?.count == 1, "\(role)") }
     }
 
@@ -76,7 +76,7 @@ import simd
         }
         #expect(scene.lamps.count == 2)
         #expect(scene.glows[.domeRoom]?.count == 1)
-        #expect(scene.lens != nil && scene.lensBoxLid != nil && scene.domeSlit != nil)
+        #expect(scene.prize != nil && scene.hidingLid != nil && scene.skyGlow != nil)
         #expect(scene.evidenceProps[StageTestCard.tillLog] != nil)
         #expect(scene.dioramaRoot.name == "diorama")
         let moon = try #require(scene.lights[.moon]?.first)

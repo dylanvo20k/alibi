@@ -29,8 +29,8 @@ struct RevealPanel: View {
         let accused = store.accusationCulprit.map { store.name(of: $0) } ?? "The accused"
         switch store.revealBeat ?? .restored {
         case .accused: return "You named \(accused)."
-        case .archive: return "Down in the archive, a box of star charts…"
-        case .lensFound: return "The Halley Lens, safe all along."
+        case .hidingPlace: return "Down in the archive, a box of star charts…"
+        case .prizeFound: return "The Halley Lens, safe all along."
         case .restored:
             let culprit = store.caseFile.map { store.name(of: $0.solution.culprit) } ?? "the culprit"
             return "Back where it belongs. It was \(culprit)."

@@ -334,7 +334,7 @@ enum SoundLibrary {
             notes([Note(time: 0.05, duration: 2.3, midi: 50, velocity: 0.55, pan: -0.3),
                    Note(time: 0.05, duration: 2.3, midi: 63, velocity: 0.45, pan: 0.3)],
                   .strings(brightness: 0.35, tremolo: 7, attack: 0.15), into: &clip, rng: &rng)
-        case .archive:
+        case .hidingPlace:
             notes([38.0, 45].map { Note(time: 0, duration: 2.4, midi: $0, velocity: 0.55) },
                   .strings(brightness: 0.2, tremolo: 9, attack: 0.4), into: &clip, rng: &rng)
             clip.add(creak(sr: sr, rng: &rng, seconds: 1.1), at: Int(0.5 * sr), gain: 0.5, pan: 0.3)
@@ -342,7 +342,7 @@ enum SoundLibrary {
                 clip.add(knock(sr: sr, rng: &rng, pitch: k % 2 == 0 ? 260 : 220, decay: 0.03), at: Int((0.2 + Double(k) * 0.8) * sr),
                          gain: 0.2, pan: -0.4)
             }
-        case .lensFound:
+        case .prizeFound:
             let arpeggio: [Double] = [74, 78, 81, 86, 90, 93]
             notes(arpeggio.enumerated().map { k, m in
                 Note(time: Double(k) * 0.11, duration: 1.6, midi: m, velocity: 0.4 + 0.05 * Float(k), pan: -0.5 + 0.2 * Float(k))

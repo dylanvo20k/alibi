@@ -35,8 +35,8 @@ import simd
     init(scene: RealizedScene, layout: SceneLayout) {
         self.scene = scene
         self.layout = layout
-        lidRest = scene.lensBoxLid?.transform
-        lensRest = scene.lens?.transform
+        lidRest = scene.hidingLid?.transform
+        lensRest = scene.prize?.transform
     }
 
     // MARK: Start and stop
@@ -70,8 +70,8 @@ import simd
         }
         let dust = coordinator.effects.dust.components[ParticleEmitterComponent.self]?.isEmitting ?? false
         saved = Saved(figureTransforms: transforms, restOrientation: orientations, moods: moods,
-                      lensTransform: scene.lens?.transform, lensEnabled: scene.lens?.isEnabled ?? false,
-                      lidTransform: scene.lensBoxLid?.transform, dustEmitting: dust)
+                      lensTransform: scene.prize?.transform, lensEnabled: scene.prize?.isEnabled ?? false,
+                      lidTransform: scene.hidingLid?.transform, dustEmitting: dust)
         playback = new
         lastBeat = .none
         lastLightKey = nil
@@ -90,11 +90,11 @@ import simd
                 figureEntity.components.set(figure)
             }
         }
-        if let lens = scene.lens {
+        if let lens = scene.prize {
             if let t = saved.lensTransform { lens.transform = t }
             lens.isEnabled = saved.lensEnabled
         }
-        if let lid = scene.lensBoxLid, let t = saved.lidTransform { lid.transform = t }
+        if let lid = scene.hidingLid, let t = saved.lidTransform { lid.transform = t }
         if var d = coordinator.effects.dust.components[ParticleEmitterComponent.self] {
             d.isEmitting = saved.dustEmitting
             coordinator.effects.dust.components.set(d)
@@ -154,7 +154,7 @@ import simd
         }
 
         applyLens(script, at: t)
-        if let lid = scene.lensBoxLid, let rest = lidRest {
+        if let lid = scene.hidingLid, let rest = lidRest {
             var target = rest
             if script.lidOpen(at: t) {
                 target.translation.y += 0.18
@@ -186,11 +186,11 @@ import simd
     // MARK: Lens
 
     private func applyLens(_ script: ReconstructionScript, at t: Double) {
-        guard let lens = scene.lens else { return }
+        guard let lens = scene.prize else { return }
         switch script.lens(at: t) {
         case .onDisplay:
             lens.isEnabled = true
-            lens.setPosition(layout.displayCase.center + [0, layout.displayCase.size.y * 0.1, 0], relativeTo: scene.root)
+            lens.setPosition(layout.prizeHome.center + [0, layout.prizeHome.size.y * 0.1, 0], relativeTo: scene.root)
         case .carried(let suspect):
             guard let entity = scene.interactables[.suspect(suspect)] else { lens.isEnabled = false; return }
             lens.isEnabled = true

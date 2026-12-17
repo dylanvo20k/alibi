@@ -23,7 +23,7 @@ enum RoomAdjacency {
     /// Unordered room pairs that touch.
     static func adjacentRooms(in layout: SceneLayout) -> Set<Set<RoomID>> {
         var result = Set<Set<RoomID>>()
-        let rooms = RoomID.allCases.filter { layout.rooms[$0] != nil }
+        let rooms = layout.orderedRooms
         for (i, a) in rooms.enumerated() {
             for b in rooms[(i + 1)...] where touches(layout.rooms[a]!, layout.rooms[b]!) {
                 result.insert([a, b])

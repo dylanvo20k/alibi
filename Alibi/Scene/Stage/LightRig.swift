@@ -96,7 +96,7 @@ import simd
             }
         }()
         func lamps(_ inFocus: Float, others: Float) {
-            for room in RoomID.allCases {
+            for room in layout.orderedRooms {
                 levels.lamps[room] = (focusRoom == nil || focusRoom == room) ? inFocus : others
             }
         }
@@ -150,13 +150,13 @@ import simd
                     levels.selection = (a, 1.6, .paper, true)
                     if outcome == .wrongCulprit { levels.selection?.level = 0.15 }
                 }
-            case .reveal(.archive):
-                levels.lamps[.archive] = 1
-            case .reveal(.lensFound):
-                levels.lamps[.archive] = 1
+            case .reveal(.hidingPlace):
+                if let room = layout.hidingRoom { levels.lamps[room] = 1 }
+            case .reveal(.prizeFound):
+                if let room = layout.hidingRoom { levels.lamps[room] = 1 }
                 levels.lensLight = levels.warm ? 1.2 : 0.7
             case .reveal(.restored):
-                levels.lamps[.domeRoom] = levels.warm ? 0.8 : 0.4
+                if let room = layout.prizeRoom { levels.lamps[room] = levels.warm ? 0.8 : 0.4 }
                 levels.hero = 1
                 if let c = snapshot.culprit {
                     levels.selection = (c, 1.4, beamColor, true)
@@ -226,7 +226,7 @@ import simd
                 setIntensity(rim, factor: r.level, color: r.color)
             } else if levels.lensLight > 0, let rim = scene.lights[.rim]?.first {
                 rim.isEnabled = true
-                rim.setPosition(layout.lensBox.center + [0, 0.8, 0.5], relativeTo: scene.root)
+                rim.setPosition(layout.hidingPlace.center + [0, 0.8, 0.5], relativeTo: scene.root)
                 rimBase = levels.lensLight
                 setIntensity(rim, factor: levels.lensLight, color: levels.warm ? .lampWarm : .moon)
             } else {
@@ -290,7 +290,7 @@ import simd
     }
 
     private func setSlitGlow(_ on: Bool) {
-        guard let slit = scene.domeSlit else { return }
+        guard let slit = scene.skyGlow else { return }
         let models = [slit] + slit.children.filter { $0.components[ModelComponent.self] != nil }
         for e in models {
             guard var model = e.components[ModelComponent.self] else { continue }

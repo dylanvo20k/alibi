@@ -12,19 +12,36 @@ import Testing
         #expect(simd_distance(Palette.rgb(.brass), SIMD3(0xD4, 0xA6, 0x4A) / 255) < 1e-6)
     }
 
-    @Test(arguments: [PaletteColor.vanceTeal, .parkMustard, .bellBurgundy])
+    static let coats: [PaletteColor] = [.coat1, .coat2, .coat3, .coat4, .coat5, .coat6, .coat7, .coat8]
+
+    @Test(arguments: coats)
     func suspectAccentsContrastWithWalls(_ accent: PaletteColor) {
         #expect(Palette.contrast(accent, .slate) >= 3, "\(accent): \(Palette.contrast(accent, .slate))")
     }
 
+    /// Coat 2 is Halley's mustard, kept for the shipped figure; `mustardIsMoreOrangeThanBrass` covers it.
+    @Test(arguments: coats.filter { $0 != .coat2 })
+    func coatsNeverReadAsBrass(_ coat: PaletteColor) {
+        let d = abs(Palette.hue(coat) - Palette.hue(.brass))
+        #expect(min(d, 360 - d) >= 25, "\(coat)")
+    }
+
+    @Test(arguments: PaletteTheme.allCases)
+    func themesOnlyRetintStructuralSlots(_ theme: PaletteTheme) {
+        #expect(Set(Palette.row(for: theme).keys).isSubset(of: Palette.themedSlots))
+        for color in PaletteColor.allCases where !Palette.themedSlots.contains(color) {
+            #expect(Palette.hex(color, theme: theme) == Palette.hex(color))
+        }
+    }
+
     @Test func accentsAreDistinctFromEachOther() {
-        let accents: [PaletteColor] = [.vanceTeal, .parkMustard, .bellBurgundy]
+        let accents: [PaletteColor] = [.coat1, .coat2, .coat3]
         for a in accents { for b in accents where a != b { #expect(abs(Palette.hue(a) - Palette.hue(b)) > 30) } }
     }
 
     @Test func mustardIsMoreOrangeThanBrass() {
         // Hue angle: lower is redder. Mustard must read as paint, not as the "tap me" metal.
-        #expect(Palette.hue(.parkMustard) + 6 < Palette.hue(.brass))
+        #expect(Palette.hue(.coat2) + 6 < Palette.hue(.brass))
     }
 
     @Test func materialTableFitsTheBudget() {

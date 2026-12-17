@@ -3,20 +3,21 @@
 import Foundation
 
 struct SceneDirector: Sendable {
-    /// The tell: a suspect looks nervous while the player holds something that would break one of
-    /// their stories and has not shown it to them yet (PLAN-3D 1.6).
-    static let tellsEnabled = true
-
-    static func snapshot(from input: SceneInput) -> SceneSnapshot {
+    /// `layout` is the staged diorama's, when there is one; the director never names a case's rooms.
+    /// After its own work it calls each feature director in a fixed order (PLAN-GAME-DELTA, seams).
+    static func snapshot(from input: SceneInput, layout: SceneLayout? = nil) -> SceneSnapshot {
         var snapshot = SceneSnapshot()
         snapshot.evidence = evidenceVisuals(input)
         switch input.phase {
-        case .home:
+        case .title:
             snapshot.focus = .title
             snapshot.lighting = .title
             snapshot.suspects = restingVisuals(input)
+        case .cabinet:
+            snapshot.focus = .cabinet
+            snapshot.lighting = .title
         case .briefing:
-            snapshot.focus = .room(.domeRoom)
+            snapshot.focus = layout?.briefingRoom.map { .room($0) } ?? .overview
             snapshot.lighting = .gala
             snapshot.suspects = suspectVisuals(input)
         case .investigation:
@@ -24,6 +25,11 @@ struct SceneDirector: Sendable {
         case .verdict:
             applyReveal(input, to: &snapshot)
         }
+        snapshot.wing = input.activeWing
+        snapshot.opened = input.opened
+        FaceToFaceDirector.direct(input, layout: layout, into: &snapshot)
+        DeviceDirector.direct(input, layout: layout, into: &snapshot)
+        TutorialDirector.direct(input, layout: layout, into: &snapshot)
         return snapshot
     }
 
@@ -123,7 +129,7 @@ struct SceneDirector: Sendable {
 
         if let lastReply, !lastReply.brokeMemories.isEmpty, !inFlight { return .caught }
 
-        if tellsEnabled, isWorried(suspect, transcript: transcript, held: held, input: input) {
+        if input.tellsEnabled, isWorried(suspect, transcript: transcript, held: held, input: input) {
             return .nervous
         }
 
@@ -198,9 +204,9 @@ struct SceneDirector: Sendable {
         snapshot.focus = .reveal(beat)
         snapshot.lighting = .reveal(outcome)
         snapshot.accused = input.accusationCulprit
-        snapshot.lens = switch beat {
-        case .accused, .archive: .hidden
-        case .lensFound: .risingFromBox
+        snapshot.prize = switch beat {
+        case .accused, .hidingPlace: .hidden
+        case .prizeFound: .risingFromHide
         case .restored: .onDisplay
         }
 
@@ -208,7 +214,7 @@ struct SceneDirector: Sendable {
         if let accused = input.accusationCulprit, suspects[accused] != nil {
             var visual = SuspectVisual()
             switch beat {
-            case .accused, .archive, .lensFound:
+            case .accused, .hidingPlace, .prizeFound:
                 visual.mood = outcome == .solved ? .caught : .evasive
                 visual.isSelected = beat == .accused
             case .restored:

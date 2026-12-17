@@ -67,7 +67,7 @@ import Testing
             guard let shape = v.node.shape, let mesh = MeshMath.mesh(for: shape) else { return nil }
             let moving = (v.ancestors + [v.node]).contains { n in
                 switch n.role {
-                case .interactable?, .lens?, .lensBoxLid?, .figure?: return true
+                case .interactable?,  .prize?, .hidingLid?, .figure?: return true
                 default: return n.light != nil
                 }
             }
@@ -86,8 +86,8 @@ import Testing
         let targets = interactables().map(\.target)
         for s in caseFile.suspects { #expect(targets.filter { $0 == .suspect(s.id) }.count == 1, "\(s.id.rawValue)") }
         for e in caseFile.evidence { #expect(targets.filter { $0 == .evidence(e.id) }.count == 1, "\(e.id.rawValue)") }
-        for r in RoomID.allCases { #expect(targets.filter { $0 == .room(r) }.count == 1, "\(r)") }
-        #expect(targets.count == caseFile.suspects.count + caseFile.evidence.count + RoomID.allCases.count)
+        for r in RoomID.halleyLens { #expect(targets.filter { $0 == .room(r) }.count == 1, "\(r)") }
+        #expect(targets.count == caseFile.suspects.count + caseFile.evidence.count + RoomID.halleyLens.count)
     }
 
     @Test func sceneEvidenceIsTheDiscoverableSetAndTheCaseValidates() {
@@ -102,10 +102,10 @@ import Testing
         #expect(l.suspectRoom == [s("vance"): .domeRoom, s("park"): .keyNook, s("bell"): .reception])
         #expect(l.evidenceRoom == [e("display-case"): .domeRoom, e("till-log"): .giftShop, e("key-log"): .keyNook,
                                    e("coat-ticket"): .reception, e("sale-memo"): .archive])
-        #expect(Set(l.rooms.keys) == Set(RoomID.allCases))
-        #expect(Self.contains(l.rooms[.archive]!, l.lensBox))
-        #expect(Self.contains(l.rooms[.domeRoom]!, l.displayCase))
-        #expect(Self.contains(l.evidence[e("display-case")]!, l.displayCase))
+        #expect(Set(l.rooms.keys) == Set(RoomID.halleyLens))
+        #expect(Self.contains(l.rooms[.archive]!, l.hidingPlace))
+        #expect(Self.contains(l.rooms[.domeRoom]!, l.prizeHome))
+        #expect(Self.contains(l.evidence[e("display-case")]!, l.prizeHome))
     }
 
     @Test func layoutBoxesSitInsideTheirRoomsAndTheBounds() {
@@ -195,10 +195,10 @@ import Testing
     @Test func dioramaHasItsSetPieces() {
         let all = visits()
         #expect(all.filter { $0.node.role == .dioramaRoot }.count == 1)
-        #expect(all.filter { $0.node.role == .lens }.count == 1)
-        #expect(all.filter { $0.node.role == .lensBoxLid }.count == 1)
-        #expect(all.filter { $0.node.role == .domeSlit }.count == 1)
-        for r in RoomID.allCases {
+        #expect(all.filter { $0.node.role == .prize }.count == 1)
+        #expect(all.filter { $0.node.role == .hidingLid }.count == 1)
+        #expect(all.filter { $0.node.role == .skyGlow }.count == 1)
+        for r in RoomID.halleyLens {
             #expect(all.filter { $0.node.role == .roomShell(r) }.count == 1)
             #expect(all.filter { $0.node.role == .lampGlow(r) }.count == 1)
         }
@@ -207,9 +207,9 @@ import Testing
         let sky = all.first { $0.node.name == "sky" }
         #expect(sky != nil && !(sky!.ancestors.contains { $0.role == .dioramaRoot }))
         // The lens starts hidden inside its box.
-        let lens = all.first { $0.node.role == .lens }!
+        let lens = all.first { $0.node.role == .prize }!
         let lensCentre = Self.point(lens.world, .zero)
-        #expect(Self.contains(blueprint.layout.lensBox, SceneLayout.Box(center: lensCentre, size: SIMD3(repeating: 0.2))))
+        #expect(Self.contains(blueprint.layout.hidingPlace, SceneLayout.Box(center: lensCentre, size: SIMD3(repeating: 0.2))))
     }
 
     @Test func lightRigMatchesThePlan() {
@@ -219,7 +219,7 @@ import Testing
         #expect(roles.filter { $0 == .hero }.count == 1)
         #expect(roles.filter { $0 == .selection }.count == 1)
         #expect(roles.filter { $0 == .rim }.count == 1)
-        for r in RoomID.allCases { #expect(roles.filter { $0 == .roomLamp(r) }.count == 1) }
+        for r in RoomID.halleyLens { #expect(roles.filter { $0 == .roomLamp(r) }.count == 1) }
         #expect(Set(lights.filter(\.0.castsShadow).map(\.0.role)) == [.moon, .hero])
         for (l, _) in lights where l.role != .moon && l.role != .hero && l.role != .selection {
             if case let .point(radius) = l.kind { #expect(radius <= 3.5) } else { Issue.record("\(l.role) is not a point light") }
@@ -227,7 +227,7 @@ import Testing
         // The hero spot aims at the display case.
         let (_, heroWorld) = lights.first { $0.0.role == .hero }!
         let from = Self.point(heroWorld, .zero), ahead = Self.point(heroWorld, [0, 0, -1])
-        let toCase = simd_normalize(blueprint.layout.displayCase.center - from)
+        let toCase = simd_normalize(blueprint.layout.prizeHome.center - from)
         #expect(simd_dot(simd_normalize(ahead - from), toCase) > 0.995)
         // The moon comes from the upper right front.
         let (_, moonWorld) = lights.first { $0.0.role == .moon }!
@@ -247,7 +247,7 @@ import Testing
         for v in visits() where v.node.material?.color == .brass {
             let allowed = (v.ancestors + [v.node]).contains { n in
                 switch n.role {
-                case .evidenceProp?, .lens?: return true
+                case .evidenceProp?,  .prize?: return true
                 default: return n.name.hasPrefix("building.")
                 }
             }
@@ -310,6 +310,6 @@ import Testing
         c.suspects = []
         let b = SceneBuilder.halleyLens(caseFile: c)
         #expect(b.layout.evidence.isEmpty && b.layout.suspects.isEmpty)
-        #expect(b.layout.rooms.count == RoomID.allCases.count)
+        #expect(b.layout.rooms.count == RoomID.halleyLens.count)
     }
 }

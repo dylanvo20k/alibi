@@ -54,12 +54,12 @@ fileprivate enum SceneFixture {
         let unit = SceneLayout.Box(center: .zero, size: [1, 1, 1])
         return SceneLayout(
             bounds: unit,
-            rooms: Dictionary(uniqueKeysWithValues: RoomID.allCases.map { ($0, unit) }),
+            rooms: Dictionary(uniqueKeysWithValues: RoomID.halleyLens.map { ($0, unit) }),
             suspects: [ada: unit, bob: unit],
             suspectRoom: [ada: .domeRoom, bob: .reception],
             evidence: [till: unit, note: unit],
             evidenceRoom: [till: .giftShop, note: .archive],
-            lensBox: unit, displayCase: unit)
+            hidingPlace: unit, prizeHome: unit, briefingRoom: .domeRoom)
     }()
 }
 
@@ -281,7 +281,7 @@ struct GameStoreSceneTests {
         #expect(store.revealBeat == .restored)
         #expect(store.isRevealComplete)
         #expect(store.sceneSnapshot.culprit == F.ada)
-        #expect(store.sceneSnapshot.lens == .onDisplay)
+        #expect(store.sceneSnapshot.prize == .onDisplay)
         store.take(F.note)                           // the game is closed
         #expect(!store.hasTaken(F.note))
     }
@@ -303,7 +303,7 @@ struct GameStoreSceneTests {
         #expect(store.revealBeat == nil)
         #expect(!store.isRevealComplete)
         #expect(store.accusationCulprit == nil)
-        #expect(store.sceneInput.phase == .home)
+        #expect(store.sceneInput.phase == .title)
         #expect(store.sceneSnapshot.focus == .title)
     }
 
@@ -357,7 +357,7 @@ struct ScenePlaythroughTests {
         #expect(store.state?.verdict?.rules.outcome == .solved)
         #expect(store.isRevealComplete)
         #expect(store.sceneSnapshot.culprit == SuspectID(rawValue: "vance"))
-        #expect(store.sceneSnapshot.lens == .onDisplay)
+        #expect(store.sceneSnapshot.prize == .onDisplay)
     }
 
     @Test func eachStepIsReachable() async throws {

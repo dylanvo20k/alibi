@@ -49,8 +49,8 @@ enum ReconstructionPlanner {
             lens = lensState(after: fact.text, actors: actors, current: lens)
             // Whoever takes or hides the lens walks to the case or the box, not to their usual mark.
             let prop: SceneLayout.Box? = switch lens {
-            case .carried where lens != before: layout.displayCase
-            case .hidden where lens != before: layout.lensBox
+            case .carried where lens != before: layout.prizeHome
+            case .hidden where lens != before: layout.hidingPlace
             default: nil
             }
             let start = cursor
@@ -172,7 +172,7 @@ enum ReconstructionPlanner {
 
         /// The room containing a point (by x and storey).
         func room(at p: SIMD3<Float>) -> RoomID? {
-            RoomID.allCases.first { id in
+            rooms.keys.sorted { $0.rawValue < $1.rawValue }.first { id in
                 guard let box = rooms[id] else { return false }
                 let lo = box.center - box.size / 2, hi = box.center + box.size / 2
                 return p.x >= lo.x - 0.1 && p.x <= hi.x + 0.1 && p.y >= lo.y - 0.3 && p.y < hi.y - 0.3

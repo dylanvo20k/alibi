@@ -41,8 +41,8 @@ enum StageTestCard {
                                                                  material: MaterialSpec(color: .lampWarm, finish: .emissive),
                                                                  role: .lampGlow(room), castsShadow: false)]))
         }
-        diorama.children.append(figure(vance, at: [-2.0, floorTop, 0.3], coat: .vanceTeal, height: 1.75))
-        diorama.children.append(figure(park, at: [1.4, floorTop, 0.6], coat: .parkMustard, height: 1.5))
+        diorama.children.append(figure(vance, at: [-2.0, floorTop, 0.3], coat: .coat1, height: 1.75))
+        diorama.children.append(figure(park, at: [1.4, floorTop, 0.6], coat: .coat2, height: 1.5))
 
         // Evidence: a till log on a pedestal.
         diorama.children.append(NodeSpec(name: "pedestal", position: [-0.8, floorTop + 0.45, 0.9],
@@ -68,16 +68,16 @@ enum StageTestCard {
                                          material: MaterialSpec(color: .paper, finish: .glass), castsShadow: false))
         diorama.children.append(NodeSpec(name: "lensBox", position: [2.2, floorTop + 0.15, -1.5],
                                          shape: .box(size: [0.6, 0.3, 0.4], cornerRadius: 0), material: matte(.walnut)))
-        diorama.children.append(NodeSpec(name: "lensBoxLid", position: [2.2, floorTop + 0.32, -1.5],
+        diorama.children.append(NodeSpec(name: "hidingLid", position: [2.2, floorTop + 0.32, -1.5],
                                          shape: .box(size: [0.62, 0.04, 0.42], cornerRadius: 0),
-                                         material: matte(.walnut), role: .lensBoxLid))
+                                         material: matte(.walnut), role: .hidingLid))
         diorama.children.append(NodeSpec(name: "lens", position: [2.2, floorTop + 0.2, -1.5],
                                          shape: .lathe(profile: [[0, -0.03], [0.09, -0.01], [0.1, 0.0], [0.09, 0.01], [0, 0.03]],
                                                        segments: 16, sweepRadians: 2 * .pi, smooth: false),
-                                         material: MaterialSpec(color: .brass, finish: .metal), role: .lens))
-        diorama.children.append(NodeSpec(name: "domeSlit", position: [0, 3.35, -2.3],
+                                         material: MaterialSpec(color: .brass, finish: .metal), role: .prize))
+        diorama.children.append(NodeSpec(name: "skyGlow", position: [0, 3.35, -2.3],
                                          shape: .box(size: [0.5, 0.1, 0.1], cornerRadius: 0),
-                                         material: MaterialSpec(color: .moon, finish: .emissive), role: .domeSlit))
+                                         material: MaterialSpec(color: .moon, finish: .emissive), role: .skyGlow))
         diorama.children.append(NodeSpec(name: "title", position: [0, -0.15, 2.71],
                                          shape: .text("TEST CARD", height: 0.14, depth: 0.02),
                                          material: MaterialSpec(color: .brass, finish: .metal)))
@@ -169,7 +169,7 @@ enum StageTestCard {
             suspectRoom: [vance: .domeRoom, park: .keyNook],
             evidence: [tillLog: Box(center: [-0.8, floorTop + 0.95, 0.9], size: [0.3, 0.1, 0.25])],
             evidenceRoom: [tillLog: .domeRoom],
-            lensBox: Box(center: [2.2, floorTop + 0.17, -1.5], size: [0.62, 0.34, 0.42]),
-            displayCase: Box(center: [-1.0, floorTop + 0.75, -1.6], size: [0.6, 1.5, 0.6]))
+            hidingPlace: Box(center: [2.2, floorTop + 0.17, -1.5], size: [0.62, 0.34, 0.42]),
+            prizeHome: Box(center: [-1.0, floorTop + 0.75, -1.6], size: [0.6, 1.5, 0.6]))
     }
 }

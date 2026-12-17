@@ -85,10 +85,10 @@ import simd
         let take = try #require(script.beats.first { $0.caption.contains("takes the lens") })
         // The thief stands at the case to take the lens and at the box to hide it.
         let atCase = try #require(script.pose(of: Self.vance, at: take.arrival))
-        #expect(abs(atCase.feet.x - layout.displayCase.center.x) < layout.displayCase.size.x / 2 + 0.6)
+        #expect(abs(atCase.feet.x - layout.prizeHome.center.x) < layout.prizeHome.size.x / 2 + 0.6)
         let hideBeat = try #require(script.beats.first { $0.caption.contains("puts the lens") })
         let atBox = try #require(script.pose(of: Self.vance, at: hideBeat.arrival))
-        #expect(abs(atBox.feet.x - layout.lensBox.center.x) < layout.lensBox.size.x / 2 + 0.6)
+        #expect(abs(atBox.feet.x - layout.hidingPlace.center.x) < layout.hidingPlace.size.x / 2 + 0.6)
         #expect(take.lensAfter == .carried(by: Self.vance))
         #expect(take.room == .domeRoom)
         let hide = try #require(script.beats.first { $0.caption.contains("puts the lens") })

@@ -18,6 +18,7 @@ enum Ambience: String, CaseIterable, Sendable {
         case .keyNook: .clock
         case .eastStairs: .stairs
         case nil: .night
+        default: .gala
         }
     }
 }

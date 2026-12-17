@@ -55,7 +55,7 @@ struct PeopleTab: View {
 
     private var rooms: [RoomID] {
         guard let layout = store.sceneLayout else { return [] }
-        return RoomID.allCases.filter { room in layout.evidenceRoom.values.contains(room) }
+        return layout.orderedRooms.filter { room in layout.evidenceRoom.values.contains(room) }
     }
 
     private func items(in room: RoomID) -> [Evidence] {

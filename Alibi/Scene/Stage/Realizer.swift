@@ -14,10 +14,16 @@ import simd
     var glows: [RoomID: [Entity]] = [:]
     var lights: [LightSpec.Role: [Entity]] = [:]
     var lightSpecs: [ObjectIdentifier: LightSpec] = [:]
-    var lens: Entity?
-    var lensBoxLid: Entity?
-    var domeSlit: Entity?
+    var prize: Entity?
+    var hidingLid: Entity?
+    var skyGlow: Entity?
     var roomShells: [RoomID: Entity] = [:]
+    var wings: [WingID: Entity] = [:]
+    var wingProxies: [WingID: Entity] = [:]
+    /// Lids, drawers and doors by container ID (driven by `OpeningsPlugin`).
+    var openings: [String: Entity] = [:]
+    /// Façade panels: `true` is the left panel (driven by `FacadePlugin`).
+    var facade: [Bool: Entity] = [:]
     var entityCount = 0
     var modelCount = 0
     var triangleCount = 0
@@ -140,10 +146,14 @@ import simd
                 case .evidenceProp(let id): scene.evidenceProps[id] = entity
                 case .roomShell(let room): scene.roomShells[room] = entity
                 case .dioramaRoot: scene.dioramaRoot = entity
-                case .lens: scene.lens = entity
-                case .lensBoxLid: scene.lensBoxLid = entity
-                case .domeSlit: scene.domeSlit = entity
+                case .prize: scene.prize = entity
+                case .hidingLid: scene.hidingLid = entity
+                case .skyGlow: scene.skyGlow = entity
                 case .lampGlow(let room): scene.glows[room, default: []].append(entity)
+                case .wing(let id): scene.wings[id] = entity
+                case .wingProxy(let id): scene.wingProxies[id] = entity
+                case .opening(let id): scene.openings[id] = entity
+                case .facade(let left): scene.facade[left] = entity
                 }
             }
             if let spec = LightRig.spec(of: entity) {
@@ -175,6 +185,10 @@ import simd
             case .suspect(let id): return "Suspect: \(id.rawValue)"
             case .evidence(let id): return "Evidence: \(id.rawValue)"
             case .background: return "Scene"
+            case .wing(let wing): return "Wing: \(wing.rawValue)"
+            case .container(let id): return "Container: \(id)"
+            case .caseModel(let id): return "Case: \(id)"
+            case .coldCaseDrawer: return "Cold cases"
             }
         }
     }

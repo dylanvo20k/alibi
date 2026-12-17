@@ -68,6 +68,10 @@ import os
         case .suspect(let s): return "suspect:\(s.rawValue)"
         case .evidence(let e): return "evidence:\(e.rawValue)"
         case .background: return "background"
+        case .wing(let w): return "wing:\(w.rawValue)"
+        case .container(let c): return "container:\(c)"
+        case .caseModel(let c): return "caseModel:\(c)"
+        case .coldCaseDrawer: return "coldCaseDrawer"
         }
     }
 
@@ -75,7 +79,7 @@ import os
 
     nonisolated static func allStates() -> [String] {
         var states = ["title", "briefing", "overview"]
-        states += RoomID.allCases.map { "room-\($0.rawValue)" }
+        states += RoomID.halleyLens.map { "room-\($0.rawValue)" }
         for s in ["vance", "park", "bell"] {
             states += Mood.allCases.map { "suspect-\(s)-\($0.rawValue)" }
         }
@@ -88,8 +92,8 @@ import os
     nonisolated static func name(of beat: RevealBeat) -> String {
         switch beat {
         case .accused: return "accused"
-        case .archive: return "archive"
-        case .lensFound: return "lensFound"
+        case .hidingPlace: return "hidingPlace"
+        case .prizeFound: return "lensFound"
         case .restored: return "restored"
         }
     }
@@ -140,7 +144,7 @@ import os
         let rest = parts[1]
         switch parts[0] {
         case "room":
-            guard let room = RoomID(rawValue: rest) else { return nil }
+            let room = RoomID(rest)
             s.focus = .room(room)
             s.lighting = .gala
             return s
@@ -169,12 +173,12 @@ import os
             switch beat {
             case .accused:
                 s.suspects[culprit] = SuspectVisual(mood: .caught, activity: .idle, isSelected: false)
-            case .archive:
-                s.lens = .hidden
-            case .lensFound:
-                s.lens = .risingFromBox
+            case .hidingPlace:
+                s.prize = .hidden
+            case .prizeFound:
+                s.prize = .risingFromHide
             case .restored:
-                s.lens = .onDisplay
+                s.prize = .onDisplay
                 s.culprit = culprit
                 s.suspects[culprit] = SuspectVisual(mood: .caught, activity: .idle, isSelected: false, isSubdued: true)
             }

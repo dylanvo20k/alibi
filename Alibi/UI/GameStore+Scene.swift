@@ -14,7 +14,7 @@ extension GameStore {
 
     var sceneInput: SceneInput {
         let scenePhase: SceneInput.Phase = switch phase {
-        case .home: .home
+        case .home: .title
         case .briefing: .briefing
         case .investigation: .investigation
         case .verdict: .verdict
@@ -33,11 +33,12 @@ extension GameStore {
             focusedRoom: focusedRoom,
             accusationOpen: accusationOpen,
             accusationCulprit: accusationCulprit,
-            revealBeat: revealBeat)
+            revealBeat: revealBeat,
+            tellsEnabled: caseFile?.meta.tellAllowed ?? true)
     }
 
     var sceneSnapshot: SceneSnapshot {
-        let snapshot = SceneDirector.snapshot(from: sceneInput)
+        let snapshot = SceneDirector.snapshot(from: sceneInput, layout: sceneLayout)
         guard phase == .investigation, !accusationOpen else { return snapshot }
         return PressurePosture.apply(pressure.stances, to: snapshot)
     }
@@ -77,6 +78,8 @@ extension GameStore {
             focusRoom(room)
         case .background:
             stepBack()
+        case .wing, .container, .caseModel, .coldCaseDrawer:
+            return   // wings, openings and the cabinet arrive with CORE and UI (PLAN-GAME-DELTA)
         }
     }
 
@@ -86,7 +89,8 @@ extension GameStore {
         case .room(let room): room
         case .suspect(let id): sceneLayout?.suspectRoom[id]
         case .evidence(let id): sceneLayout?.evidenceRoom[id]
-        case .background: nil
+        case .background, .wing, .caseModel, .coldCaseDrawer: nil
+        case .container(let id): sceneLayout?.containerRoom[id]
         }
     }
 }

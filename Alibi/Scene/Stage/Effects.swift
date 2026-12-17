@@ -22,7 +22,7 @@ import simd
     private var presentedRest: SIMD3<Float> = .zero
     private var lidRest: Transform?
     private var lensRest: Transform?
-    private var lensLocation: LensLocation = .hidden
+    private var lensLocation: PrizeLocation = .hidden
     private var lensAge: Double = 10
     private var clock: Double = 0
 
@@ -36,9 +36,9 @@ import simd
         self.layout = layout
         self.materials = materials
         for (id, prop) in scene.evidenceProps { propRest[id] = prop.transform }
-        lidRest = scene.lensBoxLid?.transform
-        lensRest = scene.lens?.transform
-        scene.lens?.isEnabled = false
+        lidRest = scene.hidingLid?.transform
+        lensRest = scene.prize?.transform
+        scene.prize?.isEnabled = false
         buildGlints()
         buildParticles()
     }
@@ -132,13 +132,13 @@ import simd
 
     // MARK: Lens
 
-    func apply(lens: LensLocation, focus: CameraFocus, frozen: Bool) {
+    func apply(lens: PrizeLocation, focus: CameraFocus, frozen: Bool) {
         let lidOpen: Bool = {
             if lens != .hidden { return true }
-            if case .reveal(let beat) = focus { return beat.rawValue >= RevealBeat.archive.rawValue }
+            if case .reveal(let beat) = focus { return beat.rawValue >= RevealBeat.hidingPlace.rawValue }
             return false
         }()
-        if let lid = scene.lensBoxLid, let rest = lidRest {
+        if let lid = scene.hidingLid, let rest = lidRest {
             var target = rest
             if lidOpen {
                 target.translation.y += 0.18
@@ -151,12 +151,12 @@ import simd
         guard lens != lensLocation else { return }
         let previous = lensLocation
         lensLocation = lens
-        guard let entity = scene.lens, let rest = lensRest else { return }
+        guard let entity = scene.prize, let rest = lensRest else { return }
         switch lens {
         case .hidden:
             entity.isEnabled = false
             entity.transform = rest
-        case .risingFromBox:
+        case .risingFromHide:
             entity.isEnabled = true
             var risen = rest
             risen.translation.y += 0.45
@@ -169,7 +169,7 @@ import simd
             }
         case .onDisplay:
             entity.isEnabled = true
-            let world = layout.displayCase.center + [0, layout.displayCase.size.y * 0.1, 0]
+            let world = layout.prizeHome.center + [0, layout.prizeHome.size.y * 0.1, 0]
             entity.setPosition(world, relativeTo: scene.root)
             if previous == .hidden, !frozen { fireBurst(at: world, color: .lampWarm) }
         }
@@ -216,7 +216,7 @@ import simd
         d.mainEmitter.color = .constant(.single(StageMaterials.uiColor(.lampWarm, alpha: 0.6)))
         dust.components.set(d)
         dust.name = "stage.dust"
-        dust.position = layout.displayCase.center + [0, 0.8, 0]
+        dust.position = layout.prizeHome.center + [0, 0.8, 0]
         scene.root.addChild(dust)
     }
 

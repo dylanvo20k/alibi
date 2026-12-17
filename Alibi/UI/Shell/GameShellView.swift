@@ -139,8 +139,8 @@ struct GameShellView: View {
     /// Builds the diorama once (it is the same for the whole launch) and gives the store its layout, for
     /// stepping back to a room and for the room list.
     private func prepareLayout() {
-        guard blueprint == nil, let caseFile = store.caseFile ?? store.availableCases().first else { return }
-        let built = SceneBuilder.halleyLens(caseFile: caseFile)
+        guard blueprint == nil, let caseFile = store.caseFile ?? store.availableCases().first,
+              let built = DioramaCatalog.blueprint(for: caseFile) else { return }
         blueprint = built
         store.sceneLayout = built.layout
     }

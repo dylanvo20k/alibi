@@ -180,7 +180,7 @@ struct RewindTimelineTests {
     @Test func spotsSitOnTheFloorInsideEachRoom() throws {
         let caseFile = try EngineFixtures.shippedHalley()
         let layout = SceneBuilder.halleyLens(caseFile: caseFile).layout
-        for room in RoomID.allCases {
+        for room in RoomID.halleyLens {
             var seen: [SIMD3<Float>] = []
             for slot in 0..<3 {
                 let p = try #require(RewindSpots.floor(in: room, slot: slot, layout: layout))

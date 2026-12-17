@@ -139,7 +139,7 @@ struct AudioCueMapperTests {
         #expect(entered == [.reveal(.accused)])
         var verdict = judging
         verdict.phase = .verdict
-        verdict.revealBeat = .lensFound
+        verdict.revealBeat = .prizeFound
         verdict.outcome = .wrongCulprit
         #expect(cues(verdict) { $0.revealBeat = .restored } == [.reveal(.restored), .verdict(.wrongCulprit)])
         #expect(AudioCueMapper.haptic(for: .verdict(.wrongCulprit)) == .verdict(.wrongCulprit))

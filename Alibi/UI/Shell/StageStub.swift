@@ -16,7 +16,7 @@ struct StageStub: View {
                         .font(.caption.monospaced())
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    targets("Rooms", RoomID.allCases.map { (SceneTarget.room($0), $0.displayName) })
+                    targets("Rooms", RoomID.halleyLens.map { (SceneTarget.room($0), $0.displayName) })
                     if let caseFile {
                         targets("Figures", caseFile.suspects.map { (SceneTarget.suspect($0.id), $0.name) })
                         targets("Props", caseFile.evidence.map { (SceneTarget.evidence($0.id), label(for: $0)) })
@@ -47,7 +47,7 @@ struct StageStub: View {
     }
 
     private var summary: String {
-        var lines = ["focus \(snapshot.focus)", "light \(snapshot.lighting)", "lens \(snapshot.lens.rawValue)"]
+        var lines = ["focus \(snapshot.focus)", "light \(snapshot.lighting)", "lens \(snapshot.prize.rawValue)"]
         if let accused = snapshot.accused { lines.append("accused \(accused.rawValue)") }
         if let culprit = snapshot.culprit { lines.append("culprit \(culprit.rawValue)") }
         if let presented = snapshot.presented {

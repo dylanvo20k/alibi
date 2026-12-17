@@ -29,8 +29,14 @@ struct ShotPlanner: Sendable {
         switch focus {
         case .title:
             return ([layout.bounds], 24, 8, 34)
-        case .overview:
+        case .overview, .cabinet:
             return ([layout.bounds], 0, 12, 34)
+        case .container(let id):
+            guard let box = layout.containers[id] else { return ([layout.bounds], 0, 12, 34) }
+            return ([grown(box, toAtLeast: [0.9, 0.9, 0.9], keepFloor: true)], 0, 24, 30)
+        case .faceToFace(let host, let visitor):
+            let boxes = [host, visitor].compactMap { layout.suspects[$0] }
+            return (boxes.isEmpty ? [layout.bounds] : boxes, 6, 6, 30)
         case .room(let room):
             return ([layout.rooms[room] ?? layout.bounds], 0, 10, 34)
         case .suspect(let id):
@@ -45,12 +51,12 @@ struct ShotPlanner: Sendable {
         case .reveal(.accused):
             let boxes = Array(layout.suspects.values)
             return (boxes.isEmpty ? [layout.bounds] : boxes, 0, 8, 30)
-        case .reveal(.archive):
-            return ([layout.rooms[.archive] ?? layout.bounds], -10, 10, 32)
-        case .reveal(.lensFound):
-            return ([grown(layout.lensBox, toAtLeast: [1.2, 1.2, 1.2], keepFloor: true)], 0, 18, 30)
+        case .reveal(.hidingPlace):
+            return ([layout.hidingRoom.flatMap { layout.rooms[$0] } ?? layout.bounds], -10, 10, 32)
+        case .reveal(.prizeFound):
+            return ([grown(layout.hidingPlace, toAtLeast: [1.2, 1.2, 1.2], keepFloor: true)], 0, 18, 30)
         case .reveal(.restored):
-            return ([grown(layout.displayCase, toAtLeast: [2.4, 2.4, 2.4], keepFloor: true)], 0, 10, 32)
+            return ([grown(layout.prizeHome, toAtLeast: [2.4, 2.4, 2.4], keepFloor: true)], 0, 10, 32)
         }
     }
 

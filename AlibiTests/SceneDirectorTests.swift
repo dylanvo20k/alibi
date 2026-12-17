@@ -51,17 +51,17 @@ struct SceneDirectorTests {
 
     @Test func homeIsTheTitleShot() throws {
         let c = try caseFile()
-        let s = SceneDirector.snapshot(from: input(.home, c))
+        let s = SceneDirector.snapshot(from: input(.title, c))
         #expect(s.focus == .title)
         #expect(s.lighting == .title)
         #expect(s.suspects.values.allSatisfy { $0 == SuspectVisual() })
         #expect(s.evidence.count == 5)
         #expect(s.evidence.values.allSatisfy { $0 == .undiscovered })
-        #expect(s.lens == .hidden)
+        #expect(s.prize == .hidden)
     }
 
     @Test func homeWithNoCaseIsEmpty() {
-        let input = SceneInput(phase: .home, caseFile: nil, state: nil, selectedSuspect: nil, answeringSuspect: nil,
+        let input = SceneInput(phase: .title, caseFile: nil, state: nil, selectedSuspect: nil, answeringSuspect: nil,
                                isStreaming: false, talkPulse: 0, pendingMove: nil, isJudging: false, examining: nil,
                                focusedRoom: nil, accusationOpen: false, accusationCulprit: nil, revealBeat: nil)
         let s = SceneDirector.snapshot(from: input)
@@ -69,8 +69,10 @@ struct SceneDirectorTests {
     }
 
     @Test func briefingFliesIntoTheDomeRoom() throws {
-        let s = SceneDirector.snapshot(from: input(.briefing, try caseFile()))
+        let c = try caseFile()
+        let s = SceneDirector.snapshot(from: input(.briefing, c), layout: SceneBuilder.halleyLens(caseFile: c).layout)
         #expect(s.focus == .room(.domeRoom))
+        #expect(SceneDirector.snapshot(from: input(.briefing, c)).focus == .overview)   // no layout: no room names
         #expect(s.lighting == .gala)
     }
 
@@ -192,7 +194,7 @@ struct SceneDirectorTests {
     }
 
     @Test func nervousOnlyWhenHoldingAnUnpresentedBreaker() throws {
-        #expect(SceneDirector.tellsEnabled)
+        #expect(input(.investigation, try caseFile()).tellsEnabled)
         let c = try caseFile()
         var state = GameState(caseFile: c)
         _ = state.collect(displayCase)                // breaks nothing
@@ -345,20 +347,20 @@ struct SceneDirectorTests {
         let c = try caseFile()
         let culprit = c.solution.culprit
         let accused = outcome == .wrongCulprit ? bell : culprit
-        let lens: [RevealBeat: LensLocation] = [.accused: .hidden, .archive: .hidden,
-                                                 .lensFound: .risingFromBox, .restored: .onDisplay]
+        let lens: [RevealBeat: PrizeLocation] = [.accused: .hidden, .hidingPlace: .hidden,
+                                                 .prizeFound: .risingFromHide, .restored: .onDisplay]
         for beat in RevealBeat.allCases {
             let s = SceneDirector.snapshot(from: revealInput(c, outcome: outcome, accused: accused, beat: beat))
             #expect(s.focus == .reveal(beat))
             #expect(s.lighting == .reveal(outcome))
             #expect(s.accused == accused)
-            #expect(s.lens == lens[beat])
+            #expect(s.prize == lens[beat])
             #expect(s.culprit == (beat == .restored ? culprit : nil))
             switch beat {
             case .accused:
                 #expect(mood(s, accused) == (outcome == .solved ? .caught : .evasive))
                 #expect(s.suspects[accused]?.isSelected == true)
-            case .archive, .lensFound:
+            case .hidingPlace, .prizeFound:
                 #expect(mood(s, accused) == (outcome == .solved ? .caught : .evasive))
                 #expect(s.suspects[accused]?.isSelected == false)
             case .restored:
@@ -380,12 +382,12 @@ struct SceneDirectorTests {
         let c = try caseFile()
         let s = SceneDirector.snapshot(from: revealInput(c, outcome: .solved, accused: vance, beat: nil))
         #expect(s.focus == .reveal(.restored))
-        #expect(s.lens == .onDisplay)
+        #expect(s.prize == .onDisplay)
     }
 
     @Test func revealKeepsTakenEvidenceTagged() throws {
         let c = try caseFile()
-        var i = revealInput(c, outcome: .solved, accused: vance, beat: .archive)
+        var i = revealInput(c, outcome: .solved, accused: vance, beat: .hidingPlace)
         _ = i.state?.collect(tillLog)
         i.examining = tillLog                          // stale close-up is ignored after the verdict
         let s = SceneDirector.snapshot(from: i)
