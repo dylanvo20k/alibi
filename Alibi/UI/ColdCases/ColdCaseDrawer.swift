@@ -76,7 +76,7 @@ private struct CompactToday: View {
             Text(entry.caseFile.title)
                 .caseTitleStyle(.title3)
             HStack(spacing: 8) {
-                DifficultyPips(level: entry.difficulty, size: 6)
+                ColdDifficultyPips(level: entry.difficulty, size: 6)
                 Text(entry.location)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -86,7 +86,7 @@ private struct CompactToday: View {
 
     @ViewBuilder private var button: some View {
         if let record = entry.record {
-            Button(action: onOpen) { StarRow(stars: record.stars) }
+            Button(action: onOpen) { ColdStarRow(stars: record.stars) }
                 .buttonStyle(.bordered)
                 .tint(Theme.accent)
                 .accessibilityLabel("Replay today's file, \(record.stars) of 3 stars")
@@ -126,7 +126,7 @@ private struct TodayCard: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             HStack(spacing: 10) {
-                DifficultyPips(level: entry.difficulty)
+                ColdDifficultyPips(level: entry.difficulty)
                 Text("\(file.suspects.count) suspects · \(file.evidence.count) clues · par \(file.meta.parQuestions)")
                     .font(.footnote.monospaced())
                     .foregroundStyle(.secondary)
@@ -136,7 +136,7 @@ private struct TodayCard: View {
             }
             if let record = entry.record {
                 HStack {
-                    StarRow(stars: record.stars)
+                    ColdStarRow(stars: record.stars)
                     Text(record.isSolved ? "Closed in \(record.questions) questions" : "Wrong suspect named")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -231,7 +231,7 @@ private struct DayTile: View {
                     .font(.caption2)
                     .foregroundStyle(record.isSolved ? Theme.accent : Theme.alarm)
             } else {
-                DifficultyPips(level: entry.difficulty, size: 4)
+                ColdDifficultyPips(level: entry.difficulty, size: 4)
                     .padding(.vertical, 3)
             }
         }
@@ -257,7 +257,7 @@ private struct DayRow: View {
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
-            if let record = entry.record { StarRow(stars: record.stars) } else { DifficultyPips(level: entry.difficulty) }
+            if let record = entry.record { ColdStarRow(stars: record.stars) } else { ColdDifficultyPips(level: entry.difficulty) }
         }
         .padding(10)
         .background(Theme.raised.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
@@ -277,7 +277,7 @@ private struct DayRow: View {
 
 // MARK: - Marks
 
-private struct DifficultyPips: View {
+private struct ColdDifficultyPips: View {
     let level: Int
     var size: CGFloat = 7
 
@@ -294,7 +294,7 @@ private struct DifficultyPips: View {
     }
 }
 
-private struct StarRow: View {
+private struct ColdStarRow: View {
     let stars: Int
 
     var body: some View {
