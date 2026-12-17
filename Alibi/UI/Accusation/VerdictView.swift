@@ -35,6 +35,8 @@ struct VerdictSummaryView: View {
                     }
                 }
 
+                ConfessionSection()
+
                 VStack(alignment: .leading, spacing: 0) {
                     GradeRow(title: "Motive", support: verdict.motive,
                              satisfied: verdict.rules.satisfied.contains(.motive))

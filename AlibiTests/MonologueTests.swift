@@ -48,88 +48,49 @@ struct MonologuePlannerTests {
         #expect(MonologuePlanner.lead(caseFile: caseFile, state: state) == .firstLook)
     }
 
-    @Test func heldBreakerForAnUnaskedSubjectIsAProbe() throws {
-        var (caseFile, state) = try M.game()
-        _ = state.collect(M.till)
-        let lead = MonologuePlanner.lead(caseFile: caseFile, state: state)
-        guard case .probe(let suspect, _, _, let item) = lead else {
-            Issue.record("Expected a probe, got \(lead)"); return
-        }
-        #expect(suspect == M.vance)
-        #expect(item == "gift shop till log")
-    }
-
-    @Test func heardStoryPlusBreakerIsAConfrontation() throws {
+    @Test func everyStrengthWordsTheRoutesFirstStep() throws {
         var (caseFile, state) = try M.game()
         _ = state.collect(M.till)
         _ = M.hear(&state, from: M.vance, "I was in the gift shop counting the till.", claims: ["vance-whereabouts/cover"])
-        let lead = MonologuePlanner.lead(caseFile: caseFile, state: state)
+        let route = try #require(HintRoute.plan(caseFile: caseFile, state: state))
+        let step = try #require(route.first)
+        let heard = MonologuePlanner.heardClaims(state)
+        for strength in [HintStrength.nudge, .direction, .answer] {
+            let lead = MonologuePlanner.lead(caseFile: caseFile, state: state, strength: strength)
+            #expect(lead == MonologuePlanner.word(step, strength: strength, caseFile: caseFile, state: state,
+                                                  heard: heard, rooms: [:]))
+            #expect(lead.strength == strength)
+        }
+    }
+
+    @Test func confrontationQuotesTheStoryThePlayerHeard() throws {
+        var (caseFile, state) = try M.game()
+        _ = state.collect(M.till)
+        _ = M.hear(&state, from: M.vance, "I was in the gift shop counting the till.", claims: ["vance-whereabouts/cover"])
+        let heard = MonologuePlanner.heardClaims(state)
+        let lead = MonologuePlanner.word(.present(.evidence(M.till), to: M.vance), strength: .answer,
+                                         caseFile: caseFile, state: state, heard: heard, rooms: [:])
         #expect(lead == .confront(suspect: M.vance, name: "Dr. Imogen Vance",
                                   story: "I was in the gift shop counting the till.", item: "gift shop till log"))
         #expect(lead.suspect == M.vance)
-    }
-
-    @Test func brokenStoryIsNotConfrontedAgainAndTheAdmissionShouldBePinned() throws {
-        var (caseFile, state) = try M.game()
-        _ = state.collect(M.till)
-        _ = M.hear(&state, from: M.vance, "Gift shop.", claims: ["vance-whereabouts/cover", "vance-gift-shop/cover"])
-        let id = M.hear(&state, from: M.vance, "Fine, it was closed.",
-                        claims: ["vance-whereabouts/admission", "vance-gift-shop/admission"],
-                        broke: ["vance-whereabouts", "vance-gift-shop"])
-        let lead = MonologuePlanner.lead(caseFile: caseFile, state: state)
-        guard case .pin(let who, _, _) = lead else { Issue.record("Expected pin, got \(lead)"); return }
+        let direction = MonologuePlanner.word(.present(.evidence(M.till), to: M.vance), strength: .direction,
+                                              caseFile: caseFile, state: state, heard: heard, rooms: [:])
+        guard case .pressOn(let who, _, _) = direction else { Issue.record("Expected pressOn, got \(direction)"); return }
         #expect(who == M.vance)
-
-        _ = state.pin(messageID: id)
-        let next = MonologuePlanner.lead(caseFile: caseFile, state: state)
-        if case .pin = next { Issue.record("Still asked to pin after pinning") }
-        if case .confront(let s, _, _, _) = next { #expect(s != M.vance) }
+        #expect(!direction.plainText.contains("till log"))
     }
 
-    @Test func pinnedConflictingStatementsAskForACompare() throws {
-        var (caseFile, state) = try M.game()
-        let pair = try #require(caseFile.contradictions.first)
-        guard let sa = pair.a.memoryID.flatMap({ m in caseFile.suspects.first { $0.memories.contains { $0.id == m } } }),
-              let sb = pair.b.memoryID.flatMap({ m in caseFile.suspects.first { $0.memories.contains { $0.id == m } } })
-        else { Issue.record("Contradiction claims have no owners"); return }
-        let a = M.hear(&state, from: sa.id, "A.", claims: [pair.a.rawValue])
-        let b = M.hear(&state, from: sb.id, "B.", claims: [pair.b.rawValue])
-        _ = state.pin(messageID: a)
-        _ = state.pin(messageID: b)
-        // A pinned statement may itself be a breaker; confrontations rank first. Remove that by breaking all.
-        let lead = MonologuePlanner.lead(caseFile: caseFile, state: state)
-        switch lead {
-        case .compare, .confront: break
-        default: Issue.record("Expected compare (or a confrontation outranking it), got \(lead)")
+    @Test func searchNamesTheRoomOnlyFromDirectionUp() throws {
+        let (caseFile, state) = try M.game()
+        let item = try #require(caseFile.evidence.first { !$0.availableAtStart })
+        let rooms = [item.id: "dome room"]
+        func word(_ s: HintStrength) -> MonologueLead {
+            MonologuePlanner.word(.search(item.id), strength: s, caseFile: caseFile, state: state, heard: [:], rooms: rooms)
         }
-        if case .compare = lead {
-            let finding = ContradictionFinding(relation: .contradict, explanation: "x", isAuthored: true)
-            let entries = state.notebook.filter { if case .statement = $0.content { true } else { false } }
-            state.addContradiction(finding, a: entries[0].id, b: entries[1].id)
-            if case .compare = MonologuePlanner.lead(caseFile: caseFile, state: state) {
-                Issue.record("Asked to compare a pair already compared")
-            }
-        }
-    }
-
-    @Test func everyoneQuestionedAndAllFoundMeansDecide() throws {
-        var (caseFile, state) = try M.game()
-        for item in caseFile.evidence { _ = state.collect(item.id) }
-        // Hear every admission and pin it, so nothing is left to confront, probe or pin.
-        for suspect in caseFile.suspects {
-            for memory in suspect.memories where memory.isDisclosable {
-                let id = M.hear(&state, from: suspect.id, "Admitted.", claims: ["\(memory.id.rawValue)/admission"],
-                                broke: [memory.id.rawValue])
-                _ = state.pin(messageID: id)
-            }
-            _ = M.hear(&state, from: suspect.id, "Hello.", claims: [])
-        }
-        let lead = MonologuePlanner.lead(caseFile: caseFile, state: state)
-        // Statements from the pinned admissions may still form an uncompared authored pair.
-        switch lead {
-        case .decide, .compare: break
-        default: Issue.record("Expected decide or compare, got \(lead)")
-        }
+        #expect(word(.nudge) == .lookAgain)
+        #expect(word(.direction) == .searchRoom(room: "dome room"))
+        #expect(word(.answer) == .take(item: MonologuePlanner.lowercasedFirst(item.title), room: "dome room"))
+        #expect(!word(.direction).plainText.contains(MonologuePlanner.lowercasedFirst(item.title)))
     }
 
     @Test func briefHoldsNoGroundTruth() throws {
@@ -173,21 +134,26 @@ struct MonologuePlannerTests {
 
 @Suite("Monologue rules")
 struct MonologueRulesTests {
-    @Test func budgetAllowsThreeThenStopsAndKeepsTheStrongest() {
+    @Test func budgetKeepsTheStrongestAndStopsAtTheCeiling() {
         var budget = MonologueBudget()
         #expect(budget.spend(.direction) == 1)
         #expect(budget.spend(.answer) == 2)
         #expect(budget.spend(.nudge) == 3)
-        #expect(budget.spend() == nil)
         #expect(budget.remaining == 0)
         #expect(budget.strongest == .answer)
+        #expect(budget.spend() == 4)
+        #expect(budget.spend() == 5)
+        #expect(budget.spend() == nil)
     }
 
     @Test func leadStrengthFollowsTheSergeantsScale() {
         #expect(MonologueLead.firstLook.strength == .nudge)
-        #expect(MonologueLead.meet(suspect: M.bell, name: "Marcus Bell").strength == .nudge)
-        #expect(MonologueLead.probe(suspect: M.bell, name: "B", topic: "t", item: "i").strength == .direction)
+        #expect(MonologueLead.unasked.strength == .nudge)
+        #expect(MonologueLead.talkTo(suspect: M.bell, name: "Marcus Bell").strength == .direction)
+        #expect(MonologueLead.pressOn(suspect: M.bell, name: "B", topic: "t").strength == .direction)
         #expect(MonologueLead.confront(suspect: M.vance, name: "V", story: "s", item: "i").strength == .answer)
+        #expect(HintStrength.nudge.stronger == .direction)
+        #expect(HintStrength.answer.stronger == nil)
     }
 
     @Test func hintsLiveInGameStateAndSurviveSaveAndResume() throws {
@@ -233,7 +199,8 @@ struct MonologueRulesTests {
     @Test func guardKeepsThoughtsOnTheBrief() throws {
         var (caseFile, state) = try M.game()
         _ = state.collect(M.till)
-        _ = M.hear(&state, from: M.vance, "I was in the gift shop until 9:15.", claims: ["vance-whereabouts/cover"])
+        let story = M.hear(&state, from: M.vance, "I was in the gift shop until 9:15.", claims: ["vance-whereabouts/cover"])
+        _ = state.pin(messageID: story)
         let brief = MonologuePlanner.brief(caseFile: caseFile, state: state)
         #expect(MonologueGuard.accepts("Vance swore she was at the till until 9:15. The gift shop till log disagrees.",
                                        brief: brief, caseFile: caseFile))
@@ -251,7 +218,7 @@ struct MonologueRulesTests {
         #expect(MonologueGuard.staysOnLead("Time to show Vance what I found.", lead: lead))
         #expect(MonologueGuard.staysOnLead("That till log doesn't sit right.", lead: lead))
         #expect(!MonologueGuard.staysOnLead("Maybe I should get some sleep.", lead: lead))
-        #expect(MonologueGuard.staysOnLead("Anything.", lead: .decide))
+        #expect(MonologueGuard.staysOnLead("Anything.", lead: .enoughToClose))
     }
 
     @Test func featureFlagDefaultsOn() {
@@ -266,19 +233,26 @@ struct MonologueRulesTests {
 struct ScriptedMonologueTests {
     @Test func everyLeadHasANudgeThatStaysOnIt() {
         let leads: [MonologueLead] = [
-            .firstLook,
+            .firstLook, .lookAgain, .unasked, .doesNotSquare, .worthKeeping, .enoughToClose, .stuck,
+            .searchRoom(room: "dome room"), .searchRoom(room: nil),
+            .talkTo(suspect: M.bell, name: "Marcus Bell"),
+            .pressOn(suspect: M.vance, name: "Dr. Imogen Vance", topic: "the gift shop"),
+            .pinFrom(suspect: M.park, name: "Theo Park", topic: "the master key"),
+            .reviewAndDecide(items: ["gift shop till log", "statement from Theo Park"]),
+            .take(item: "coat-check ticket", room: "cloakroom"), .take(item: "coat-check ticket", room: nil),
+            .ask(suspect: M.bell, name: "Marcus Bell", topic: "the coat check"),
             .confront(suspect: M.vance, name: "Dr. Imogen Vance", story: "I was in the shop.", item: "gift shop till log"),
-            .compare(first: "Dr. Imogen Vance's statement", second: "Theo Park's statement"),
+            .confront(suspect: M.vance, name: "Dr. Imogen Vance", story: nil, item: "gift shop till log"),
             .pin(suspect: M.park, name: "Theo Park", topic: "the master key"),
-            .probe(suspect: M.bell, name: "Marcus Bell", topic: "the coat check", item: "coat-check ticket"),
-            .meet(suspect: M.bell, name: "Marcus Bell"),
-            .search(found: 2, total: 5),
-            .decide,
+            .accuse(suspect: M.vance, name: "Dr. Imogen Vance", cite: ["gift shop till log"]),
         ]
         for lead in leads {
             let nudge = ScriptedMonologue.nudge(lead)
             #expect(!nudge.isEmpty)
             #expect(MonologueGuard.staysOnLead(nudge, lead: lead), "Off lead: \(nudge)")
+            if lead.strength == .nudge {
+                #expect(!nudge.contains("Vance") && !nudge.contains("Park") && !nudge.contains("Bell"), "Not vague: \(nudge)")
+            }
         }
     }
 
@@ -326,7 +300,7 @@ struct DetectiveMonologueTests {
             monologue.think(in: store)
             await monologue.activeThought?.value
         }
-        #expect(monologue.budget(in: store).used == MonologueBudget.hintsPerCase)
+        #expect(monologue.budget(in: store).used == MonologueBudget.allowance(for: try #require(store.caseFile)))
         #expect(!monologue.canThink(in: store))
         monologue.reset()
         #expect(monologue.thought == nil)
@@ -359,6 +333,26 @@ struct DetectiveMonologueTests {
         #expect(!monologue.isThinking)
         if let claim { store.generations.end(claim) }
         #expect(monologue.canThink(in: store))
+    }
+
+    @Test func theChosenStrengthReachesTheGame() async throws {
+        let store = try store()
+        store.beginInvestigation()
+        let monologue = DetectiveMonologue(isEnabled: true)
+        monologue.think(in: store, strength: .answer)
+        await monologue.activeThought?.value
+        #expect(store.state?.hints.strongest == .answer)
+        #expect(monologue.thought?.strength == .answer)
+        #expect(store.state?.hints.used == 1)
+    }
+
+    @Test func roomTitlesReadAsPlainWords() {
+        let layout = SceneLayout(bounds: .init(center: .zero, size: .one), rooms: [:], suspects: [:], suspectRoom: [:],
+                                 evidence: [:], evidenceRoom: [:], hidingPlace: .init(center: .zero, size: .one),
+                                 prizeHome: .init(center: .zero, size: .one),
+                                 roomTitles: [RoomID("domeRoom"): "Dome Room"])
+        #expect(DetectiveMonologue.roomTitle(RoomID("domeRoom"), layout: layout) == "dome room")
+        #expect(DetectiveMonologue.roomTitle(RoomID("orchidRoom"), layout: layout) == "orchid room")
     }
 
     @Test func disabledFeatureNeverThinksOrRates() async throws {

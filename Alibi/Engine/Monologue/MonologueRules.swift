@@ -6,22 +6,18 @@ enum HintStrength: Int, Sendable, Hashable, Codable, Comparable {
     case nudge, direction, answer
 
     static func < (lhs: HintStrength, rhs: HintStrength) -> Bool { lhs.rawValue < rhs.rawValue }
-}
 
-extension MonologueLead {
-    var strength: HintStrength {
-        switch self {
-        case .firstLook, .meet, .search, .decide: .nudge
-        case .compare, .pin, .probe: .direction
-        case .confront: .answer
-        }
-    }
+    /// One step up, for "think harder"; nil after an answer.
+    var stronger: HintStrength? { HintStrength(rawValue: rawValue + 1) }
 }
 
 /// How many times the detective may think aloud per case, and the strongest hint taken. Part of `GameState`,
-/// so it is saved and resumed with the rest of the game.
+/// so it is saved and resumed with the rest of the game. Every thought spends one, whatever its strength.
 struct MonologueBudget: Sendable, Hashable, Codable {
+    /// The allowance of a case with no tuning (and of hand-built fixtures).
     static let hintsPerCase = 3
+    /// No case allows more; `spend` refuses past it even when the caller forgets the case's allowance.
+    static let ceiling = 5
 
     private(set) var used = 0
     /// The strongest hint taken this case, if any. An answer-strength hint costs the third star.
@@ -29,9 +25,24 @@ struct MonologueBudget: Sendable, Hashable, Codable {
     var remaining: Int { max(0, Self.hintsPerCase - used) }
     var canThink: Bool { remaining > 0 }
 
-    /// Spends one hint of the given strength. Returns the hint number (1-based), or nil when none are left.
+    /// Per-case tuning: harder cases allow more thoughts. Difficulty 1 and 2 (and the tutorial): 3;
+    /// difficulty 3: 4; difficulty 4 and 5: 5.
+    static func allowance(for caseFile: CaseFile) -> Int {
+        if caseFile.meta.isTutorial { return hintsPerCase }
+        return switch caseFile.meta.difficulty {
+        case ...2: hintsPerCase
+        case 3: 4
+        default: ceiling
+        }
+    }
+
+    func remaining(for caseFile: CaseFile) -> Int { max(0, Self.allowance(for: caseFile) - used) }
+    func canThink(for caseFile: CaseFile) -> Bool { remaining(for: caseFile) > 0 }
+
+    /// Spends one hint of the given strength. Returns the hint number (1-based), or nil past the ceiling.
+    /// Callers check the case's allowance first (`canThink(for:)`).
     mutating func spend(_ strength: HintStrength = .nudge) -> Int? {
-        guard canThink else { return nil }
+        guard used < Self.ceiling else { return nil }
         used += 1
         strongest = max(strongest ?? strength, strength)
         return used
@@ -63,6 +74,13 @@ enum MonologueGuard {
 
 extension MonologueGuard {
     private static let filler: Set<String> = ["the", "statement", "from", "about", "with", "that", "this", "where", "they", "were"]
+
+    /// True when a nudge's pointer names nobody and nothing: no suspect, item, room or other case entity.
+    static func staysVague(_ text: String, caseFile: CaseFile) -> Bool {
+        let names = caseFile.suspects.reduce(into: Set<String>()) { $0.formUnion(CaseVocabulary.nameTerms($1.name)) }
+        let terms = names.union(CaseVocabulary.entityTerms(in: caseFile))
+        return !terms.contains { CaseVocabulary.mentions(text, $0) }
+    }
 
     /// True when `text` names something from the lead (any significant word of any anchor), or the lead has
     /// no anchors. Keeps a generated nudge pointing where the planner pointed.

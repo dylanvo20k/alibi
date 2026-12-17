@@ -103,8 +103,27 @@ struct HeadlineBrief: Sendable, Hashable {
     /// Names the paper must not print (for a wrong accusation, the real culprit).
     var forbiddenNames: [String]
     var publishedOn: Date
+    /// The paper's name and the dateline's place, from the case's `CaseMeta`.
+    var masthead: String
+    var location: String
 
-    static let masthead = "The Morning Ledger"
+    /// The masthead when a case has no location.
+    static let defaultMasthead = "The Morning Ledger"
+    static let mastheadTitles = ["Ledger", "Courier", "Gazette", "Herald", "Chronicle"]
+
+    /// The local paper of the case's town: the first word of its location's place name, and a title that
+    /// changes from case to case. "Pinecrest Observatory" -> "The Pinecrest Ledger";
+    /// "The Aurora Limited, Halvard Pass" -> "The Halvard Courier".
+    static func masthead(for meta: CaseMeta, caseID: String) -> String {
+        let place = meta.location.split(separator: ",").last.map(String.init) ?? meta.location
+        var words = place.split(separator: " ").map(String.init)
+        if words.first?.lowercased() == "the" { words.removeFirst() }
+        guard let town = words.first, town.count >= 3 else { return defaultMasthead }
+        let index = meta.order > 0
+            ? (meta.order - 1) % mastheadTitles.count
+            : caseID.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF } % mastheadTitles.count
+        return "The \(town) \(mastheadTitles[index])"
+    }
 
     init(caseFile: CaseFile, verdict: Verdict, accused: SuspectID, brokenLies: [BrokenLie], publishedOn: Date) {
         let suspects = Dictionary(caseFile.suspects.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -135,6 +154,8 @@ struct HeadlineBrief: Sendable, Hashable {
         allowedNames = caseFile.suspects.filter { !hidden.contains($0.id) }.map(\.name)
         forbiddenNames = caseFile.suspects.filter { hidden.contains($0.id) }.map(\.name)
         self.publishedOn = publishedOn
+        masthead = Self.masthead(for: caseFile.meta, caseID: caseFile.id)
+        location = caseFile.meta.location.trimmingCharacters(in: .whitespaces)
     }
 
     /// The facts handed to the live writer, one per line. Nothing else reaches the prompt.
@@ -208,7 +229,8 @@ struct HeadlineBrief: Sendable, Hashable {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "EEEE, MMMM d, yyyy"
-        return formatter.string(from: publishedOn)
+        let date = formatter.string(from: publishedOn)
+        return location.isEmpty ? date : "\(location) \u{00B7} \(date)"
     }
 
     /// A line a suspect really said: the first broken lie's admission.
@@ -218,7 +240,7 @@ struct HeadlineBrief: Sendable, Hashable {
 
     func page(from copy: FrontPageCopy, origin: FrontPage.Origin) -> FrontPage {
         FrontPage(
-            masthead: Self.masthead,
+            masthead: masthead,
             dateline: dateline,
             headline: copy.headline,
             deck: copy.deck,

@@ -37,20 +37,44 @@ struct ScriptedMonologue: Monologuing {
         switch lead {
         case .firstLook:
             "Nobody solves anything standing in the doorway. Look around. Touch the brass. Take what the room gives you."
+        case .lookAgain:
+            "This place hasn't given up everything it's holding. Something's still sitting in a corner, waiting for me."
+        case .unasked:
+            "Somebody in this house hasn't been asked the right question yet. The answers are only as good as the asking."
+        case .doesNotSquare:
+            "Something in my pocket doesn't square with a story going around tonight. One of them has to give."
+        case .worthKeeping:
+            "Somebody said something worth keeping, and I let it float off into the smoke. It belongs in the notebook."
+        case .enoughToClose:
+            "The pieces might already be on the table. Maybe it's time I stopped collecting and started deciding."
+        case .stuck:
+            "Nobody here is going to tell me anything new tonight. The notebook's what I've got. Read it, then make the call."
+        case .searchRoom(let room):
+            if let room { "The \(room) isn't done with me. I'd go over it again, slower this time." }
+            else { "The rooms aren't done with me. I'd go over them again, slower this time." }
+        case .talkTo(_, let name):
+            "\(name) knows more than they've let on. Time I pulled up a chair across from \(surname(name))."
+        case .pressOn(_, let name, let topic):
+            "\(surname(name))'s story about \(topic) has a crack in it, and something in my notebook fits that crack."
+        case .pinFrom(_, let name, let topic):
+            "What \(surname(name)) told me about \(topic) is worth more than I gave it credit for. Pin it before it fades."
+        case .reviewAndDecide(let items):
+            "\(MonologuePlanner.capitalizedFirst(MonologuePlanner.theList(items))). Lay them side by side and they tell one story. Time to read it."
+        case .take(let item, let room):
+            if let room { "The \(item) is in the \(room). It belongs in my pocket, not on the furniture." }
+            else { "The \(item) is out there somewhere. It belongs in my pocket, not on the furniture." }
+        case .ask(_, let name, let topic):
+            "Ask \(name) about \(topic). Plain question, plain words, and watch the hands."
         case .confront(_, let name, let story, let item):
-            "\(name) told me \"\(story)\" Funny thing, the \(item) tells it different. Time to put it on the table in front of \(surname(name))."
-        case .compare(let first, let second):
-            "\(capitalized(first)) and \(second) can't both be right. Lay them side by side in the notebook and see which one blinks."
+            if let story {
+                "\(name) told me \"\(story)\" Funny thing, the \(item) tells it different. Time to put it on the table in front of \(surname(name))."
+            } else {
+                "The \(item) and \(name) need to meet. Put it on the table in front of \(surname(name)) and see what gives."
+            }
         case .pin(_, let name, let topic):
-            "\(surname(name)) sang a different tune about \(topic). A tune like that is worth writing down. Pin it before it fades."
-        case .probe(_, let name, let topic, let item):
-            "The \(item) has something to say about \(topic). Nobody's asked \(surname(name)) about that yet. Maybe I should."
-        case .meet(_, let name):
-            "\(name) hasn't said a word to me all night. Quiet ones keep the best secrets."
-        case .search(let found, let total):
-            "\(found) of \(total) pieces of evidence in my pocket. The rest is still out there, waiting in the corners."
-        case .decide:
-            "The notebook's as full as it's going to get. Read it once more, then name a name and make it stick."
+            "\(surname(name)) sang a different tune about \(topic). Pin that statement to the notebook, word for word."
+        case .accuse(_, let name, let cite):
+            "It's \(name). Name \(surname(name)), and lay down \(MonologuePlanner.theList(cite)). That's the whole of it."
         }
     }
 
@@ -65,17 +89,5 @@ struct ScriptedMonologue: Monologuing {
         return "\(number) \(n == 1 ? one : many)"
     }
 
-    private static func list(_ parts: [String]) -> String {
-        switch parts.count {
-        case 0: ""
-        case 1: parts[0]
-        case 2: "\(parts[0]) and \(parts[1])"
-        default: parts.dropLast().joined(separator: ", ") + " and " + parts[parts.count - 1]
-        }
-    }
-
-    private static func capitalized(_ text: String) -> String {
-        guard let first = text.first else { return text }
-        return first.uppercased() + text.dropFirst()
-    }
+    private static func list(_ parts: [String]) -> String { MonologuePlanner.list(parts) }
 }

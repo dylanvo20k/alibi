@@ -172,4 +172,58 @@ import Testing
         #expect(!FrontPageGuard.containsWord("Park", in: "a walk in the park"))
         #expect(!FrontPageGuard.containsWord("Bell", in: "Bellamy"))
     }
+
+    // MARK: Every case (SGT)
+
+    /// The paper of every bundled case, in all three outcomes and against every wrong suspect, passes the guard.
+    @Test(arguments: ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart"])
+    func everyCasesTemplatePassesTheGuard(_ id: String) async throws {
+        let caseFile = try CaseRepository().loadCase(id: id)
+        let culprit = caseFile.solution.culprit
+        let names = caseFile.suspects.map(\.name)
+        var cases: [(Outcome, SuspectID)] = [(.solved, culprit), (.rightCulpritWeakCase, culprit)]
+        cases += caseFile.suspects.filter { $0.id != culprit }.map { (.wrongCulprit, $0.id) }
+        for (outcome, accused) in cases {
+            let satisfied: Set<ProofGroup.Kind> = outcome == .rightCulpritWeakCase ? [.motive] : [.motive, .means, .opportunity]
+            let b = HeadlineBrief(caseFile: caseFile, verdict: verdict(outcome, satisfied), accused: accused,
+                                  brokenLies: [], publishedOn: Date(timeIntervalSince1970: 1_797_000_000))
+            let copy = TemplateFrontPageWriter.copy(for: b)
+            #expect(throws: Never.self, "\(id) \(outcome) \(accused.rawValue)") {
+                _ = try FrontPageGuard.check(copy, against: b, allSuspectNames: names)
+            }
+            for word in CaseVocabulary.bannedWords {
+                let all = [copy.headline, copy.deck, copy.lead, copy.follow].joined(separator: " ")
+                #expect(!CaseVocabulary.mentions(all, word), "\(id): '\(word)' in the paper")
+            }
+            let page = await TemplateFrontPageWriter().write(b)
+            #expect(page.masthead == HeadlineBrief.masthead(for: caseFile.meta, caseID: caseFile.id))
+            #expect(page.dateline.hasPrefix(caseFile.meta.location))
+        }
+    }
+
+    @Test func mastheadsComeFromTheCaseLocation() throws {
+        var meta = CaseMeta.unlisted
+        meta.order = 1
+        meta.location = "Pinecrest Observatory"
+        #expect(HeadlineBrief.masthead(for: meta, caseID: "a") == "The Pinecrest Ledger")
+        meta.order = 2
+        meta.location = "The Aurora Limited, Halvard Pass"
+        #expect(HeadlineBrief.masthead(for: meta, caseID: "a") == "The Halvard Courier")
+        meta.location = ""
+        #expect(HeadlineBrief.masthead(for: meta, caseID: "a") == HeadlineBrief.defaultMasthead)
+        meta.order = 0
+        meta.location = "Harrowgate Hall"
+        let generated = HeadlineBrief.masthead(for: meta, caseID: "cold-2026-12-16")
+        #expect(generated.hasPrefix("The Harrowgate "))
+        #expect(generated == HeadlineBrief.masthead(for: meta, caseID: "cold-2026-12-16"))
+    }
+
+    @Test func everyCampaignPaperHasItsOwnMasthead() throws {
+        let ids = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart"]
+        let mastheads = try ids.map { id in
+            let file = try CaseRepository().loadCase(id: id)
+            return HeadlineBrief.masthead(for: file.meta, caseID: file.id)
+        }
+        #expect(Set(mastheads).count == ids.count, "\(mastheads)")
+    }
 }

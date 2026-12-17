@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The top of the notebook: "Think It Over" and the last thought, in the detective's own voice.
+/// The top of the notebook: the Sergeant's three strengths and the last thought, in the detective's own voice.
 struct MonologueSection: View {
     @Environment(GameStore.self) private var store
     @Environment(DetectiveMonologue.self) private var monologue
@@ -29,8 +29,14 @@ struct MonologueSection: View {
             #if DEBUG
             .task {
                 // `-AlibiMonologueThink YES`: think once when the section first shows, for screenshots.
+                // `-AlibiMonologueStrength direction|answer` picks the strength.
                 if UserDefaults.standard.bool(forKey: "AlibiMonologueThink"), monologue.budget(in: store).used == 0 {
-                    monologue.think(in: store)
+                    let strength: HintStrength = switch UserDefaults.standard.string(forKey: "AlibiMonologueStrength") {
+                    case "direction": .direction
+                    case "answer": .answer
+                    default: .nudge
+                    }
+                    monologue.think(in: store, strength: strength)
                 }
             }
             #endif
@@ -38,38 +44,110 @@ struct MonologueSection: View {
     }
 
     private var footer: String {
-        let left = monologue.budget(in: store).remaining
+        let left = monologue.remaining(in: store)
         if left == 0 { return "No more second thoughts on this case. You're on your own now." }
-        return "Your detective sums up the notebook and points at a loose thread. \(left) of \(MonologueBudget.hintsPerCase) left. A thought that gives the answer away costs the third star."
+        let total = monologue.allowance(in: store)
+        return "\(left) of \(total) thoughts left on this case. Nudges and directions are free; an answer costs the third star."
     }
 }
 
-/// The button that spends a hint. Also used from the toolbar's overflow menu.
+extension HintStrength {
+    var title: String {
+        switch self {
+        case .nudge: "Nudge"
+        case .direction: "Direction"
+        case .answer: "Answer"
+        }
+    }
+
+    var caption: String {
+        switch self {
+        case .nudge: "Something I've missed"
+        case .direction: "Who, or where"
+        case .answer: "The next move"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .nudge: "cloud.fog"
+        case .direction: "signpost.right"
+        case .answer: "key"
+        }
+    }
+}
+
+/// The three strengths, side by side (stacked at large text sizes). The answer asks first, because it costs
+/// the third star.
 struct ThinkButton: View {
     @Environment(GameStore.self) private var store
     @Environment(DetectiveMonologue.self) private var monologue
+    @State private var confirmAnswer = false
 
     var body: some View {
-        Button {
-            monologue.think(in: store)
-        } label: {
-            Label(monologue.thought == nil ? "Think It Over" : "Think Again", systemImage: "cloud.fog")
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { buttons }
+            VStack(spacing: 8) { buttons }
         }
-        .disabled(!monologue.canThink(in: store) || store.isAnswering)
-        .accessibilityHint("Uses one of \(monologue.budget(in: store).remaining) hints. A hint that gives the answer away costs the third star.")
+        .padding(.vertical, 4)
+        .confirmationDialog("Take the answer?", isPresented: $confirmAnswer, titleVisibility: .visible) {
+            Button("Show Me the Next Move") { monologue.think(in: store, strength: .answer) }
+        } message: {
+            Text("Your detective will spell out the next move. A case solved with an answer earns at most two stars.")
+        }
+    }
+
+    @ViewBuilder private var buttons: some View {
+        ForEach([HintStrength.nudge, .direction, .answer], id: \.self) { strength in
+            Button {
+                if strength == .answer, store.state?.hints.strongest != .answer { confirmAnswer = true }
+                else { monologue.think(in: store, strength: strength) }
+            } label: {
+                VStack(spacing: 3) {
+                    Image(systemName: strength.symbol)
+                        .font(.body.weight(.semibold))
+                    Text(strength.title)
+                        .font(.subheadline.weight(.semibold))
+                    Text(strength.caption)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity, minHeight: 64)
+                .padding(.vertical, 4)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.roundedRectangle(radius: 12))
+            .tint(strength == .answer ? Theme.alarm : Theme.accent)
+            .disabled(!monologue.canThink(in: store) || store.isAnswering)
+            .accessibilityLabel("Think it over: \(strength.title)")
+            .accessibilityHint(hint(for: strength))
+        }
+    }
+
+    private func hint(for strength: HintStrength) -> String {
+        let left = "Uses one of \(monologue.remaining(in: store)) thoughts left."
+        switch strength {
+        case .nudge: return "\(left) Points at what you have missed, without naming anyone."
+        case .direction: return "\(left) Names who to talk to or where to look."
+        case .answer: return "\(left) Spells out the next move. Costs the third star."
+        }
     }
 }
 
-/// One thought: the recap in serif italics, the nudge in lamp amber, and a way to follow the lead.
+/// One thought: the recap in serif italics, the pointer in lamp amber, its strength, a way to follow the
+/// lead, and "think harder" for the same step one strength up.
 private struct ThoughtCard: View {
     @Environment(GameStore.self) private var store
     @Environment(DetectiveMonologue.self) private var monologue
     var thought: MonologueThought
+    @State private var confirmAnswer = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 FileLabel("Thinking aloud")
+                StrengthChip(strength: thought.strength)
                 Spacer()
                 Button {
                     monologue.dismissThought()
@@ -87,19 +165,77 @@ private struct ThoughtCard: View {
                 .font(.system(.body, design: .serif).weight(.semibold))
                 .foregroundStyle(Theme.accent)
                 .lineSpacing(2)
-            if let suspect = thought.lead.suspect, store.selectedSuspect != suspect,
-               store.questionsLeft(for: suspect) > 0 {
-                Button {
-                    store.select(suspect)
-                } label: {
-                    Label("Go to \(store.name(of: suspect))", systemImage: "person.fill.questionmark")
-                }
-                .buttonStyle(.bordered)
-                .padding(.top, 2)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { actions }
+                VStack(alignment: .leading, spacing: 8) { actions }
             }
+            .padding(.top, 2)
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .contain)
+        .confirmationDialog("Take the answer?", isPresented: $confirmAnswer, titleVisibility: .visible) {
+            Button("Show Me the Next Move") { monologue.think(in: store, strength: .answer) }
+        } message: {
+            Text("Your detective will spell out the next move. A case solved with an answer earns at most two stars.")
+        }
+    }
+
+    @ViewBuilder private var actions: some View {
+        if let suspect = thought.lead.suspect, store.selectedSuspect != suspect, store.questionsLeft(for: suspect) > 0 {
+            Button {
+                store.select(suspect)
+            } label: {
+                Label("Go to \(store.name(of: suspect))", systemImage: "person.fill.questionmark")
+            }
+            .buttonStyle(.bordered)
+        } else if let room = room {
+            Button {
+                store.focusRoom(room.id)
+            } label: {
+                Label("Go to the \(room.title)", systemImage: "door.left.hand.open")
+            }
+            .buttonStyle(.bordered)
+        }
+        if let harder = thought.strength.stronger, monologue.canThink(in: store) {
+            Button {
+                if harder == .answer, store.state?.hints.strongest != .answer { confirmAnswer = true }
+                else { monologue.think(in: store, strength: harder) }
+            } label: {
+                Label("Think Harder", systemImage: "arrow.up.forward.circle")
+            }
+            .buttonStyle(.borderless)
+            .accessibilityHint(harder == .answer
+                ? "Uses another thought to spell out the next move. Costs the third star."
+                : "Uses another thought to name who to talk to or where to look.")
+        }
+    }
+
+    /// The room the lead names, when the layout knows it.
+    private var room: (id: RoomID, title: String)? {
+        let title: String? = switch thought.lead {
+        case .searchRoom(let room): room
+        case .take(_, let room): room
+        default: nil
+        }
+        guard let title, let layout = store.sceneLayout,
+              let id = layout.orderedRooms.first(where: { DetectiveMonologue.roomTitle($0, layout: layout) == title })
+        else { return nil }
+        return (id, title)
+    }
+}
+
+private struct StrengthChip: View {
+    var strength: HintStrength
+
+    var body: some View {
+        Text(strength.title.uppercased())
+            .font(.caption2.weight(.bold))
+            .tracking(0.8)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .foregroundStyle(strength == .answer ? Theme.alarm : Theme.accent)
+            .overlay(Capsule().strokeBorder(strength == .answer ? Theme.alarm : Theme.accent, lineWidth: 1))
+            .accessibilityLabel("\(strength.title) strength")
     }
 }
 

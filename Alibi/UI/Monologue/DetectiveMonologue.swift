@@ -1,9 +1,10 @@
 import Foundation
 import Observation
 
-/// The detective's inner monologue for the game in progress: the last thought and whether one is coming.
-/// The hint budget itself lives in `GameState` (so it is saved with the game); `RootView` resets this object
-/// when a new game starts.
+/// The detective's inner monologue for the game in progress, which is also the Sergeant (SF4): the last
+/// thought and whether one is coming. The player asks for a nudge, a direction or the answer; every thought
+/// spends one of the case's allowance. The budget itself lives in `GameState` (so it is saved with the game);
+/// `RootView` resets this object when a new game starts.
 @MainActor @Observable
 final class DetectiveMonologue {
     private(set) var thought: MonologueThought?
@@ -28,8 +29,17 @@ final class DetectiveMonologue {
         store.state?.hints ?? MonologueBudget()
     }
 
+    /// Thoughts this case allows in all (per-case tuning, `MonologueBudget.allowance(for:)`).
+    func allowance(in store: GameStore) -> Int {
+        store.caseFile.map(MonologueBudget.allowance(for:)) ?? MonologueBudget.hintsPerCase
+    }
+
+    func remaining(in store: GameStore) -> Int {
+        max(0, allowance(in: store) - budget(in: store).used)
+    }
+
     func canThink(in store: GameStore) -> Bool {
-        isEnabled && !isThinking && budget(in: store).canThink && store.phase == .investigation
+        isEnabled && !isThinking && remaining(in: store) > 0 && store.phase == .investigation
             && store.state?.verdict == nil && store.caseFile != nil
             && !store.isAnswering && !store.isJudging && !store.generations.isBackgroundBusy
     }
@@ -37,14 +47,15 @@ final class DetectiveMonologue {
     /// Thinks aloud about the current notebook. The generation runs on the store's serial lane as background
     /// work: a question or the judge preempts it, and a preempted thought costs nothing. The hint is recorded
     /// in `GameState` only when the thought arrives.
-    func think(in store: GameStore) {
+    func think(in store: GameStore, strength: HintStrength = .nudge) {
         guard canThink(in: store), let caseFile = store.caseFile, let state = store.state else { return }
         let token = generation
         guard let claim = store.generations.beginBackground(foregroundBusy: store.isAnswering || store.isJudging,
                                                             preempt: { [weak self] in self?.abandon(token) })
         else { return }
         lane = (store.generations, claim)
-        let brief = MonologuePlanner.brief(caseFile: caseFile, state: state)
+        let brief = MonologuePlanner.brief(caseFile: caseFile, state: state, strength: strength,
+                                           rooms: Self.rooms(in: store))
         let voice = makeVoice(store.mode, caseFile)
         let number = state.hints.used + 1
         isThinking = true
@@ -54,12 +65,36 @@ final class DetectiveMonologue {
             self.release()
             self.isThinking = false
             self.activeThought = nil
-            guard let store, store.takeHint(brief.lead.strength) != nil else { return }
+            guard let store, store.takeHint(brief.strength) != nil else { return }
+            store.emit(.hintTaken(brief.strength))
             self.thought = result
         }
     }
 
+    /// The same step, one strength up ("think harder"). Nil after an answer.
+    func harder(than thought: MonologueThought) -> HintStrength? { thought.strength.stronger }
+
     func dismissThought() { thought = nil }
+
+    /// The room each item stands in, as the player reads it, from the diorama's layout.
+    static func rooms(in store: GameStore) -> [EvidenceID: String] {
+        guard let layout = store.sceneLayout else { return [:] }
+        return layout.evidenceRoom.reduce(into: [:]) { rooms, entry in
+            rooms[entry.key] = roomTitle(entry.value, layout: layout)
+        }
+    }
+
+    /// "Dome Room" -> "dome room"; an untitled room reads from its identifier ("orchidRoom" -> "orchid room").
+    static func roomTitle(_ room: RoomID, layout: SceneLayout) -> String {
+        let title = layout.roomTitles[room] ?? room.rawValue.reduce(into: "") { text, character in
+            if character.isUppercase, !text.isEmpty { text.append(" ") }
+            text.append(character)
+        }
+        return MonologuePlanner.lowercasedFirst(title.split(separator: " ").map { word in
+            let w = String(word)
+            return w.count > 1 && w.dropFirst().allSatisfy(\.isLowercase) ? w.lowercased() : w
+        }.joined(separator: " "))
+    }
 
     /// A new game: no thought, nothing in flight. The budget resets with the new `GameState`.
     func reset() {
