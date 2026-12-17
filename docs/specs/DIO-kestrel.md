@@ -73,7 +73,7 @@ a few flakes show through them.
   with the **violin case** (bespoke, lying open; the prize's home), the folded upper berth, a window with
   curtains, the corner of Compartment 4 behind a cross partition with its door shut. The corridor in front
   with a carpet runner and the **grey glove** (bespoke, decoy) on it. Briefing room.
-- **Conductor's Cabin.** Flap desk under the window with pigeonholes and the **punch card** (`clipboard`),
+- **Conductor's Cabin.** Flap desk beside the window, with pigeonholes and the **punch card** (`clipboard`),
   a stove with its pipe, a greatcoat on hooks, the box of stray gloves Brandt mentions. **Ansel Brandt**.
 
 Evidence uses forms where a form tells the story (slips on a spike, a book, a card, a pad) and bespoke props
