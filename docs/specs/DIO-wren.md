@@ -105,9 +105,9 @@ Openings (`OpeningSpec`):
 - `wingNodes[sale]`, `wingNodes[service]`: a ceiling slab over the first floor with a plywood front edge, a
   pitched roof prism (ridge along x) in `trim` with plywood gable cuts, a parapet cornice and two brick chimneys
   (`wall`) with pots. Culled with the wing so the inactive wing shows only its proxy.
-- `nodes`: the portico (floor, steps, columns, entablature, pediment, a pair of lanterns as `glow` panes) and
-  a wet forecourt strip along the plinth front (`glass` puddles; the rain is implied by the forecourt and the
-  gutters, there is no particle rain in the kit).
+- `nodes`: the portico (floor, steps, columns, entablature, pediment, a pair of lanterns as `glow` panes). Rain
+  is implied by gutters and downpipes and the cold `moon`; the kit has no particle rain, and glass puddles
+  rendered as white discs, so they were dropped.
 - `proxies`: per wing, three meshes (walls with chimneys, roof and cornice, lit windows) under 1,500 triangles.
 - `facade`: two closed front panels (one per wing, hinged at the outer edges), under 300 triangles together.
   **Not attached yet** (`WrenChartEnvelope.attachFacade = false`): `FacadePlugin` is a stub and the façade's

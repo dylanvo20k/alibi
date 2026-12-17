@@ -319,7 +319,7 @@ enum WrenChartDiorama {
     static let pikeFeet = SIMD3<Float>(1.55, 0, 0.75)
 
     static let labelCabinetAt = SIMD3<Float>(0.85, 0, -1.95)
-    static let tubeAt = SIMD3<Float>(0.5, 0, -0.75)
+    static let tubeAt = SIMD3<Float>(-0.1, 0, -0.8)
     static let loadingDoor = RoomBuilder.Opening(center: -0.6, bottom: 0, width: 1.4, height: 2.3)
 
     /// The packing bench and the label cabinet, the map tube booked for tomorrow's carrier, the loading door with
@@ -342,7 +342,7 @@ enum WrenChartDiorama {
                 PropPlacement(parts: Props.parcelStack(seed: 127), at: [1.25, 0, 0.75], yawDegrees: -10),
             ],
             lamp: LampPlacement(lamp: Props.bulkheadSconce(), at: [0.25, 2.15, back], intensity: lampIntensity),
-            anchors: ["figure": [-0.55, 0, 0.7], "evidence0": labelCabinetAt + [-0.15, 1.0, 0.05], "hide": tubeAt])
+            anchors: ["figure": [-0.55, 0, 0.7], "evidence0": labelCabinetAt + [-0.15, Props.labelCabinetTop, 0.05], "hide": tubeAt])
     }
 
     // MARK: People

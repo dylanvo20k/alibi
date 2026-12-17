@@ -132,7 +132,7 @@ enum WrenChartEnvelope {
 
     // MARK: Portico
 
-    /// Paving, steps, four columns, an entablature with a pediment, two lanterns and rain on the paving.
+    /// Paving, steps, four columns, an entablature with a pediment and two lanterns.
     static func portico() -> [NodeSpec] {
         var p = Parts()
         let (x0, x1) = porticoX
@@ -160,17 +160,7 @@ enum WrenChartEnvelope {
             glow.box([0.1, 0.18, 0.1], P.glow, at: [x, 2.13, 2.3], bevel: 0.01)
             p.box([0.16, 0.04, 0.16], P.trim, at: [x, 2.24, 2.3], bevel: 0.01)
         }
-        // Rain on the paving: a few flat puddles.
-        var wet = Parts()
-        var rng = SeededRandom(seed: 211)
-        for k in 0..<4 {
-            let z = -1.2 + Float(k) * 0.9 + rng.next() * 0.3
-            let r = 0.12 + rng.next() * 0.12
-            wet.add(MeshMath.cylinder(height: 0.004, radius: r, segments: 10), P.glass,
-                    at: [x0 + 0.35 + rng.next() * (x1 - x0 - 0.7), 0.003, z], scale: [1.4, 1, 0.8])
-        }
         return p.nodes(prefix: "building.portico") + glow.nodes(prefix: "building.portico.lamps", castsShadow: false)
-            + wet.nodes(prefix: "building.portico.wet", castsShadow: false)
     }
 
     // MARK: Proxies
@@ -189,16 +179,22 @@ enum WrenChartEnvelope {
         roof.append(slopes(x0: x0, x1: x1))
         roof.block(from: [x0 - overhang, eaves - 0.08, zFront - 0.02], to: [x1 + overhang, eaves + 0.04, zFront + 0.1], P.trim,
                    bevel: 0)
+        for k in 1..<wing.storeys {
+            let y = wing.floor(storey: k)
+            roof.block(from: [x0 - 0.03, y - 0.2, zFront], to: [x1 + 0.03, y, zFront + 0.05], P.trim, bevel: 0)
+        }
+        // Lit sash windows: two to a column, each split by a glazing bar so they read as windows, not panels.
         let b = wing.boundaries
         for room in wing.rooms {
             let span = max(room.columnSpan, 1)
-            let a = b[room.column], c = b[room.column + span]
-            let y = wing.floor(storey: room.storey)
-            let count = span > 1 ? 2 : 1
-            for k in 0..<count {
-                let x = a + (c - a) * (Float(k) + 0.5) / Float(count)
-                windows.box([min((c - a) / Float(count) * 0.42, 1.3), 1.2, 0.02], P.glow, at: [x, y + 1.55, zFront + 0.012],
-                            bevel: 0)
+            let y = wing.floor(storey: room.storey) + 1.0
+            for c in room.column..<(room.column + span) {
+                for k in 0..<2 {
+                    let x = b[c] + (b[c + 1] - b[c]) * (Float(k) + 0.5) / 2
+                    for half: Float in [-1, 1] {
+                        windows.box([0.26, 1.3, 0.02], P.glow, at: [x + half * 0.16, y + 0.65, zFront + 0.012], bevel: 0)
+                    }
+                }
             }
         }
         let name = "wingProxy.\(wing.id.rawValue)"

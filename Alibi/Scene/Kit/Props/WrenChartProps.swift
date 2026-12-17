@@ -205,7 +205,7 @@ enum WrenChartProps {
                          openVolume: SceneLayout.Box(center: pivot + [0, 0.01, travel], size: drawer.inner))
     }
 
-    /// A drawer box centred on its own volume: front panel with a pull, sides, back and a paper-lined floor.
+    /// A drawer box centred on its own volume: front panel with a pull, sides, back and a baize-lined floor.
     /// `floor` is the inner floor's height from the centre; `inner` the usable volume.
     static func drawerBox(width: Float, height: Float, depth: Float) -> (parts: Parts, floor: Float, inner: SIMD3<Float>) {
         var p = Parts()
@@ -214,7 +214,7 @@ enum WrenChartProps {
         p.box([0.1, 0.022, 0.025], P.trim, at: [0, 0, depth / 2 + 0.024], bevel: 0)
         for sx: Float in [-1, 1] { p.box([t, height - 0.02, depth - 0.02], P.wood, at: [sx * (width / 2 - t / 2), -0.01, -0.01], bevel: 0) }
         p.box([width, height - 0.02, t], P.wood, at: [0, -0.01, -depth / 2 + t / 2], bevel: 0)
-        p.box([width - 2 * t, 0.01, depth - 0.04], P.paper, at: [0, -height / 2 + 0.005, -0.01], bevel: 0)
+        p.box([width - 2 * t, 0.01, depth - 0.04], P.velvet, at: [0, -height / 2 + 0.005, -0.01], bevel: 0)
         return (p, -height / 2 + 0.01, [width - 2 * t, height - 0.02, depth - 0.05])
     }
 
@@ -599,16 +599,17 @@ enum WrenChartProps {
         return p
     }
 
-    /// The label cabinet: a short chest of drawers; its top drawer holds the carrier labels (`labelDrawer`).
+    /// The label cabinet: a low chest of drawers; its top drawer holds the carrier labels (`labelDrawer`).
+    static let labelCabinetTop: Float = 0.66
     static func labelCabinet() -> Container {
         var body = Parts()
-        let w: Float = 0.8, d: Float = 0.5, h: Float = 1.0
+        let w: Float = 0.9, d: Float = 0.55, h: Float = labelCabinetTop
         body.box([w, 0.04, d], P.wood, at: [0, h - 0.02, 0], bevel: 0.01)
         body.box([w, 0.08, d], P.wood, at: [0, 0.04, 0], bevel: 0.01)
         for sx: Float in [-1, 1] { body.box([0.03, h - 0.12, d], P.wood, at: [sx * (w / 2 - 0.015), h / 2, 0], bevel: 0) }
         body.box([w - 0.06, h - 0.12, 0.02], P.wood, at: [0, h / 2, -d / 2 + 0.01], bevel: 0)
         // The lower drawers (fixed fronts), each with a paper card.
-        for k in 0..<4 {
+        for k in 0..<2 {
             let y = 0.15 + Float(k) * 0.16
             body.box([w - 0.08, 0.14, 0.02], P.cut, at: [0, y + 0.07, d / 2 - 0.01], bevel: 0.006)
             body.box([0.1, 0.05, 0.004], P.paper, at: [0, y + 0.08, d / 2 + 0.002], bevel: 0)
@@ -619,7 +620,7 @@ enum WrenChartProps {
         for i in 0..<3 { body.box([0.1, 0.003, 0.06], P.paper, at: [0.25, h + 0.05 + Float(i) * 0.03, -0.1], bevel: 0,
                                   rotation: yaw(Float(i) * 25)) }
         let drawer = drawerBox(width: w - 0.1, height: 0.14, depth: d - 0.06)
-        let pivot = SIMD3<Float>(0, 0.15 + 4 * 0.16 + 0.07, 0.02)
+        let pivot = SIMD3<Float>(0, 0.15 + 2 * 0.16 + 0.07, 0.02)
         let travel: Float = 0.3
         return Container(body: body, moving: moved(drawer.parts, by: pivot), pivot: pivot, openOffset: [0, 0, travel],
                          restsAt: pivot + [0, drawer.floor, travel - 0.03],
