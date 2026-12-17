@@ -1,8 +1,231 @@
 // UI/ColdCases/ColdCaseModel.swift
-// SF5 Cold Cases: today's case, the seven-day shelf, writing progress (0 to 1). Owned by GEN. Stub: holds nothing yet.
+// SF5 Cold Cases: today's case, the six days before it, the typing progress of today's file, results and the
+// streak. Owned by GEN. Generation and disk work run off the main actor; the model writes today's case on the
+// store's generation lane only while no case is open, and stops between strings when one starts, leaving a
+// complete, playable file (`ColdCaseLibrary`).
 import Foundation
 import Observation
 
 @MainActor @Observable final class ColdCaseModel: GameFeature {
     static let saveKey = "coldCases"
+    /// Today and the six days before it.
+    nonisolated static let shelfLength = 7
+    /// The drawer opens after this campaign case is closed (PLAN-GAME SF5).
+    nonisolated static let unlockAfterCase = 3
+
+    struct Entry: Identifiable, Sendable {
+        var day: ColdCaseDay
+        var stored: StoredColdCase
+        var record: ColdCaseLog.Record?
+
+        var id: String { day.description }
+        var caseFile: CaseFile { stored.written }
+        var location: String { stored.generated.caseFile.meta.location }
+        var difficulty: Int { stored.generated.difficulty }
+    }
+
+    enum Status: Equatable, Sendable { case idle, loading, ready, unavailable }
+
+    private(set) var status: Status = .idle
+    private(set) var today: Entry?
+    /// The days before today, newest first.
+    private(set) var shelf: [Entry] = []
+    private(set) var log = ColdCaseLog()
+    /// 0...1 while today's file is being typed; nil otherwise.
+    private(set) var writingProgress: Double?
+    /// The cold case being played, if any.
+    private(set) var activeDay: ColdCaseDay?
+
+    @ObservationIgnored private let directory: URL?
+    @ObservationIgnored private let now: @Sendable () -> Date
+    @ObservationIgnored private var library: ColdCaseLibrary?
+    @ObservationIgnored private var writingTask: Task<Void, Never>?
+    @ObservationIgnored private var laneToken: UUID?
+    /// The case ID whose verdict was last recorded, so a verdict is counted once whichever path reports it.
+    @ObservationIgnored private var recordedVerdict: String?
+
+    init(directory: URL? = nil, now: @escaping @Sendable () -> Date = { Date() }) {
+        self.directory = directory
+        self.now = now
+    }
+
+    // MARK: Days and unlock
+
+    /// Today, or the debug override `-AlibiColdCaseDay 2027-01-02`.
+    var todayDay: ColdCaseDay {
+        #if DEBUG
+        if let text = UserDefaults.standard.string(forKey: "AlibiColdCaseDay"), let day = ColdCaseDay(text) { return day }
+        #endif
+        return ColdCaseDay(date: now())
+    }
+
+    var streak: Int { log.streak(today: todayDay) }
+
+    /// Shown once case 3 is closed; while the campaign has fewer playable cases than that, always (so the
+    /// feature can be played before the other dioramas land). `-AlibiColdCases YES/NO` overrides in DEBUG.
+    func isUnlocked(playableCampaignCases: Int) -> Bool {
+        #if DEBUG
+        if let value = UserDefaults.standard.string(forKey: "AlibiColdCases") { return value.uppercased() == "YES" }
+        #endif
+        if playableCampaignCases < Self.unlockAfterCase { return true }
+        return log.closedCampaignOrders.contains(Self.unlockAfterCase)
+    }
+
+    func entry(for caseID: String) -> Entry? {
+        ([today].compactMap { $0 } + shelf).first { $0.caseFile.id == caseID }
+    }
+
+    // MARK: Loading
+
+    /// Builds the shelf (generating any missing day) and, in live mode, starts typing today's file.
+    func refresh(store: GameStore) async {
+        guard status != .loading else { return }
+        status = .loading
+        let directory = self.directory
+        let day = todayDay
+        let result: (entries: [Entry], log: ColdCaseLog)? = await Task.detached(priority: .utility) {
+            guard let library = Self.makeLibrary(directory: directory) else { return nil }
+            let store = library.store
+            let days = day.shelf(length: Self.shelfLength)
+            store.prune(keeping: Set(days))
+            let log = store.loadLog()
+            let entries = days.compactMap { d in library.prepare(d).map { Entry(day: d, stored: $0, record: log.record(for: d)) } }
+            return (entries, log)
+        }.value
+        library = Self.makeLibrary(directory: directory)
+        guard let result, let first = result.entries.first, first.day == day else {
+            status = .unavailable
+            return
+        }
+        log = result.log
+        today = first
+        shelf = Array(result.entries.dropFirst())
+        status = .ready
+        startWriting(store: store)
+    }
+
+    nonisolated private static func makeLibrary(directory: URL?) -> ColdCaseLibrary? {
+        guard let templates = try? TemplateLibrary.templates(), let pools = try? TemplateLibrary.pools() else { return nil }
+        let stageable = Set(templates.filter(ColdCaseStaging.isStageable).map(\.id))
+        let factory = ColdCaseFactory(templates: templates, pools: pools, stageable: stageable)
+        return ColdCaseLibrary(factory: factory, store: ColdCaseStore(directory: directory))
+    }
+
+    // MARK: Playing
+
+    /// Opens a day's case in the store, as written so far.
+    func open(_ entry: Entry, in store: GameStore) {
+        stopWriting()
+        activeDay = entry.day
+        recordedVerdict = nil
+        store.start(entry.caseFile)
+    }
+
+    // MARK: Writing
+
+    /// Types today's file in live mode, one string at a time, while the store is idle.
+    func startWriting(store: GameStore) {
+        guard writingTask == nil, let library, let today, !today.stored.finished, store.caseFile == nil else { return }
+        let writer = ColdCaseWriters.writer(for: store.mode)
+        guard case .live = store.mode else { return }
+        guard let token = store.generations.beginBackground(
+            foregroundBusy: store.isAnswering || store.isJudging, preempt: { [weak self] in self?.stopWriting() })
+        else { return }
+        laneToken = token
+        writingProgress = today.stored.writingProgress
+        let day = today.day
+        writingTask = Task { [weak self, weak store] in
+            let final = await library.write(day, with: writer, shouldContinue: { @MainActor in
+                !Task.isCancelled && store?.caseFile == nil
+            }, onProgress: { @MainActor stored in
+                self?.apply(stored)
+            })
+            await MainActor.run {
+                if let final { self?.apply(final) }
+                self?.finishWriting(store: store)
+            }
+        }
+    }
+
+    private func apply(_ stored: StoredColdCase) {
+        guard var entry = today, entry.day == stored.day else { return }
+        entry.stored = stored
+        today = entry
+        writingProgress = stored.finished ? nil : stored.writingProgress
+    }
+
+    private func finishWriting(store: GameStore?) {
+        if let laneToken { store?.generations.end(laneToken) }
+        laneToken = nil
+        writingTask = nil
+        if today?.stored.finished == true { writingProgress = nil }
+    }
+
+    func stopWriting() {
+        writingTask?.cancel()
+        writingTask = nil
+        laneToken = nil
+        writingProgress = nil
+    }
+
+    // MARK: Results
+
+    /// Records the verdict of the case in the store: a cold case's day, or a campaign case's closure (for
+    /// the unlock). Counted once per verdict.
+    func recordVerdict(in store: GameStore) {
+        guard let caseFile = store.caseFile, let state = store.state, state.verdict != nil,
+              recordedVerdict != caseFile.id,
+              let result = Scoring.result(for: caseFile, state: state, record: PlayRecord()) else { return }
+        recordedVerdict = caseFile.id
+        record(result, caseFile: caseFile)
+    }
+
+    func record(_ result: CaseResult, caseFile: CaseFile) {
+        var log = self.log
+        if let day = ColdCaseID.day(of: caseFile.id) {
+            log.record(ColdCaseLog.Record(outcome: result.outcome, stars: result.stars, questions: result.questionsUsed), for: day)
+        } else if caseFile.meta.order > 0, result.outcome != .wrongCulprit {
+            log.closedCampaignOrders.insert(caseFile.meta.order)
+        }
+        guard log != self.log else { return }
+        self.log = log
+        if var today, let record = log.record(for: today.day) { today.record = record; self.today = today }
+        shelf = shelf.map { entry in
+            var entry = entry
+            entry.record = log.record(for: entry.day)
+            return entry
+        }
+        // A few hundred bytes, once per verdict: written at once so a quit right after cannot lose it.
+        try? ColdCaseStore(directory: directory).saveLog(log)
+    }
+
+    // MARK: GameFeature
+
+    func handle(_ event: GameEvent, store: GameStore) {
+        switch event {
+        case .caseStarted(let file), .caseResumed(let file):
+            stopWriting()
+            activeDay = ColdCaseID.day(of: file.id)
+            recordedVerdict = nil
+        case .verdictReached:
+            recordVerdict(in: store)
+        case .caseClosed(let result):
+            if let caseFile = store.caseFile, caseFile.id == result.caseID {
+                recordedVerdict = caseFile.id
+                record(result, caseFile: caseFile)
+            }
+        default:
+            break
+        }
+    }
+
+    /// Until the store emits `verdictReached` (CORE), the verdict is noticed here, the one hook the store calls
+    /// on every change. Deferred out of the scene update; idempotent.
+    func contribute(to input: inout SceneInput, store: GameStore) {
+        guard input.phase == .verdict, store.state?.verdict != nil, let id = store.caseFile?.id, recordedVerdict != id else { return }
+        Task { @MainActor [weak self, weak store] in
+            guard let self, let store else { return }
+            self.recordVerdict(in: store)
+        }
+    }
 }
