@@ -56,8 +56,8 @@ extension GameStore {
             out[.evidence(evidence.id)] = .init(label: evidence.title,
                                                 value: room(of: .evidence(evidence.id))?.displayName ?? "")
         }
-        for room in RoomID.allCases {
-            out[.room(room)] = .init(label: room.displayName, value: "")
+        for room in sceneLayout?.orderedRooms ?? [] {
+            out[.room(room)] = .init(label: sceneLayout?.roomTitles[room] ?? room.displayName, value: "")
         }
         return out
     }
