@@ -44,11 +44,11 @@ the stage and the office. The fly gallery's raised deck overlooks the stage thro
 
 | Room | Cell | Dressing | Lamp | Figure | Evidence |
 |---|---|---|---|---|---|
-| Stage (`stage`) | c1 s1 | Painted backcloth (dusk sky, rooftops, crescent moon), lamppost set piece, bench, trap door in the boards, footlights; partition opening to the gallery | The lamppost's lantern | Pia Lark | `prompt-desk` (bespoke desk, prize home), `ticket-stub` (ticket) |
+| Stage (`stage`) | c1 s1 | Painted backcloth (dusk sky, rooftops, crescent moon), lamppost set piece, park bench, trap door in the boards, footlights; partition opening to the gallery | The lamppost's lantern | Pia Lark | `prompt-desk` (bespoke desk, prize home), `ticket-stub` (ticket) |
 | Fly Gallery (`flyGallery`) | c0 s1 | Raised deck with railing and ladder, pin rail with ropes, sandbags, rope coil, outer window | Sconce | none | `call-sheet` (memo) on the deck |
 | Producer's Office (`producersOffice`) | c2 s1 | Desk with a fall-front drawer (container), chair, playbills, glazed door to the stage, window | Desk lamp | Hugo Marchetti | `cash-sheet` (ledger) on the desk, `cover-letter` (envelope) in the drawer |
 | Prop Store (`propStore`) | c0 s0 | Prop shelves, the half-painted throne on a dust sheet, paint pots, back door wedged open, key board with an empty hook, the black overcoat on its hook (container), prop table; doorway to the trap room | Pendant | Nell Okafor | `sign-out-sheet` (clipboard) on the table, `key-tag` (key tag) in the overcoat |
-| Trap Room (`trapRoom`) | c1 s0 | Trap lift under the stage trap with its hand wheel, the harp case (prize container), stacked scenery flats, crates, joists | Bare pendant | none | none |
+| Trap Room (`trapRoom`) | c1 s0 | Trap lift under the stage trap with its hand wheel (on the left, so it never stands between the camera and the harp case), the harp case (prize container), stacked scenery flats, crates, joists | Bare pendant over the harp case | none | none |
 | Dressing Rooms (`dressingRooms`) | c2 s0 | Dressing table with bulb-ringed mirrors, stools, costume rail, stage door ajar with its sign, doorkeeper's desk | Sconce | Corin Vale | `visitor-book` (register) |
 
 Figures stand where the company gathered after the alarm, not where their stories place them (Pia waits on the
@@ -159,10 +159,25 @@ local, uncommitted launch shim.
 
 ## 12. Measurements
 
-Filled in after the build (section 9's numbers).
+Built on the simulator test host: 212 nodes, 145 draws, about 40,400 triangles, 17 materials, 10 lights (moon
+and hero shadowed). The single wing is always active, so these are also the visible-at-once figures (budget 350,
+150, 60,000, 20, 10). Draws were 154 in the first build; to fit, room statics stay within eight materials (the
+dressing-room mirrors are trim, not glass; the set's bench is walnut and trim), the openings use two materials
+each, and the envelope uses six. Builds take a few milliseconds and are deterministic. Every outline is cleaned
+of repeated points before extruding: a repeated point gave a zero-length edge, NaN normals, and a blueprint that
+never compared equal to itself.
+
+Screenshots (own simulators, one booted at a time, `-AlibiScene <state> -AlibiSceneFreeze YES`):
+- iPhone Duo, outer display, split and default layouts: title, overview, the six rooms, examine the prompt desk,
+  both containers open, the four reveal beats, a caught suspect.
+- iPhone 16 Pro Max, portrait: title, overview, the six rooms, the desk drawer open, the book found.
+Changes they led to: the footlights' hoods were lowered so the bulbs show; the hand wheel moved to the lift's
+left; the trap room's pendant hangs over the harp case; the prop store's pendant moved over the throne so it no
+longer hides the overcoat in its close-up.
 
 ## Contract change requests
 
-None required. Notes for other workstreams:
+None required. The branch merges `game/kit` (fast-forward at 1ee8f10) because the diorama needs KIT's builder,
+evidence forms, figure looks and openings; merge KIT first. Notes for other workstreams:
 - DEV: the façade halves are authored open (yaw +90 left, -90 right about their hinge, see 7).
 - UI: read `-AlibiCase` in DEBUG (KIT request 3) so `scripts/shots.sh --case prompt-book` shows this diorama.

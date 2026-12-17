@@ -183,8 +183,8 @@ enum PromptBookProps {
         p.box([width, 0.07, 0.16], P.wood, at: [0, 0.035, 0], bevel: 0.012)
         for k in 0..<count {
             let x = -width / 2 + width * (Float(k) + 0.5) / Float(count)
-            p.add(ball(0.03), P.glow, at: [x, 0.095, -0.01])
-            p.box([0.12, 0.08, 0.012], P.trim, at: [x, 0.11, 0.055], bevel: 0, rotation: pitch(-35))
+            p.add(ball(0.036), P.glow, at: [x, 0.1, -0.015])
+            p.box([0.13, 0.045, 0.012], P.trim, at: [x, 0.08, 0.072], bevel: 0, rotation: pitch(-20))
         }
         return p
     }
@@ -583,7 +583,7 @@ enum PromptBookProps {
     // MARK: Trap room
 
     /// The stage trap's lift, under the trap: four trim guides to the ceiling, the walnut platform part way up,
-    /// braces, and the hand wheel with its lines.
+    /// braces, and the hand wheel with its line.
     static func trapLift(size: Float, platform: Float, ceiling: Float) -> Parts {
         var p = Parts()
         let h = size / 2 + 0.06
@@ -595,8 +595,8 @@ enum PromptBookProps {
         for sz: Float in [-1, 1] {
             p.rod(from: [-h, 0.15, sz * h], to: [h, platform - 0.15, sz * h], radius: 0.02, P.trim)
         }
-        // Hand wheel on a stand to the right.
-        let hub = SIMD3<Float>(h + 0.42, 1.0, 0)
+        // Hand wheel on a stand to the left.
+        let hub = SIMD3<Float>(-h - 0.42, 1.0, 0)
         p.block(from: [hub.x - 0.06, 0, -0.18], to: [hub.x + 0.06, hub.y - 0.04, -0.06], P.wood, bevel: 0.01)
         p.add(MeshMath.torus(radius: 0.34, tube: 0.03, segments: 18, sides: 5), P.wood, at: hub, rotation: pitch(90))
         for k in 0..<4 {
@@ -606,7 +606,7 @@ enum PromptBookProps {
         }
         p.add(MeshMath.cylinder(height: 0.14, radius: 0.06, segments: 10, bevel: 0.01), P.trim, at: hub + [0, 0, -0.04],
               rotation: pitch(90))
-        p.rod(from: hub + [0, 0.06, -0.06], to: [h, platform - 0.04, -0.02], radius: 0.011, P.cut, segments: 5)
+        p.rod(from: hub + [0, 0.06, -0.06], to: [-h, platform - 0.04, -0.02], radius: 0.011, P.cut, segments: 5)
         return p
     }
 

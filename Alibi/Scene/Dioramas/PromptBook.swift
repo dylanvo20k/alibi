@@ -187,7 +187,7 @@ enum PromptBookDiorama {
                 PropPlacement(parts: Props.paintPots(), at: [-0.88, 0.006, 0.98], yawDegrees: 20),
                 PropPlacement(parts: Props.propTable(), at: propTableAt, yawDegrees: 90),
             ],
-            lamp: LampPlacement(lamp: PropBuilder.pendant(ceiling: RoomBuilder.height, drop: 0.62), at: [0.2, 0, -0.5],
+            lamp: LampPlacement(lamp: PropBuilder.pendant(ceiling: RoomBuilder.height, drop: 0.62), at: [-0.7, 0, 0.75],
                                 intensity: lampIntensity),
             anchors: ["figure": okaforAt, "evidence0": signOutSheetAt, "evidence1": keyTagAt, "hide": coatAt])
     }
@@ -219,7 +219,7 @@ enum PromptBookDiorama {
                                                   z0: back, z1: RoomBuilder.front - 0.05), at: .zero),
             ],
             lamp: LampPlacement(lamp: PropBuilder.pendant(ceiling: RoomBuilder.height, drop: 0.55, shadeRadius: 0.2),
-                                at: [-1.65, 0, 0.1], intensity: lampIntensity),
+                                at: [1.65, 0, -0.2], intensity: lampIntensity),
             anchors: ["figure": [-0.95, 0, 1.35], "hide": harpCaseAt])
     }
 
