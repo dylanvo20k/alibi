@@ -160,7 +160,7 @@ struct GameStoreTests {
 
     @Test func startGoesToBriefingThenInvestigation() {
         let store = GameStore(provider: StubProvider(), repository: CaseRepository())
-        #expect(store.phase == .home)
+        #expect(store.phase == .title)
         store.start(Fixture.caseFile)
         #expect(store.phase == .briefing)
         #expect(store.notebook.count == 1)
@@ -399,7 +399,7 @@ struct GameStoreTests {
         store.select(Fixture.ada)
         await ask(store, "Where were you?")
         store.restart()
-        #expect(store.phase == .home)
+        #expect(store.phase == .title)
         #expect(store.caseFile == nil)
         #expect(store.state == nil)
         #expect(store.selectedSuspect == nil)

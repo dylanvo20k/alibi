@@ -8,7 +8,7 @@ extension AudioFrame {
     init(store: GameStore) {
         self.init()
         phase = switch store.phase {
-        case .home: .home
+        case .title, .cabinet: .home
         case .briefing: .briefing
         case .investigation: .investigation
         case .verdict: .verdict

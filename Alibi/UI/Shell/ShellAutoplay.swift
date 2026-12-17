@@ -40,7 +40,7 @@ enum ShellAutoplay {
         let ticket = EvidenceID(rawValue: "coat-ticket"), memo = EvidenceID(rawValue: "sale-memo")
         switch step {
         case .home:
-            if store.phase != .home { store.restart() }
+            if !store.phase.isOutsideCase { store.restart() }
         case .briefing:
             guard let id = store.availableCases().first(where: { $0.id == "halley-lens" })?.id else {
                 throw Failure(description: "The shipped case is missing")

@@ -12,6 +12,9 @@ enum AppGate: Sendable, Equatable {
 struct AppEnvironment {
     let store: GameStore
     let gate: AppGate
+    /// Debug only: the model was not ready at launch, so the scripted suspects stand in "for now". The app
+    /// keeps checking and hands the store a live provider once the model is ready (QA-18).
+    let awaitsModel: Bool
 
     static func make(arguments: [String] = ProcessInfo.processInfo.arguments) -> AppEnvironment {
         let forced = forcesScripted(arguments, isDebugBuild: isDebugBuild)
@@ -26,18 +29,70 @@ struct AppEnvironment {
         case .scripted(let reason):
             provider = ScriptedAIProvider(reason: reason)
         }
-        let store = GameStore(provider: provider, repository: CaseRepository())
-        if OverheardFeature.isEnabled(arguments) {
-            let isLive = mode == .live
-            store.overheard = OverheardDesk { caseFile in
-                isLive ? LiveOverheard.dialogue(for: caseFile) : ScriptedOverheard()
-            }
-        }
+        let saves = saveStore(arguments, isDebugBuild: isDebugBuild)
+        let settings = SettingsStore(defaults: .standard, audio: .shared)
+        let store = GameStore(provider: provider, repository: CaseRepository(), saves: saves, settings: settings)
+        installOverheard(on: store, live: mode == .live, arguments: arguments)
         var gate = gate(for: mode, isDebugBuild: isDebugBuild)
-        if case .scripted(let reason) = mode, previewedGate(arguments, isDebugBuild: isDebugBuild) != nil {
+        let previewing = previewedGate(arguments, isDebugBuild: isDebugBuild) != nil
+        if case .scripted(let reason) = mode, previewing {
             gate = .requiresIntelligence(reason)
         }
-        return AppEnvironment(store: store, gate: gate)
+        let awaits = awaitsModel(mode: mode, forced: forced, previewing: previewing, isDebugBuild: isDebugBuild)
+        return AppEnvironment(store: store, gate: gate, awaitsModel: awaits)
+    }
+
+    private static func installOverheard(on store: GameStore, live: Bool, arguments: [String]) {
+        guard OverheardFeature.isEnabled(arguments) else { return }
+        store.overheard = OverheardDesk { caseFile in
+            live ? LiveOverheard.dialogue(for: caseFile) : ScriptedOverheard()
+        }
+    }
+
+    /// Debug: if the model has become ready since launch, hands the store live suspects (from the next case
+    /// when one is open). Returns true once that has happened, so the caller can stop checking.
+    @discardableResult
+    func adoptModelIfReady(arguments: [String] = ProcessInfo.processInfo.arguments) -> Bool {
+        guard awaitsModel, !store.hasPendingProvider, case .scripted = store.mode else { return true }
+        guard ModelAvailability.currentMode(forceScripted: false) == .live else { return false }
+        let provider = LiveAIProvider(fallbackJudge: { ScriptedJudge(caseFile: $0) })
+        store.adoptProvider(provider) { store in
+            Self.installOverheard(on: store, live: true, arguments: arguments)
+        }
+        return true
+    }
+
+    /// Only a Debug build that fell back because the model was not there yet (not forced, not a gate preview)
+    /// keeps watching for it. Release builds show the gate instead, which recovers on its own.
+    nonisolated static func awaitsModel(mode: AIMode, forced: Bool, previewing: Bool, isDebugBuild: Bool) -> Bool {
+        guard isDebugBuild, !forced, !previewing, case .scripted(let reason) = mode else { return false }
+        return reason == .modelDownloading || reason == .intelligenceOff
+    }
+
+    nonisolated static let savesArgument = "-AlibiSaves"
+    nonisolated static let resetArgument = "-AlibiResetProgress"
+
+    /// Saves live in Application Support. Debug only: `-AlibiSaves memory` keeps them in memory (UI tests,
+    /// screenshots, autoplay), and `-AlibiResetProgress YES` starts from a clean slate.
+    static func saveStore(_ arguments: [String], isDebugBuild: Bool) -> any SaveStoring {
+        guard isDebugBuild else { return FileSaveStore() }
+        if usesMemorySaves(arguments) { return MemorySaveStore() }
+        let files = FileSaveStore()
+        if value(after: resetArgument, in: arguments).map(isTruthy) == true { files.resetAll() }
+        return files
+    }
+
+    nonisolated static func usesMemorySaves(_ arguments: [String]) -> Bool {
+        value(after: savesArgument, in: arguments) == "memory" || arguments.contains("-AlibiAutoplay")
+    }
+
+    nonisolated private static func value(after flag: String, in arguments: [String]) -> String? {
+        guard let index = arguments.lastIndex(of: flag), index + 1 < arguments.count else { return nil }
+        return arguments[index + 1]
+    }
+
+    nonisolated private static func isTruthy(_ value: String) -> Bool {
+        ["yes", "true", "1"].contains(value.lowercased())
     }
 
     /// `-AlibiForceScripted` is a debug and test switch. Release builds ignore it, so the scripted edition

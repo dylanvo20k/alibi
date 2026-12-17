@@ -59,7 +59,7 @@ struct StageHost: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if !isSplit, store.phase == .home {
+            if !isSplit, store.phase.isOutsideCase {
                 FloatingHomeCard(height: $homeCardHeight)
             }
         }
@@ -70,7 +70,7 @@ struct StageHost: View {
         if let blueprint, !StageLaunch.usesStub {
             SceneStageView(blueprint: blueprint, snapshot: StageLaunch.snapshot(stageSnapshot),
                            options: StageOptions(covered: coverage.covered, reduceMotion: reduceMotion,
-                                                 frozen: StageLaunch.frozen, rewind: rewindFrame,
+                                                 frozen: StageLaunch.frozen || store.isSuspended, rewind: rewindFrame,
                                                  reconstruction: reconstruction?.playback),
                            accessibility: store.sceneAccessibility,
                            onTap: { if !isRewinding, reconstruction?.isPlaying != true { onTap($0) } })
@@ -111,7 +111,7 @@ struct StageHost: View {
         if reconstruction?.isPlaying == true, captionHeight > 0 {
             occlusions.append(CGRect(x: 0, y: 0, width: full.width, height: insets.top + 8 + captionHeight))
         }
-        let floating = !isSplit && store.phase == .home ? homeCardHeight + insets.bottom : 0
+        let floating = !isSplit && store.phase.isOutsideCase ? homeCardHeight + insets.bottom : 0
         // In compact width the accusation sheet opens at its medium detent over the lineup.
         let accusing = !isSplit && store.accusationOpen ? full.height * 0.5 : 0
         let panel = min(max(sheetHeight > 0 ? sheetHeight + insets.bottom : 0, floating, accusing), full.height * 0.6)

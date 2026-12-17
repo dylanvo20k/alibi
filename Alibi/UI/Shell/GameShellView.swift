@@ -35,7 +35,7 @@ struct GameShellView: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
-            .toolbarVisibility(store.phase == .home ? .hidden : .automatic, for: .navigationBar)
+            .toolbarVisibility(store.phase.isOutsideCase ? .hidden : .automatic, for: .navigationBar)
             .toolbar { toolbar }
         }
         .environment(reconstruction)
@@ -64,7 +64,7 @@ struct GameShellView: View {
         .onChange(of: store.phase) { _, phase in
             rewind.close()
             switch phase {
-            case .home: break
+            case .title, .cabinet: break
             case .briefing: detent = .medium
             case .investigation: detent = Self.peek
             case .verdict: detent = Self.revealPeek
@@ -118,11 +118,11 @@ struct GameShellView: View {
     }
 
     /// Compact width: one non-modal sheet for every phase but home.
-    private var showsSheet: Bool { isCompact && store.phase != .home }
+    private var showsSheet: Bool { isCompact && !store.phase.isOutsideCase }
 
     private var title: String {
         switch store.phase {
-        case .home: ""
+        case .title, .cabinet: ""
         case .briefing: "Briefing"
         case .investigation: store.caseFile?.title ?? ""
         case .verdict: "Verdict"
@@ -149,7 +149,7 @@ struct GameShellView: View {
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         switch store.phase {
-        case .home:
+        case .title, .cabinet:
             ToolbarItem(placement: .principal) { EmptyView() }
         case .briefing:
             if !BriefingCard.isResuming(store) {
