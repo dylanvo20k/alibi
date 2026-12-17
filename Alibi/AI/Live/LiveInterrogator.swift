@@ -14,6 +14,8 @@ actor LiveInterrogator: Interrogating {
     private let classify: FailureClassifier
     private let retryDelay: Duration
     private let claimGuard = ClaimGuard()
+    private let storyGuard = StoryGuard()
+    private let deadline: ReplyDeadline
 
     private var session: (any SessionDriving)?
     private var ledger: ContextLedger
@@ -22,6 +24,8 @@ actor LiveInterrogator: Interrogating {
     private var budgetChecked = false
     /// Pressure and rapport: one line of voice direction per turn (Features/Pressure).
     private var stance: PressureStance = .steady
+    /// Set when a turn timed out: the session may still be generating, so the next turn starts a fresh one.
+    private var needsFreshSession = false
 
     /// True once the model became unusable for this suspect (assets or locale); replies are then engine text.
     private(set) var isDegraded = false
@@ -36,6 +40,7 @@ actor LiveInterrogator: Interrogating {
         contextSize: Int,
         resetFraction: Double = LiveTuning.resetFraction,
         retryDelay: Duration = LiveTuning.retryDelay,
+        deadline: ReplyDeadline = .standard,
         classify: @escaping FailureClassifier,
         makeSession: @escaping SessionFactory
     ) {
@@ -47,6 +52,7 @@ actor LiveInterrogator: Interrogating {
         self.contextSize = contextSize
         self.ledger = ContextLedger(contextSize: contextSize, resetFraction: resetFraction)
         self.retryDelay = retryDelay
+        self.deadline = deadline
         self.classify = classify
         self.makeSession = makeSession
     }
@@ -114,7 +120,10 @@ actor LiveInterrogator: Interrogating {
 
     /// Throws only `CancellationError`.
     private func turn(_ move: PlayerMove, partial: @escaping @Sendable (String) -> Void) async throws -> SuspectReply {
-        if !isDegraded, ledger.shouldReset { await resetSession() }
+        if !isDegraded, ledger.shouldReset || needsFreshSession {
+            needsFreshSession = false
+            await resetSession()
+        }
         await mind.beginTurn()
         let p = await prepare(move)
         if Task.isCancelled { return try await cancelTurn() }
@@ -124,13 +133,28 @@ actor LiveInterrogator: Interrogating {
         var guardFailures = 0
         var retriedOverflow = false
         var retriedTransient = false
+        let clock = ContinuousClock()
+        let ends = clock.now.advanced(by: deadline.total)
         while true {
             if Task.isCancelled { return try await cancelTurn() }
             let driver = ensureSession()
             let prompt = guardFailures > 0 ? p.strictPrompt : p.prompt
             let output: SessionTurnOutput
             do {
-                output = try await driver.respond(to: prompt, onPartial: partial)
+                let remaining = clock.now.duration(to: ends)
+                guard remaining > .zero else { throw ReplyTimedOut() }
+                output = try await DeadlineRace.run(firstToken: min(deadline.firstToken, remaining), total: remaining) { onText in
+                    try await driver.respond(to: prompt) { text in
+                        if !text.isEmpty { onText() }
+                        partial(text)
+                    }
+                }
+            } catch is ReplyTimedOut {
+                if Task.isCancelled { return try await cancelTurn() }
+                // The stalled session may still be generating; abandon it and refund the question.
+                session = nil
+                needsFreshSession = true
+                return await fallbackReply(p, reason: .busy, line: suspect.fallbackLines.deflect)
             } catch {
                 let failure: TurnFailure = Task.isCancelled ? .cancelled : classify(error)
                 switch failure {
@@ -171,10 +195,15 @@ actor LiveInterrogator: Interrogating {
             if Task.isCancelled { return try await cancelTurn() }
 
             let allowed = await allowedTerms(for: p)
-            if claimGuard.violations(in: output.text, allowed: allowed, caseEntities: caseEntities) != nil {
+            let text = Self.tidy(output.text)
+            let story = StoryGuard.Context(served: p.claims.map(\.text), said: await mind.saidSoFar().map(\.text),
+                                           isAdmission: p.isBrokenPresentation)
+            if claimGuard.violations(in: text, allowed: allowed, caseEntities: caseEntities) != nil
+                || storyGuard.problems(in: text, context: story) != nil {
                 guardFailures += 1
                 driver.discardLastTurn()
-                if guardFailures >= 2 {
+                // An admission gets pinned and cited: when in doubt, use the engine's words at once.
+                if guardFailures >= 2 || p.isBrokenPresentation {
                     consecutiveBlocks = 0
                     let text = p.claims.isEmpty ? p.emptyLine : Self.verbatim(p.claims)
                     return await finish(p, text: text, origin: .fallback(.guardFailed), counts: true, pinnable: !p.claims.isEmpty)
@@ -183,7 +212,7 @@ actor LiveInterrogator: Interrogating {
             }
 
             consecutiveBlocks = 0
-            return await finish(p, text: output.text.trimmingCharacters(in: .whitespacesAndNewlines), origin: .model, counts: true, pinnable: true)
+            return await finish(p, text: text, origin: .model, counts: true, pinnable: true)
         }
     }
 
@@ -262,6 +291,14 @@ actor LiveInterrogator: Interrogating {
     private func cancelTurn() async throws -> SuspectReply {
         _ = await mind.endTurn()
         throw CancellationError()
+    }
+
+    /// One paragraph of speech: markdown hard breaks and stray newlines become spaces.
+    static func tidy(_ text: String) -> String {
+        text.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
     }
 
     private static func verbatim(_ claims: [Claim]) -> String {

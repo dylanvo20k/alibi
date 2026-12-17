@@ -4,6 +4,12 @@ import RealityKit
 import SwiftUI
 import simd
 
+/// What VoiceOver reads for one thing in the diorama (the realizer's default is its engine ID).
+struct StageAccessibility: Hashable, Sendable {
+    var label: String
+    var value: String
+}
+
 struct StageOptions: Hashable, Sendable {
     var covered = ShotPlanner.Covered()
     var reduceMotion = false
@@ -18,16 +24,19 @@ struct SceneStageView: View {
     let blueprint: SceneBlueprint
     let snapshot: SceneSnapshot
     let options: StageOptions
+    let accessibility: [SceneTarget: StageAccessibility]
     let onTap: @MainActor (SceneTarget) -> Void
 
     @State private var holder = StageHolder()
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
 
     init(blueprint: SceneBlueprint, snapshot: SceneSnapshot, options: StageOptions,
+         accessibility: [SceneTarget: StageAccessibility] = [:],
          onTap: @escaping @MainActor (SceneTarget) -> Void) {
         self.blueprint = blueprint
         self.snapshot = snapshot
         self.options = options
+        self.accessibility = accessibility
         self.onTap = onTap
     }
 
@@ -44,28 +53,32 @@ struct SceneStageView: View {
             let blueprint = blueprint
             let snapshot = snapshot
             let options = effectiveOptions
+            let accessibility = accessibility
             ZStack {
                 RealityView { content in
                     content.camera = .virtual
                     content.renderingEffects.antialiasing = .multisample4X
                     guard let coordinator = holder.coordinator(for: blueprint) else { return }
-                    // Each host gets its own anchor; the long-lived root and camera move under it. When a
-                    // previous host is torn down it removes only its own anchor, not the shared entities.
+                    // Each host gets its own anchor and camera; the long-lived root moves under the anchor of
+                    // the host that owns the stage. During a fold, rotation or size-class change two hosts
+                    // can be alive at once and their (async) make closures can finish in either order, so
+                    // ownership is tracked by `StageCache` and handed back when a host goes away.
                     let anchor = Entity()
                     anchor.name = "stage.host"
-                    anchor.addChild(coordinator.realized.root)
-                    anchor.addChild(holder.isRehost ? coordinator.camera.makeCameraForNewHost() : coordinator.camera.camera)
+                    let camera = holder.isRehost ? coordinator.camera.makeCameraForNewHost() : coordinator.camera.camera
+                    anchor.addChild(camera)
                     content.add(anchor)
+                    holder.host(anchor: anchor, camera: camera)
                     if StageDebug.Launch.current.imageBasedLight {
                         StageEnvironment.install(on: coordinator.realized.root)
                     }
-                    coordinator.frameSubscription?.cancel()
-                    coordinator.frameSubscription = content.subscribe(to: SceneEvents.Update.self, on: nil,
-                                                                      componentType: nil) { [weak coordinator] event in
-                        MainActor.assumeIsolated { coordinator?.tick(dt: event.deltaTime) }
+                    holder.frameSubscription = content.subscribe(to: SceneEvents.Update.self, on: nil,
+                                                                 componentType: nil) { [weak holder] event in
+                        MainActor.assumeIsolated { holder?.tick(dt: event.deltaTime) }
                     }
                 } update: { _ in
-                    holder.coordinator(for: blueprint)?.apply(snapshot, options: options, viewSize: size)
+                    holder.update(blueprint: blueprint, snapshot: snapshot, options: options, viewSize: size)
+                    holder.coordinator?.label(accessibility)
                 } placeholder: {
                     ZStack {
                         StageMaterials.swiftUIColor(.night)
@@ -73,6 +86,12 @@ struct SceneStageView: View {
                     }
                 }
                 .realityViewCameraControls(.none)
+                .onDisappear { holder.unhost() }
+                // The update closure is not always called again once a re-hosted view settles at its final
+                // size (seen when rotating into the split layout), so the size is also tracked directly.
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { new in
+                    holder.resize(SIMD2<Float>(Float(new.width), Float(new.height)))
+                }
                 .modifier(TapModifier(holder: holder, onTap: onTap))
                 .simultaneousGesture(turntable(width: Float(geometry.size.width)))
                 .simultaneousGesture(pinchBack)
@@ -141,6 +160,62 @@ private struct TapModifier: ViewModifier {
     @ObservationIgnored private var failed = false
     /// True when this host adopted a stage built by an earlier host.
     @ObservationIgnored private(set) var isRehost = false
+    @ObservationIgnored private var anchor: Entity?
+    @ObservationIgnored private var camera: Entity?
+    @ObservationIgnored var frameSubscription: EventSubscription?
+
+    /// This host's RealityView is ready: it becomes the owner of the stage.
+    func host(anchor: Entity, camera: Entity) {
+        self.anchor = anchor
+        self.camera = camera
+        StageCache.register(self)
+    }
+
+    /// This host's view went away: the newest remaining host takes the stage back.
+    func unhost() {
+        frameSubscription?.cancel()
+        frameSubscription = nil
+        StageCache.unregister(self)
+    }
+
+    /// Moves the shared root under this host's anchor and points the camera rig at this host's camera.
+    func claim() {
+        guard let coordinator, let anchor, let camera else { return }
+        if coordinator.realized.root.parent !== anchor { anchor.addChild(coordinator.realized.root) }
+        if camera.parent !== anchor { anchor.addChild(camera) }
+        coordinator.camera.use(camera)
+        if let inputs { coordinator.apply(inputs.snapshot, options: inputs.options, viewSize: inputs.viewSize) }
+    }
+
+    @ObservationIgnored private var inputs: (snapshot: SceneSnapshot, options: StageOptions, viewSize: SIMD2<Float>)?
+
+    /// Only the owning host frames the shared stage: a host on its way out (or not yet owner) reports its
+    /// own, different size, and framing for it would point the camera away from the visible host's view.
+    @ObservationIgnored private var measuredSize: SIMD2<Float>?
+
+    func resize(_ size: SIMD2<Float>) {
+        measuredSize = size
+        guard var current = inputs, current.viewSize != size else { return }
+        current.viewSize = size
+        inputs = current
+        if StageCache.owner === self { coordinator?.apply(current.snapshot, options: current.options, viewSize: size) }
+    }
+
+    func update(blueprint: SceneBlueprint, snapshot: SceneSnapshot, options: StageOptions, viewSize: SIMD2<Float>) {
+        let viewSize = measuredSize ?? viewSize
+        inputs = (snapshot, options, viewSize)
+        guard let coordinator = coordinator(for: blueprint) else { return }
+        if StageCache.owner == nil || StageCache.owner === self {
+            if let anchor, coordinator.realized.root.parent !== anchor { claim() }
+            coordinator.apply(snapshot, options: options, viewSize: viewSize)
+        }
+    }
+
+    /// Only the owning host advances the stage, so two live hosts never tick it twice.
+    func tick(dt: Double) {
+        guard StageCache.owner === self else { return }
+        coordinator?.tick(dt: dt)
+    }
 
     func coordinator(for blueprint: SceneBlueprint) -> StageCoordinator? {
         if let coordinator { return coordinator }
@@ -181,4 +256,23 @@ private struct TapModifier: ViewModifier {
 /// One stage per process: the realized scene survives view re-hosting.
 @MainActor enum StageCache {
     static var coordinator: StageCoordinator?
+
+    private struct Host { weak var holder: StageHolder? }
+    private static var hosts: [Host] = []
+
+    /// The most recently hosted view that is still alive.
+    static var owner: StageHolder? { hosts.last(where: { $0.holder != nil })?.holder }
+
+    static func register(_ holder: StageHolder) {
+        hosts.removeAll { $0.holder == nil || $0.holder === holder }
+        hosts.append(Host(holder: holder))
+        holder.claim()
+        StageDebug.emit("ALIBI_STAGE_OWNER hosts=\(hosts.count)")
+    }
+
+    static func unregister(_ holder: StageHolder) {
+        let wasOwner = owner === holder
+        hosts.removeAll { $0.holder == nil || $0.holder === holder }
+        if wasOwner { owner?.claim() }
+    }
 }

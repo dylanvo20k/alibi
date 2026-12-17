@@ -348,9 +348,15 @@ struct ScriptedInterrogatorTests {
         ("Well.", "The shop was dark.", "Well. The shop was dark."),
         ("", "The shop was dark.", "The shop was dark."),
         ("Look\u{2026}", "I'm sure.", "Look, I'm sure."),
+        ("Detective,", "Right after the toast I went down.", "Detective, right after the toast I went down."),
     ])
     func openerJoining(opener: String, body: String, expected: String) {
         #expect(ScriptedReplyComposer.join(opener: opener, body: body) == expected)
+    }
+
+    @Test func judgeTruncatesOnAWordBoundary() {
+        #expect(ScriptedJudge.truncate("I went to photograph the lens before the sale.", to: 30) == "I went to photograph the\u{2026}")
+        #expect(ScriptedJudge.truncate("Short.", to: 30) == "Short.")
     }
 
     @Test func partialsEndWithFullText() {

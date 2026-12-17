@@ -118,7 +118,7 @@ enum ScriptedReplyComposer {
         "a", "after", "all", "an", "and", "around", "as", "at", "before", "but", "by", "during",
         "every", "everyone", "for", "from", "he", "he's", "her", "his", "if", "in", "it", "it's",
         "just", "my", "no", "nobody", "not", "nothing", "of", "on", "once", "one", "our", "she",
-        "she's", "so", "some", "someone", "that", "that's", "the", "then", "there", "there's",
+        "she's", "right", "since", "so", "some", "someone", "that", "that's", "the", "then", "there", "there's",
         "they", "this", "to", "we", "we're", "what", "when", "while", "yes", "you",
     ]
 

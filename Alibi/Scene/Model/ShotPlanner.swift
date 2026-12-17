@@ -19,9 +19,25 @@ struct ShotPlanner: Sendable {
     static func shot(for focus: CameraFocus, layout: SceneLayout, aspect: Float,
                      covered: Covered) -> CameraShot {
         let (boxes, yaw, pitch, fov) = composition(for: focus, layout: layout)
-        return frame(boxes, yaw: radians(yaw), pitch: radians(pitch), fov: fov,
-                     aspect: aspect, covered: covered)
+        let shot = frame(boxes, yaw: radians(yaw), pitch: radians(pitch), fov: fov,
+                         aspect: aspect, covered: covered)
+        // A close-up framed into a small uncovered area pulls back far, and at the authored downward angle
+        // the camera can rise above the room's ceiling, so the floor slab above hides the prop (QA-8).
+        // Flatten the angle until the camera is back under the ceiling.
+        guard case .evidence(let id) = focus, let room = layout.evidenceRoom[id], let interior = layout.rooms[room]
+        else { return shot }
+        let ceiling = interior.center.y + interior.size.y / 2 - ceilingClearance
+        guard cameraPosition(shot).y > ceiling else { return shot }
+        for flatter in stride(from: pitch - 4, through: 0, by: -4) {
+            let candidate = frame(boxes, yaw: radians(yaw), pitch: radians(flatter), fov: fov,
+                                  aspect: aspect, covered: covered)
+            if cameraPosition(candidate).y <= ceiling { return candidate }
+        }
+        return frame(boxes, yaw: radians(yaw), pitch: 0, fov: fov, aspect: aspect, covered: covered)
     }
+
+    /// How far below a room's ceiling a close-up camera must stay.
+    static let ceilingClearance: Float = 0.12
 
     /// The boxes and angles (degrees) a focus frames.
     static func composition(for focus: CameraFocus, layout: SceneLayout)
@@ -44,7 +60,9 @@ struct ShotPlanner: Sendable {
             return ([grown(box, toAtLeast: [1.4, 2.0, 1.4], keepFloor: true)], 8, 6, 30)
         case .evidence(let id):
             guard let box = layout.evidence[id] else { return ([layout.bounds], 0, 12, 34) }
-            return ([grown(box, toAtLeast: [0.7, 0.7, 0.7], keepFloor: true)], 0, 28, 30)
+            // Grown around the prop, not up from its base: a flat prop on a counter would otherwise sit on
+            // the bottom edge of the frame, right where the sheet starts (QA-8).
+            return ([grown(box, toAtLeast: [0.7, 0.7, 0.7], keepFloor: false)], 0, 28, 30)
         case .lineup:
             let boxes = Array(layout.suspects.values)
             return (boxes.isEmpty ? [layout.bounds] : boxes, 0, 8, 34)

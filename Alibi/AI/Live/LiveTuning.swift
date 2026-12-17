@@ -25,6 +25,11 @@ enum LiveTuning {
 
     static let retryDelay: Duration = .seconds(1)
 
+    /// A reply whose first text has not arrived by then falls back to an in-character line, refunded.
+    static let firstTokenTimeout: Duration = .seconds(25)
+    /// Cap on a whole turn, regenerations included.
+    static let replyTimeout: Duration = .seconds(60)
+
     /// The constant head of every per-turn prompt; used for `prewarm(promptPrefix:)`.
     static let promptPrefix = "What you remember:"
 
