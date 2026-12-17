@@ -151,7 +151,7 @@ final class GameStore {
 
     func select(_ suspect: SuspectID) {
         guard let caseFile, caseFile.suspects.contains(where: { $0.id == suspect }) else { return }
-        if isAnswering, answeringSuspect != suspect { cancelTurn() }
+        if isAnswering, answeringSuspect != suspect { withdrawTurn() }
         selectedSuspect = suspect
         examining = nil
         if let room = sceneLayout?.suspectRoom[suspect] { focusedRoom = room }
@@ -381,6 +381,17 @@ final class GameStore {
     private func finishTurn(_ id: UUID) {
         guard turnID == id else { return }
         clearTurn()
+    }
+
+    /// Switching suspects mid-answer: the question was never recorded, so it is refunded; its text goes
+    /// back into the field so it is not lost.
+    private func withdrawTurn() {
+        if case .question(let text)? = pendingMove, draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            draft = text
+        } else if case .present(_, _, let comment?)? = pendingMove, draft.isEmpty {
+            draft = comment
+        }
+        cancelTurn()
     }
 
     private func cancelTurn() {

@@ -297,8 +297,11 @@ struct GameStoreTests {
         #expect(store.transcript(for: Fixture.ada).isEmpty)
         #expect(store.questionsLeft(for: Fixture.ada) == Fixture.cap)
         #expect(store.selectedSuspect == Fixture.bob)
+        // The withdrawn question goes back into the field (QA-11).
+        #expect(store.draft == "Where were you?")
 
         // The new suspect can be questioned right away.
+        store.draft = ""
         await ask(store, "Where were you?")
         #expect(store.transcript(for: Fixture.bob).count == 2)
     }
