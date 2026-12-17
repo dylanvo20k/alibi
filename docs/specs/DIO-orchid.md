@@ -13,7 +13,7 @@ tested and photographed). Conventions are KIT's: metres, +Y up, open front +Z, r
 |---|---|
 | `Scene/Dioramas/GhostOrchid.swift` | `DioramaCatalog.ghostOrchid()` and `GhostOrchidDiorama`: wings, rooms, props, lamps, anchors, figures, evidence, prize. |
 | `Scene/Kit/Props/GhostOrchidProps.swift` | `enum GhostOrchidProps`: the case's furniture, plants, containers and the prize (a namespace of its own so no other diorama's `PropBuilder` extension can collide). |
-| `Scene/Kit/Envelopes/GhostOrchidEnvelope.swift` | The arched glass roofs, the boiler chimney, the lodge roof and chimneys, the glazed link between the wings, the wing proxies and the façade panels. |
+| `Scene/Kit/Envelopes/GhostOrchidEnvelope.swift` | The arched glass roofs, the boiler chimney, the lodge roof and chimneys, the link between the wings, the wing proxies and the façade panels. |
 | `Scene/Kit/Palette+GhostOrchid.swift` | The `glasshouse` theme row. |
 | `AlibiTests/Dioramas/GhostOrchidTests.swift` | Spec, content, layout, module, budget, theme, shot and walkthrough checks for this diorama. |
 
