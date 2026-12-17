@@ -17,6 +17,7 @@ struct DeviceModelTests {
     func investigating() async throws -> GameStore {
         let store = makeStore()
         try await ShellAutoplay.run(store, through: .searchAll)
+        store.features.meta.skipTips()   // case 1's coach glint would otherwise be the highlight
         return store
     }
 
@@ -101,6 +102,25 @@ struct DeviceModelTests {
         #expect(store.sceneSnapshot.highlight == .suspect(park))
         device.endDrag()
         #expect(store.sceneSnapshot.highlight == nil)
+    }
+
+    /// Case 1's coach glints a target; a card held over a figure takes the highlight while it hovers there.
+    @Test func aHoveringCardOutranksTheTutorialGlint() async throws {
+        let store = makeStore()
+        try await ShellAutoplay.run(store, through: .searchAll)
+        let glint = store.sceneSnapshot.highlight
+        try #require(glint != nil)
+        let device = store.features.device
+        let entry = try #require(store.notebook.first)
+        device.beginDrag(entry.id)
+        let other = glint == .suspect(park) ? vance : park
+        device.hover(.suspect(other))
+        #expect(store.sceneSnapshot.highlight == .suspect(other))
+        device.hover(.room(RoomID("domeRoom")))              // not a drop target: the glint is back
+        #expect(store.sceneSnapshot.highlight == glint)
+        device.hover(.suspect(other))
+        device.endDrag()
+        #expect(store.sceneSnapshot.highlight == glint)
     }
 
     @Test func aDropOnAFigurePresentsExactlyOnce() async throws {

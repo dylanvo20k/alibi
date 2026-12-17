@@ -10,9 +10,11 @@ struct TutorialSceneInput: Sendable, Hashable {
 
 enum TutorialDirector {
     /// Copies the highlight into the snapshot while the player is free to explore: in the investigation, with
-    /// no lineup up and no close-up open. A target the staged diorama does not have is dropped.
+    /// no lineup up, no close-up open and no notebook card held over a figure (the drop target has the
+    /// highlight then). A target the staged diorama does not have is dropped.
     static func direct(_ input: SceneInput, layout: SceneLayout?, into snapshot: inout SceneSnapshot) {
         guard input.phase == .investigation, !input.accusationOpen, !input.isJudging,
+              input.features.device.dropTarget == nil,
               let target = input.features.tutorial.highlight, exists(target, in: layout)
         else { return }
         if case .evidence(let id) = target, input.examining == id { return }
