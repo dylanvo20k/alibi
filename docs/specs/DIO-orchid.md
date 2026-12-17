@@ -35,52 +35,60 @@ From `Resources/Cases/ghost-orchid.json` and `Resources/Walkthroughs/ghost-orchi
 
 ## 3. Layout
 
-Two wings side by side on one plinth, joined at the upper storey by a short glazed link (Dr. Reyes's route:
-judges' pass key 2 opens "the gallery door from the lodge").
+Two wings side by side on one plinth, joined at the upper storey by a short railed link under a glass ridge
+(Dr. Reyes's route: judges' pass key 2 opens "the gallery door from the lodge").
 
 ```
- x -12.4                                  -0.4  1.0                      8.4
-  ┌──────────╮ arch   ╭──── low arch ─────╮      ┌── slate roof, 2 chimneys ─┐
-  │ Palm     │        │ Gallery (span 2)  │══════│ Judges' Room (span 2)     │  storey 1 (y 3)
-  ├──────────┼────────┼───────────────────┤ link ├─────────────┬─────────────┤
-  │ Boiler   │ Orchid Room  │ Fernery     │      │ Potting Shed│ Seed Office │  storey 0 (y 0)
-  └──────────┴──────────────┴─────────────┘      └─────────────┴─────────────┘
+ x -12.4                                 -0.4  1.0                      8.4
+  ╭─ tall ─╮╭── arch ──╮╭─ low ──╮               ┌── slate roof, 2 stacks ──┐
+  │ Palm   ││ Orchid   ││Gallery │═══ link ═══════│ Judges' Room (span 2)    │  storey 1 (y 3)
+  ├────────┼┴──────────┴┴────────┤               ├────────────┬─────────────┤
+  │ Boiler │ Fernery (span 2)    │   bays        │Potting Shed│ Seed Office │  storey 0 (y 0)
+  └────────┴─────────────────────┘               └────────────┴─────────────┘
    chimney behind the boiler room
 ```
 
 - Glasshouse wing `glasshouse` ("The Glasshouses"): origin (-12.4, 0, 0), columns 4.3, 4.1, 3.6 m, two storeys.
-  The Boiler Room sits under the Palm House, as the boilers did at Kew; the Gallery is the walkway above the
-  Orchid Room and the Fernery. Spec order (and so `roomOrder`) is the content's: palmHouse, orchidRoom, fernery,
-  gallery, boilerRoom.
+  Upper storey: Palm House, Orchid Room, Gallery under three glass arches that step down towards the lodge
+  (rises 1.32, 0.98, 0.72 m). Lower storey: the Boiler Room under the Palm House, as the boilers were at Kew, and
+  the sunken Fernery across the other two columns, under the Orchid Room and the Gallery walkway. The Orchid Room
+  is upstairs so the prize's home sits under glass and the hero light reaches it. Spec order (and so
+  `roomOrder`) is the content's: palmHouse, orchidRoom, fernery, gallery, boilerRoom.
 - Lodge wing `lodge` ("The Lodge"): origin (1.0, 0, 0), columns 4.0, 3.4 m, two storeys: Potting Shed and Seed
   Office below, the Judges' Room across both columns above. Order: pottingShed, seedOffice, judgesRoom.
-- Each wing is under 13 m wide; the tallest wing node (palm-house finial) stays under y 7.25 so the wing box,
-  slab included, is under 7.5 m; the chimney stands 0.28 m behind the back wall so the wing stays 5.3 m deep.
-- Briefing room: the Orchid Room (the scene of the switch).
+- Partition doorways join the Palm House, Orchid Room and Gallery; the Gallery's right wall and the Judges'
+  Room's left wall have the link doors.
+- Each wing is under 13 m wide; the tallest wing node (palm-house finial, chimney cap, lodge chimney pots) stays
+  under y 7.3 so the wing box, slab included, is under 7.5 m; the chimney stands 0.24 m behind the back wall so
+  the wing stays 5.3 m deep and inside the plinth.
+- Briefing room: the Orchid Room (the scene of the switch). Plinth title: "Thornfield Garden" (the full name is
+  25 characters; the title allows 24).
 
 ## 4. Rooms (props, lamp, figure, evidence)
 
-Every glasshouse room has glazed back openings (`glazing`: slim trim bars and one glass sheet) over a low dado,
-and the Victorian hot-water pipes on brackets along the back wall. Positions are room space.
+Every glasshouse room has glazing bars in its back openings over a low dado; the night shows between the bars
+(the kit's glass is lamp-tinted, so a sheet of it reads as amber boarding at night). Ground-floor and palm-house
+rooms carry the Victorian hot-water pipes on brackets. Positions are room space.
 
 | Room | Dressing | Lamp | Figure | Evidence |
 |---|---|---|---|---|
-| Palm House | a tall palm in a teak tub reaching into the arch, a second palm, a fan palm on a stand, a slatted bench | floor lamp among the palms | Quill | `pass-stub` (ticket) on the bench |
-| Orchid Room | tiered staging of orchids in blue show pots along the back, the Best in Show stand at centre with its velvet cloth, rope posts, the lookalike in a plain pot set aside on the stand's lower step | pendant | none (the empty stand under the hero spot) | `bench-label` (label) on the stand's step beside the lookalike |
-| Fernery | a tree fern, fern clumps on rockwork, a slatted fernery bench, a misting can | pendant | Webb | `seed-packet` (envelope, decoy) on the bench |
-| Gallery | iron railing along the front edge, the long moss planter (`galleryPlanter`), hanging baskets, a cracked pane with a shard (the pane Tansy broke), the door to the lodge link in the right wall | two sconces' worth: one pendant | none | `trowel` (tool, decoy) on the floor; `pen` (tool) in the planter |
-| Boiler Room | the boiler on its brick setting with a glowing fire door, gauge and valve wheel, flue to the chimney, the speaking tube, a coal heap, a log desk | caged bulkhead sconce | Osei | `boiler-log` (ledger) on the log desk |
-| Potting Shed | potting bench with backboard and pots, compost, the sack (`pottingSack`), the cold frame (`coldFrame`, glazed lid hinged at the back) on the floor, tools on the wall | pendant | none | `pot-ring` (bespoke: a brass ring pressed in compost) under the sack |
-| Seed Office | seed cabinet of drawers, a clerk's desk and chair, drying bunches | desk lamp | none | none |
-| Judges' Room | long judges' table with chairs and papers, the fireplace, the coat stand with Dr. Reyes's coat (`judgesCoat`, its front swings open), a side table, the rosette board, the door to the link in the left wall | pendant | Reyes | `scoring-sheets` (clipboard) on the table, `key-register` (register) on the side table, `share-cert` (envelope) inside the coat |
+| Palm House | a tall palm in a teak tub reaching into the arch, a second palm, a slatted garden bench, ferns in pots, a side window | floor lamp | Quill | `pass-stub` (ticket) on the bench |
+| Orchid Room | three tiers of staging with orchids, mostly in blue show pots, the Best in Show stand (teak step, cloth-draped pedestal, rosette card) inside rope posts, the lookalike in a plain pot set aside on the step | pendant from the arch | none (the empty pedestal under the hero light) | `bench-label` (label) on the step beside the lookalike |
+| Fernery | two tree ferns, tufa rockwork planted with ferns, a fern bench, a kerbed pool, fern clumps, a side window | pendant | Webb | `seed-packet` (envelope, decoy) on the bench |
+| Gallery | iron railing along the open front, the raked moss planter (`galleryPlanter`), a hanging basket, glass shards under the pane Tansy cracked, a fern, the doors | pendant from the arch | none | `trowel` (tool, decoy) on the floor; `pen` (tool) under the moss |
+| Boiler Room | the boiler on its brick setting with a glowing fire door, gauge, valve wheel, steam pipe and flue, the speaking tube, a coal heap with a shovel, the log desk | sconce | Osei | `boiler-log` (ledger) on the log desk |
+| Potting Shed | potting bench with backboard, shelf, pots and compost, the sack (`pottingSack`) on a compost patch, the cold frame (`coldFrame`, glazed lid hinged at the back) on the floor, a tool rack, stacked pots | pendant | none | `pot-ring` (bespoke: a brass ring with white bark flakes) under the sack |
+| Seed Office | seed cabinet of labelled drawers, the clerk's desk and chair under the window, seed heads drying on a rail, two seed sacks | desk lamp | none | none |
+| Judges' Room | long judges' table with a paper cloth, entry cards, jug and glasses, three chairs, the fireplace with its rosette board, the key board with pass key 2's hook empty over a side table, the coat stand with Dr. Reyes's coat (`judgesCoat`, its front swings open) | pendant | Reyes | `scoring-sheets` (clipboard) on the table, `key-register` (register) on the side table, `share-cert` (envelope) on the coat's inner pocket ledge |
 
 Forms over bespoke parts: every item but the pot ring uses a generic form, so decoys and genuine items share
 shapes (the trowel and the pen are both `tool`; the seed packet and the certificate both `envelope`). The pot ring
 has no fitting form; it is brass plus one material like the forms.
 
 Containers: each is a `PropPlacement` with an `OpeningSpec` whose id is the content's. Concealed items sit inside
-the container's box (tested). The cold frame's fixed part is tall enough that the prize, centred in it, stays
-under the lid.
+the container's box (tested). The planter is raked (front 0.26 m, back 0.46 m) because close-ups in an
+upper-storey room look in from low under the room's top (KIT's QA-8 rule), and a level trough hid the pen even
+when open. The cold frame's fixed part is tall enough that the prize, centred in it, stays under the lid.
 
 ## 5. Figures
 
@@ -95,15 +103,16 @@ Dr. Reyes's hanging coat is coat6 too, so the coat on the stand reads as his.
 
 ## 6. Envelope
 
-- Palm house: an elliptical arch (half-width 2.15 m, rise 1.32 m) springing from the wall tops at y 5.8; five
-  trim ribs front to back, purlins, glass on the back two bays and a glass back gable with fan bars, a ridge
-  lantern and a finial.
-- Gallery: a low segmental arch (rise 0.8 m) over both columns with the same ribs and back glazing.
+- Three elliptical arches springing from the wall tops at y 5.8, one per upper room, stepping down from the
+  Palm House (rise 1.32 m) to the Orchid Room (0.98 m) and the Gallery (0.72 m): five trim ribs front to back,
+  purlins, shared eaves beams, fan bars across the open back gable, a few glass panes over the crown of the back
+  bay, and finials on the palm house.
 - Boiler chimney: a slender brick stack behind the boiler room with a trim cap, its top under y 7.25.
-- Lodge: a slate roof (ridge along x, rise 1.25 m) with trim ridge cap and bargeboards, triangular gables, two
-  chimney stacks with terracotta pots, plywood cut edges at the front.
-- Link: a glazed walkway between the gallery and the judges' room (floor, posts, a small pitched glass roof),
-  and two clipped bay cones in pots on the ground between the wings. Shared nodes (never culled).
+- Lodge: a slate roof (ridge along x, rise 1.25 m) with pale courses, ridge cap and bargeboards, triangular
+  gables, two chimney stacks with terracotta pots, and a fascia that sits on the wall tops (never below them,
+  or close-ups into the judges' room look at its underside).
+- Link: a railed walkway between the gallery and the judges' room on slender posts under a small glass ridge
+  roof, and a gravel path with two clipped bay cones between the wings. Shared nodes (never culled).
 - Proxies (one per wing, each three meshes: wall, trim, glow, under 1,500 triangles): the wing's body, its own
   roof silhouette (arches and chimney, or the slate roof and stacks) and a lit window per room, so the inactive
   wing still reads as a glasshouse or a lodge.
@@ -139,7 +148,10 @@ checked by the module test (section 9).
 - Module test per room: every anchor exists, `figure` is clear floor, evidence anchors rest on a surface, items
   placed at every anchor build and fit inside the room.
 - Budgets: both rows of PLAN-GAME 4.5 for each wing active and the whole blueprint (also in KIT's catalog tests);
-  proxies and façade panels within their triangle and mesh caps; build under 300 ms.
+  proxies and façade panels within their triangle and mesh caps; the spec is made once (it is cached, since
+  `hasDiorama` asks for it whenever the case list is drawn) in under 300 ms, and the build stays under 300 ms or
+  twice The Halley Lens's time in the same run (Debug builds on a busy host are several times slower than a
+  device in Release).
 - Figures: distinct builds, coats and hairs; silhouettes apart (KIT's catalog test covers it too).
 - Theme: floor < wall < trim, the contrasts of PaletteTests under this theme, every coat used has 3:1 against the
   theme's wall, the row only re-tints structural slots.
@@ -156,6 +168,10 @@ checked by the module test (section 9).
   propagation house, office"): the Orchid Room is the show hall, the Palm House and Fernery the propagation
   houses, the Seed Office the office.
 - Façade panels are built and tested but not wired into `envelope.facade` (section 6).
+- The Orchid Room is upstairs and the Fernery spans two columns below it (section 3), rather than the Orchid Room
+  below the Gallery: the hero light over the prize's home would otherwise be under a floor slab.
+- Measured: whole blueprint 284 nodes, 60,362 triangles, 19 materials, 12 lights; each wing within the visible
+  row (150 draws, 60,000 triangles, 10 lights).
 - `game/kit` is merged into this branch because the builder is needed to build and photograph the diorama.
 
 ## Contract change requests
