@@ -11,7 +11,7 @@ struct GameShellView: View {
     @State private var confirmRestart = false
     @State private var blueprint: SceneBlueprint?
 
-    static let peek = PresentationDetent.height(96)
+    static let peek = PresentationDetent.custom(PeekDetent.self)
     /// Tall enough for the reveal's caption and its Skip button.
     static let revealPeek = PresentationDetent.height(150)
 

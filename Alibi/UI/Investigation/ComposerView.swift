@@ -26,6 +26,8 @@ struct ComposerView: View {
                         if store.draft.isEmpty {
                             Text(placeholder)
                                 .foregroundStyle(.tertiary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
                                 .accessibilityHidden(true)
                         }
                     }
