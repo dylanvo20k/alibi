@@ -62,7 +62,8 @@ scene
 
 Spec additions (all additive with defaults, so DIO specs written against phase 0 still compile):
 `PrizeSpec.display`, `EvidencePlacement.scale` (bespoke parts default to 1:1, forms to `evidenceScale`),
-`DioramaEnvelope.wingNodes`, `WingSpec.interior(column:span:)`, `RoomSpec.anchor(_:)`.
+`DioramaEnvelope.wingNodes`, and the `WingSpec` helpers `boundaries`, `interior(column:span:)`, `floor(storey:)`,
+`roomOrigin(_:)`.
 
 Caching: `DioramaCatalog.blueprint(for:)` caches one blueprint per case ID and case revision for the life of
 the process (lock-protected; builds are about 20 ms on a Mac).
@@ -219,8 +220,11 @@ camera is under the ceiling or its line of sight crosses the room's open front a
   silhouettes; habits pose the free hand; heights stay in range.
 - `EvidenceFormTests`: two materials, brass, base on 0, triangle cap.
 - `PaletteTests`: themed materials differ per theme; coats in the table.
-- `StageSwapTests`, `OpeningsPluginTests`, `WingStageTests`, plugin order, `ShotPlannerTests` (wings, 44 pt
-  tap targets on the Duo outer display for every wing, container and guest spot).
+- `StageKitTests` (RealityKit): openings open and reveal concealed items, the hiding place opens for the
+  reveal, one wing shown and the other proxied, the switch at the midpoint, plugin order, idle plugins move
+  nothing, six blueprints swapped three times, themed materials, picking order, rigs on figures.
+- `ShotPlannerKitTests`: close-ups clear the ceiling (QA-8), wide shots frame the active wing, every wing's
+  targets and guest spots at 44 pt on the Duo outer display.
 - Existing `SceneBlueprintTests`, `RealizerTests`, `FigurePoseTests`, `MeshMathTests` run on the spec-built
   Halley.
 
