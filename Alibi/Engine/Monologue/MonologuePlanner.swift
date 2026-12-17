@@ -1,68 +1,127 @@
 import Foundation
 
-// The detective's inner monologue: a limited hint that recaps the notebook and points at one unexplored lead.
-// Everything here is pure. The brief is built only from what the player holds (notebook entries) and what they
-// have heard (transcripts). The case's ground truth (facts, solution, unheard memories) never enters it; the
-// case data is used only to decide which of the player's own items is worth a second look.
+// The detective's inner monologue, which is also the game's Sergeant (SF4): a limited hint that recaps the
+// notebook and points at the next step of the cheapest route to a proven case, at the strength the player
+// asks for. Everything here is pure. The brief is built only from what the player holds (notebook entries)
+// and what they have heard (transcripts), plus case words the player may be told at that strength: a
+// suspect's name, a topic label, an item's title, a room's title. Facts, the solution and unheard memory
+// text never enter it.
 
-/// The single most useful next step, in player-visible words (names, titles and topic labels only).
+/// One step of the route, worded at one strength. Nudges name nothing; directions name who or where;
+/// answers name the exact move.
 enum MonologueLead: Sendable, Hashable {
-    /// Nothing found yet: go and look around.
+    // MARK: Nudges
+    /// Nothing found and nobody heard yet: go and look around.
     case firstLook
-    /// The player heard `story` from `suspect` and holds `item`, which does not square with it.
-    case confront(suspect: SuspectID, name: String, story: String, item: String)
-    /// Two pinned statements look like they cannot both be true, and they have not been compared.
-    case compare(first: String, second: String)
-    /// The player heard an admission and has not pinned it.
+    /// Something is still out in the rooms.
+    case lookAgain
+    /// Someone has not been asked the right question.
+    case unasked
+    /// A story and something in the notebook disagree.
+    case doesNotSquare
+    /// Something said is worth writing down.
+    case worthKeeping
+    /// The notebook may already hold enough.
+    case enoughToClose
+    /// No route fits the questions left: decide with what is there.
+    case stuck
+
+    // MARK: Directions
+    /// Search this room (nil: the rooms in general).
+    case searchRoom(room: String?)
+    /// Talk to this suspect.
+    case talkTo(suspect: SuspectID, name: String)
+    /// This suspect's account of `topic` does not hold up against the notebook.
+    case pressOn(suspect: SuspectID, name: String, topic: String)
+    /// What this suspect said about `topic` belongs in the notebook.
+    case pinFrom(suspect: SuspectID, name: String, topic: String)
+    /// These items, already in hand, tell the story together.
+    case reviewAndDecide(items: [String])
+
+    // MARK: Answers
+    /// Take this item (from this room, when known).
+    case take(item: String, room: String?)
+    /// Ask this suspect about `topic`.
+    case ask(suspect: SuspectID, name: String, topic: String)
+    /// Show `item` to this suspect; `story` is what the player heard them say, if anything.
+    case confront(suspect: SuspectID, name: String, story: String?, item: String)
+    /// Pin this suspect's statement about `topic`.
     case pin(suspect: SuspectID, name: String, topic: String)
-    /// The player holds `item`, which bears on a subject `suspect` has not been asked about yet.
-    case probe(suspect: SuspectID, name: String, topic: String, item: String)
-    /// Someone has not been questioned at all.
-    case meet(suspect: SuspectID, name: String)
-    /// Evidence is still out there.
-    case search(found: Int, total: Int)
-    /// Nothing obvious is left: review and make the call.
-    case decide
+    /// Accuse this suspect and cite these items.
+    case accuse(suspect: SuspectID, name: String, cite: [String])
+
+    var strength: HintStrength {
+        switch self {
+        case .firstLook, .lookAgain, .unasked, .doesNotSquare, .worthKeeping, .enoughToClose, .stuck: .nudge
+        case .searchRoom, .talkTo, .pressOn, .pinFrom, .reviewAndDecide: .direction
+        case .take, .ask, .confront, .pin, .accuse: .answer
+        }
+    }
 
     /// The suspect the lead points at, for a "go to" button.
     var suspect: SuspectID? {
         switch self {
-        case .confront(let id, _, _, _), .pin(let id, _, _), .probe(let id, _, _, _), .meet(let id, _): id
-        case .firstLook, .compare, .search, .decide: nil
+        case .talkTo(let id, _), .pressOn(let id, _, _), .pinFrom(let id, _, _), .ask(let id, _, _),
+             .confront(let id, _, _, _), .pin(let id, _, _): id
+        case .accuse, .firstLook, .lookAgain, .unasked, .doesNotSquare, .worthKeeping, .enoughToClose, .stuck,
+             .searchRoom, .reviewAndDecide, .take: nil
         }
     }
 
-    /// Words a generated nudge must mention at least one of, so it stays on the lead. Empty: anything goes.
+    /// Words a generated pointer must mention at least one of, so it stays on the lead. Empty: anything goes.
     var anchors: [String] {
         switch self {
+        case .firstLook, .lookAgain, .unasked, .doesNotSquare, .worthKeeping, .enoughToClose, .stuck: []
+        case .searchRoom(let room): room.map { [$0] } ?? []
+        case .talkTo(_, let name): [name]
+        case .pressOn(_, let name, let topic), .pinFrom(_, let name, let topic): [name, topic]
+        case .reviewAndDecide(let items): items
+        case .take(let item, let room): [item] + (room.map { [$0] } ?? [])
+        case .ask(_, let name, let topic), .pin(_, let name, let topic): [name, topic]
         case .confront(_, let name, _, let item): [name, item]
-        case .compare(let first, let second): [first, second]
-        case .pin(_, let name, let topic): [name, topic]
-        case .meet(_, let name): [name]
-        case .probe(_, let name, let topic, let item): [name, topic, item]
-        case .firstLook, .search, .decide: []
+        case .accuse(_, let name, _): [name]
         }
     }
 
-    /// A plain one-line statement of the lead, for the model prompt and accessibility.
+    /// A plain statement of the lead, for the model prompt and accessibility.
     var plainText: String {
         switch self {
         case .firstLook:
             "Nothing has been collected yet. The detective should look around the scene and take what they find."
+        case .lookAgain:
+            "Not everything in this place has made it into the notebook yet."
+        case .unasked:
+            "Someone here has not been asked the right question yet."
+        case .doesNotSquare:
+            "Something already in the notebook does not square with a story someone is telling."
+        case .worthKeeping:
+            "Something a suspect said is worth keeping, and it is not in the notebook yet."
+        case .enoughToClose:
+            "The notebook may already hold enough to close the case."
+        case .stuck:
+            "There are no questions left that would change the case. Review the notebook and decide."
+        case .searchRoom(let room):
+            if let room { "Search the \(room) again: there is something there worth taking." }
+            else { "Search the rooms again: there is something there worth taking." }
+        case .talkTo(_, let name):
+            "\(name) knows more than they have said. Talk to \(name)."
+        case .pressOn(_, let name, let topic):
+            "\(name)'s account of \(topic) does not hold up against something in the notebook."
+        case .pinFrom(_, let name, let topic):
+            "What \(name) said about \(topic) belongs in the notebook. Pin it."
+        case .reviewAndDecide(let items):
+            "The \(MonologuePlanner.list(items)) already tell the story. Read them together and decide."
+        case .take(let item, let room):
+            if let room { "Take the \(item) from the \(room)." } else { "Find the \(item) and take it." }
+        case .ask(_, let name, let topic):
+            "Ask \(name) about \(topic)."
         case .confront(_, let name, let story, let item):
-            "\(name) said: \"\(story)\". The detective holds the \(item), which does not square with that. Show it to \(name)."
-        case .compare(let first, let second):
-            "Two pinned statements, \(first) and \(second), may not both be true. Compare them in the notebook."
+            if let story { "\(name) said: \"\(story)\". The \(item) says otherwise. Show the \(item) to \(name)." }
+            else { "Show the \(item) to \(name)." }
         case .pin(_, let name, let topic):
-            "\(name) changed their story about \(topic). That statement is not pinned to the notebook yet."
-        case .probe(_, let name, let topic, let item):
-            "The \(item) touches on \(topic). \(name) has not been asked about \(topic) yet."
-        case .meet(_, let name):
-            "\(name) has not been questioned yet."
-        case .search(let found, let total):
-            "Only \(found) of \(total) pieces of evidence have been collected. More is out there in the rooms."
-        case .decide:
-            "No open lead stands out. Review the notebook and decide who to accuse and what to cite."
+            "Pin \(name)'s statement about \(topic) to the notebook."
+        case .accuse(_, let name, let cite):
+            "Accuse \(name), and cite the \(MonologuePlanner.list(cite))."
         }
     }
 }
@@ -73,6 +132,7 @@ struct MonologueBrief: Sendable, Hashable {
     /// One line per notebook entry, newest last, clipped. Only text the player can already read.
     var notebook: [String]
     var lead: MonologueLead
+    var strength: HintStrength { lead.strength }
     /// Every line given to the voice, for grounding checks on generated text.
     var sourceText: String {
         ([caseTitle] + notebook + [lead.plainText]).joined(separator: "\n")
@@ -89,6 +149,7 @@ struct MonologueThought: Sendable, Hashable, Identifiable {
     var nudge: String
     var lead: MonologueLead
     var origin: Origin
+    var strength: HintStrength { lead.strength }
 }
 
 /// Something that turns a brief into a thought in the detective's voice. Never throws: falls back to templates.
@@ -101,10 +162,13 @@ enum MonologuePlanner {
     static let maxLineCharacters = 160
     static let maxStoryCharacters = 110
 
-    static func brief(caseFile: CaseFile, state: GameState) -> MonologueBrief {
+    /// The brief for a thought of `strength`. `rooms` gives the room title for each item, from the diorama's
+    /// layout; without it directions speak of "the rooms".
+    static func brief(caseFile: CaseFile, state: GameState, strength: HintStrength = .nudge,
+                      rooms: [EvidenceID: String] = [:]) -> MonologueBrief {
         MonologueBrief(caseTitle: caseFile.title,
                        notebook: notebookLines(caseFile: caseFile, state: state),
-                       lead: lead(caseFile: caseFile, state: state))
+                       lead: lead(caseFile: caseFile, state: state, strength: strength, rooms: rooms))
     }
 
     // MARK: Notebook recap
@@ -126,70 +190,63 @@ enum MonologuePlanner {
 
     // MARK: Lead
 
-    static func lead(caseFile: CaseFile, state: GameState) -> MonologueLead {
-        let held = heldProofs(state)
+    /// The next step of the route, worded at `strength`.
+    static func lead(caseFile: CaseFile, state: GameState, strength: HintStrength = .nudge,
+                     rooms: [EvidenceID: String] = [:]) -> MonologueLead {
         let heard = heardClaims(state)
-        let broken = brokenMemories(state, heard: heard)
-        let evidenceFound = state.notebook.filter { if case .evidence = $0.content { true } else { false } }.count
+        let evidenceFound = state.notebook.contains { if case .evidence = $0.content { true } else { false } }
+        if strength == .nudge, !evidenceFound, heard.isEmpty { return .firstLook }
+        guard let step = HintRoute.plan(caseFile: caseFile, state: state)?.first else { return .stuck }
+        return word(step, strength: strength, caseFile: caseFile, state: state, heard: heard, rooms: rooms)
+    }
 
-        if evidenceFound == 0 && heard.isEmpty { return .firstLook }
-
-        // 1. A story the player heard, and an item in hand that breaks it.
-        for suspect in caseFile.suspects {
-            for memory in suspect.memories where memory.isDisclosable && !broken.contains(memory.id) {
-                let told = [ClaimID(memory: memory.id, kind: .cover), ClaimID(memory: memory.id, kind: .deflection)]
-                guard let heardID = told.first(where: { heard[$0] != nil }), let story = heard[heardID],
-                      let proof = memory.breakingProofs.first(where: held.contains) else { continue }
-                return .confront(suspect: suspect.id, name: suspect.name,
-                                 story: clip(story, maxStoryCharacters), item: itemName(proof, in: caseFile))
+    static func word(_ step: HintStep, strength: HintStrength, caseFile: CaseFile, state: GameState,
+                     heard: [ClaimID: String], rooms: [EvidenceID: String]) -> MonologueLead {
+        switch step {
+        case .search(let item):
+            let room = rooms[item]
+            switch strength {
+            case .nudge: return .lookAgain
+            case .direction: return .searchRoom(room: room)
+            case .answer: return .take(item: itemName(.evidence(item), in: caseFile), room: room)
+            }
+        case .ask(let suspect, let topic):
+            switch strength {
+            case .nudge: return .unasked
+            case .direction: return .talkTo(suspect: suspect, name: name(suspect, in: caseFile))
+            case .answer: return .ask(suspect: suspect, name: name(suspect, in: caseFile),
+                                      topic: topicLabel(topic, in: caseFile))
+            }
+        case .present(let proof, let suspect):
+            let target = caseFile.suspects.first { $0.id == suspect }?.memories
+                .first { $0.isDisclosable && $0.breakingProofs.contains(proof) }
+            let topic = target.map { topicLabel($0.topic, in: caseFile) } ?? "the evening"
+            switch strength {
+            case .nudge: return .doesNotSquare
+            case .direction: return .pressOn(suspect: suspect, name: name(suspect, in: caseFile), topic: topic)
+            case .answer:
+                let story = target.flatMap { memory in
+                    [ClaimKind.cover, .deflection].lazy.compactMap { heard[ClaimID(memory: memory.id, kind: $0)] }.first
+                }
+                return .confront(suspect: suspect, name: name(suspect, in: caseFile),
+                                 story: story.map { clip($0, maxStoryCharacters) }, item: itemName(proof, in: caseFile))
+            }
+        case .pin(let suspect, let claim):
+            let memory = claim.memoryID.flatMap { id in caseFile.suspects.flatMap(\.memories).first { $0.id == id } }
+            let topic = memory.map { topicLabel($0.topic, in: caseFile) } ?? "the evening"
+            switch strength {
+            case .nudge: return .worthKeeping
+            case .direction: return .pinFrom(suspect: suspect, name: name(suspect, in: caseFile), topic: topic)
+            case .answer: return .pin(suspect: suspect, name: name(suspect, in: caseFile), topic: topic)
+            }
+        case .accuse(let culprit, let cite):
+            let items = cite.map { itemName($0, in: caseFile) }
+            switch strength {
+            case .nudge: return .enoughToClose
+            case .direction: return .reviewAndDecide(items: items)
+            case .answer: return .accuse(suspect: culprit, name: name(culprit, in: caseFile), cite: items)
             }
         }
-
-        // 2. Two pinned statements the case says conflict, not yet compared.
-        let statements = state.notebook.compactMap { entry -> (UUID, Statement)? in
-            if case .statement(let s) = entry.content { return (entry.id, s) }
-            return nil
-        }
-        let rules = VerdictRules(caseFile: caseFile)
-        for i in statements.indices {
-            for j in statements.indices where j > i {
-                let (ea, a) = statements[i], (eb, b) = statements[j]
-                guard rules.authoredContradiction(between: a, and: b) != nil,
-                      !hasContradiction(state, [ea, a.id], [eb, b.id]) else { continue }
-                return .compare(first: "\(name(a.suspect, in: caseFile))'s statement",
-                                second: "\(name(b.suspect, in: caseFile))'s statement")
-            }
-        }
-
-        // 3. An admission heard but not pinned.
-        let pinned = Set(statements.flatMap { $0.1.claims })
-        for suspect in caseFile.suspects {
-            for memory in suspect.memories where memory.isDisclosable {
-                let admission = ClaimID(memory: memory.id, kind: .admission)
-                guard heard[admission] != nil, !pinned.contains(admission) else { continue }
-                return .pin(suspect: suspect.id, name: suspect.name, topic: topicLabel(memory.topic, in: caseFile))
-            }
-        }
-
-        // 4. An item in hand that bears on a subject nobody has been asked about.
-        for suspect in caseFile.suspects where state.questionsLeft[suspect.id, default: 0] > 0 {
-            for memory in suspect.memories where memory.isDisclosable && !broken.contains(memory.id) {
-                guard let proof = memory.breakingProofs.first(where: held.contains) else { continue }
-                return .probe(suspect: suspect.id, name: suspect.name,
-                              topic: topicLabel(memory.topic, in: caseFile), item: itemName(proof, in: caseFile))
-            }
-        }
-
-        // 5. Someone not questioned yet.
-        if let quiet = caseFile.suspects.first(where: { (state.transcripts[$0.id] ?? []).isEmpty }) {
-            return .meet(suspect: quiet.id, name: quiet.name)
-        }
-
-        // 6. Evidence still out there.
-        if evidenceFound < caseFile.evidence.count {
-            return .search(found: evidenceFound, total: caseFile.evidence.count)
-        }
-        return .decide
     }
 
     // MARK: Helpers
@@ -218,13 +275,6 @@ enum MonologuePlanner {
             if let memory = claim.memoryID { broken.insert(memory) }
         }
         return broken
-    }
-
-    private static func hasContradiction(_ state: GameState, _ a: [UUID], _ b: [UUID]) -> Bool {
-        state.notebook.contains { entry in
-            guard case .contradiction(let x, let y, _) = entry.content else { return false }
-            return (a.contains(x) && b.contains(y)) || (a.contains(y) && b.contains(x))
-        }
     }
 
     static func itemName(_ proof: Proof, in caseFile: CaseFile) -> String {
@@ -259,5 +309,15 @@ enum MonologuePlanner {
     static func clip(_ s: String, _ n: Int) -> String {
         let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.count <= n ? trimmed : String(trimmed.prefix(n - 1)) + "…"
+    }
+
+    /// "a", "a and b", "a, b and c".
+    static func list(_ items: [String]) -> String {
+        switch items.count {
+        case 0: ""
+        case 1: items[0]
+        case 2: "\(items[0]) and \(items[1])"
+        default: items.dropLast().joined(separator: ", ") + " and " + items[items.count - 1]
+        }
     }
 }

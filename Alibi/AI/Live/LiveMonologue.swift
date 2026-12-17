@@ -36,8 +36,18 @@ actor LiveMonologue: Monologuing {
             lines += brief.notebook.map { "- \($0)" }
         }
         lines.append("Lead to point at: \(brief.lead.plainText)")
+        lines.append(strengthLine(brief.strength))
         lines.append("Think it over.")
         return lines.joined(separator: "\n")
+    }
+
+    /// How specific the pointer may be.
+    static func strengthLine(_ strength: HintStrength) -> String {
+        switch strength {
+        case .nudge: "Point at the lead vaguely. Do not name any person, item, room or subject."
+        case .direction: "Point at the lead by naming only the person or place it names."
+        case .answer: "Say plainly what to do next, naming what the lead names."
+        }
     }
 
     func think(_ brief: MonologueBrief, hintNumber: Int) async -> MonologueThought {
@@ -55,6 +65,7 @@ actor LiveMonologue: Monologuing {
             let recapOK = MonologueGuard.accepts(speech.recap, brief: brief, caseFile: caseFile)
             let nudgeOK = MonologueGuard.accepts(speech.nudge, brief: brief, caseFile: caseFile)
                 && MonologueGuard.staysOnLead(speech.nudge, lead: brief.lead)
+                && (brief.strength != .nudge || MonologueGuard.staysVague(speech.nudge, caseFile: caseFile))
             guard recapOK || nudgeOK else { return fallback }
             return MonologueThought(
                 recap: recapOK ? speech.recap.trimmingCharacters(in: .whitespacesAndNewlines) : fallback.recap,
