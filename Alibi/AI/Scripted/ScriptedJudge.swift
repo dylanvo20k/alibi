@@ -94,6 +94,11 @@ struct ScriptedJudge: Judging {
 
     static func truncate(_ text: String, to limit: Int) -> String {
         guard text.count > limit else { return text }
-        return String(text.prefix(limit - 1)).trimmingCharacters(in: .whitespaces) + "\u{2026}"
+        var cut = String(text.prefix(limit - 1))
+        // End on a whole word, without trailing punctuation before the ellipsis.
+        if let space = cut.lastIndex(of: " "), cut.distance(from: cut.startIndex, to: space) > limit / 2 {
+            cut = String(cut[..<space])
+        }
+        return cut.trimmingCharacters(in: .whitespaces.union(.punctuationCharacters)) + "\u{2026}"
     }
 }

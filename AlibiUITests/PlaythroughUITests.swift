@@ -133,6 +133,91 @@ final class PlaythroughUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Present from notebook"].isEnabled)
     }
 
+    /// The question field holds 200 characters, the keyboard's Send key sends, and the field is empty
+    /// afterwards, so the next question is not spliced into the last one.
+    func testComposerLimitAndSendKey() throws {
+        begin("composer")
+        openCase()
+        choose(Suspect.bell)
+        let before = questionsLeft(Suspect.bell)
+        let long = String(repeating: "Tell me exactly what you did at the gala between the toast and 9:15, minute by minute. ", count: 3)
+        type(long)
+        let typed = (questionField.value as? String) ?? ""
+        snap("long question typed")
+        XCTAssertEqual(typed.count, 200, "The field should hold exactly 200 characters")
+        let start = Date()
+        questionField.typeText("\n")
+        let reply = awaitReply(of: Suspect.bell, since: start)
+        record("Q to \(Suspect.bell) by the Send key", reply: reply, start: start)
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "The keyboard should go away after Send")
+        XCTAssertEqual(questionsLeft(Suspect.bell), before - 1, "The Send key should have sent the question")
+        let after = (questionField.value as? String) ?? ""
+        XCTAssertTrue(after.isEmpty, "The field should be empty after Send, not \(after)")
+        let next = "What did you think of Dr. Vance's toast?"
+        type(next)
+        snap("next question typed")
+        XCTAssertEqual(questionField.value as? String, next)
+    }
+
+    /// Rotates (or, on the Duo, changes size class) in the middle of a close-up, an interview, the notebook
+    /// and an open accusation: the scene keeps its shot and the accusation keeps its choices.
+    func testRotateMidGame() throws {
+        begin("rotate")
+        openCase()
+        tapScene("Evidence: till-log")
+        snap("examine portrait")
+        turn("examine")
+        take("Gift shop till log")
+        choose(Suspect.vance)
+        turn("interview")
+        showTab("Notebook")
+        snap("notebook portrait")
+        turn("notebook")
+
+        app.dismissKeyboard()
+        lowerSheet()
+        app.buttons["Accuse"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Accuse"].waitForExistence(timeout: 10), "The accusation sheet did not open")
+        sleep(1)
+        lastMatch(app.buttons, "label BEGINSWITH %@", Suspect.vance)?.tap()
+        lastMatch(app.buttons, "label BEGINSWITH %@", "Gift shop till log")?.tap()
+        snap("accusation filled portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(3)
+        snap("accusation landscape")
+        XCTAssertTrue(app.navigationBars["Accuse"].waitForExistence(timeout: 5), "Rotating dismissed the accusation")
+        XCTAssertTrue(topmost("Accuse").isEnabled, "Rotating lost the culprit or the citation")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(3)
+        snap("accusation portrait again")
+        XCTAssertTrue(app.navigationBars["Accuse"].exists, "Rotating back dismissed the accusation")
+        XCTAssertTrue(topmost("Accuse").isEnabled, "Rotating back lost the culprit or the citation")
+        topmost("Cancel").tap()
+    }
+
+    /// Every close-up, tapped in the scene: each prop must be in view above the sheet.
+    func testCloseUps() throws {
+        begin("closeups")
+        openCase()
+        for (key, item) in [("Evidence: display-case", "Display case"), ("Evidence: till-log", "Gift shop till log"),
+                            ("Evidence: key-log", "Key cabinet log"), ("Evidence: coat-ticket", "Coat-check ticket"),
+                            ("Evidence: sale-memo", "Board sale memo")] {
+            backOut()
+            tapScene(key)
+            snap("examine \(item) from the scene")
+            take(item)
+        }
+    }
+
+    private func turn(_ name: String) {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(3)
+        snap("\(name) landscape")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(3)
+        snap("\(name) portrait again")
+    }
+
     /// Show suspects things that have nothing to do with their stories.
     func testIrrelevantEvidence() throws {
         begin("irrelevant")
@@ -336,15 +421,30 @@ final class PlaythroughUITests: XCTestCase {
 
     // MARK: Scene
 
+    /// What VoiceOver reads for each scene target, keyed by the engine's IDs that the scenarios use.
+    private static let sceneNames: [String: String] = [
+        "Suspect: vance": "Dr. Imogen Vance", "Suspect: park": "Theo Park", "Suspect: bell": "Marcus Bell",
+        "Evidence: display-case": "Display case", "Evidence: till-log": "Gift shop till log",
+        "Evidence: key-log": "Key cabinet log", "Evidence: coat-ticket": "Coat-check ticket",
+        "Evidence: sale-memo": "Board sale memo",
+        "Room: domeRoom": "Dome Room", "Room: archive": "Archive", "Room: reception": "Reception Hall",
+        "Room: giftShop": "Gift Shop", "Room: keyNook": "Key Nook", "Room: eastStairs": "East Stairs",
+    ]
+
+    /// The diorama's accessibility element for a scene target ("Suspect: park" finds "Theo Park").
+    private func sceneElement(_ key: String) -> XCUIElement {
+        app.otherElements[Self.sceneNames[key] ?? key].firstMatch
+    }
+
     /// A coordinate tap on a scene target, found through the diorama's accessibility elements
-    /// ("Suspect: park", "Evidence: till-log", "Room: archive").
+    /// (keys like "Suspect: park", "Evidence: till-log", "Room: archive"; see `sceneNames`).
     private func tapScene(_ label: String, offset: CGVector? = nil) {
         lowerSheet()
-        var target = app.otherElements[label].firstMatch
+        var target = sceneElement(label)
         if !target.waitForExistence(timeout: 5) {
             // Out of this shot (its label then reads "…, off screen"): pull back to the overview first.
             backOut()
-            target = app.otherElements[label].firstMatch
+            target = sceneElement(label)
         }
         XCTAssertTrue(target.waitForExistence(timeout: 10), "\(label) is not in the scene")
         let frame = target.frame
@@ -367,7 +467,7 @@ final class PlaythroughUITests: XCTestCase {
             "Room: keyNook": ("Evidence: key-log", CGVector(dx: 46, dy: -16)),
         ]
         guard let (anchor, offset) = anchors[label] else { return nil }
-        let frame = app.otherElements[anchor].firstMatch.frame
+        let frame = sceneElement(anchor).frame
         return CGPoint(x: frame.midX + offset.dx, y: frame.midY + offset.dy)
     }
 

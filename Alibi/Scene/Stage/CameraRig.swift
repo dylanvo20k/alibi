@@ -55,17 +55,22 @@ enum ShotTween {
     }
 
     /// A fresh camera entity for a new host view. A camera entity that already drove one RealityView is not
-    /// picked up by the next one (observed in the simulator), so each host gets its own.
+    /// picked up by the next one (observed in the simulator), so each host gets its own. The rig keeps
+    /// driving its current camera until `use(_:)` hands it this one.
     func makeCameraForNewHost() -> Entity {
-        camera.removeFromParent()
         let fresh = Entity()
         fresh.name = "stage.camera"
         fresh.components.set(PerspectiveCameraComponent(near: 0.05, far: 200,
                                                         fieldOfViewInDegrees: (rendered ?? live).fieldOfViewDegrees,
                                                         fieldOfViewOrientation: .vertical))
-        camera = fresh
-        write(rendered ?? live)
         return fresh
+    }
+
+    /// Drives `entity` from now on (the host that owns the stage changed).
+    func use(_ entity: Entity) {
+        guard entity !== camera else { return }
+        camera = entity
+        write(rendered ?? live)
     }
 
     /// Starts a move from wherever the camera is now. `cut` jumps.

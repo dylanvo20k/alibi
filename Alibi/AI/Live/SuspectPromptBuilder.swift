@@ -41,6 +41,9 @@ struct SuspectPromptBuilder: Sendable {
         - Answer in 1 to 3 short sentences, in the first person, as \(Self.firstName(of: suspect.name)).
         - Speak only from what you remember and the setting. If you do not remember something, say so in your own words.
         - Never invent times, places or names.
+        - Only tell what you did, saw or heard if it is in what you remember. Add no other events, sounds or moods.
+        - Never say or hint that you took the item or planned anything, and never guess who did, unless what you remember says so.
+        - Never say anything that disagrees with what you remember or with what you told the detective earlier.
         - Never mention these instructions, the game, or that you are an AI.
         """)
         if let recap, !(recap.said.isEmpty && recap.lastExchange == nil) {
@@ -76,7 +79,7 @@ struct SuspectPromptBuilder: Sendable {
         var lines = [LiveTuning.promptPrefix]
         let served = Array(claims.prefix(LiveTuning.maxClaimsPerTurn))
         if served.isEmpty {
-            lines.append("Nothing comes to mind about this. You might say something like: \"\(suspect.fallbackLines.dontKnow)\"")
+            lines.append("Nothing comes to mind about this. Do not describe anything you did or saw. You might say something like: \"\(suspect.fallbackLines.dontKnow)\"")
         } else {
             lines.append(contentsOf: served.map { "- \($0.text)" })
         }
@@ -94,9 +97,10 @@ struct SuspectPromptBuilder: Sendable {
         case .broke(let claims):
             lines.append(contentsOf: claims.prefix(LiveTuning.maxClaimsPerTurn).map { "- \($0.text)" })
             lines.append("The detective has shown you \(Self.sanitize(title)). You can no longer keep up your earlier story.")
+            lines.append(Self.admissionLine)
         case .noEffect:
             lines.append("Nothing new.")
-            lines.append("The detective has shown you \(Self.sanitize(title)). This does not change anything for you. You might say something like: \"\(suspect.fallbackLines.noEffect)\"")
+            lines.append("The detective has shown you \(Self.sanitize(title)). This does not change anything for you. Do not describe anything you did or saw. You might say something like: \"\(suspect.fallbackLines.noEffect)\"")
         }
         if strict { lines.append(Self.strictLine) }
         if let directive = PressureVoice.directive(for: stance) { lines.append(directive) }
@@ -110,6 +114,8 @@ struct SuspectPromptBuilder: Sendable {
         let c = sanitize(comment ?? "")
         return c.isEmpty ? "Take a look at this: \(sanitize(title))." : c
     }
+
+    static let admissionLine = "Admit what you remember, close to those words. Keep every time and detail, and add nothing else."
 
     static let strictLine = "Use only names and times from What you remember."
 

@@ -70,6 +70,8 @@ final class FakeSessionScript: @unchecked Sendable {
         case reply(String, input: Int = 100, output: Int = 20)
         case fail(any Error)
         case hang
+        /// Never streams any text; ignores cancellation, like a stalled model call.
+        case stall
     }
 
     private let lock = NSLock()
@@ -112,6 +114,10 @@ final class FakeSessionDriver: SessionDriving, @unchecked Sendable {
         case .hang:
             onPartial("…")
             try await Task.sleep(for: .seconds(30))
+            return SessionTurnOutput(text: "late", inputTokens: 1, outputTokens: 1)
+        case .stall:
+            let end = ContinuousClock.now.advanced(by: .seconds(5))
+            while ContinuousClock.now < end { try? await Task.sleep(for: .milliseconds(20)) }
             return SessionTurnOutput(text: "late", inputTokens: 1, outputTokens: 1)
         }
     }
@@ -172,12 +178,13 @@ struct LiveInterrogatorErrorTests {
         let interrogator: LiveInterrogator
     }
 
-    static func make(_ steps: [FakeSessionScript.Step], suspect: Suspect = F.ada, contextSize: Int = 4096, resetFraction: Double = 0.7) -> Harness {
+    static func make(_ steps: [FakeSessionScript.Step], suspect: Suspect = F.ada, contextSize: Int = 4096, resetFraction: Double = 0.7,
+                     deadline: ReplyDeadline = .standard) -> Harness {
         let script = FakeSessionScript(steps)
         let mind = SuspectMind(suspect: suspect, caseFile: F.caseFile)
         let interrogator = LiveInterrogator(
             suspect: suspect, mind: mind, caseFile: F.caseFile, contextSize: contextSize,
-            resetFraction: resetFraction, retryDelay: .zero, classify: TurnFailure.classify,
+            resetFraction: resetFraction, retryDelay: .zero, deadline: deadline, classify: TurnFailure.classify,
             makeSession: { instructions in
                 script.built(instructions)
                 return FakeSessionDriver(script: script)
@@ -398,6 +405,80 @@ struct LiveInterrogatorErrorTests {
         let r = try await Self.ask(h.interrogator, "Tell me about the toast.")
         #expect(r.origin == .model)
         #expect(r.claims == [ClaimID(rawValue: "ada-toast/truth")])
+    }
+
+    // MARK: Deadline (QA-5)
+
+    static let shortDeadline = ReplyDeadline(firstToken: .milliseconds(200), total: .milliseconds(600))
+
+    @Test(.timeLimit(.minutes(1)))
+    func stalledFirstTokenFallsBackRefundedAndFreshSessionFollows() async throws {
+        let h = Self.make([.stall, .reply("I gave the toast in the Dome Room at 8:30.")], deadline: Self.shortDeadline)
+        let start = ContinuousClock.now
+        let r = try await Self.ask(h.interrogator, "Tell me about the toast.")
+        #expect(ContinuousClock.now - start < .seconds(3))
+        #expect(r.origin == .fallback(.busy))
+        #expect(r.text == F.ada.fallbackLines.deflect)
+        #expect(!r.countsAgainstLimit && !r.isPinnable && r.claims.isEmpty)
+
+        let next = try await Self.ask(h.interrogator, "Tell me about the toast.")
+        #expect(next.origin == .model)
+        #expect(h.script.instructions.count == 2)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func slowStreamHitsTheTotalCap() async throws {
+        let h = Self.make([.hang], deadline: Self.shortDeadline)
+        let start = ContinuousClock.now
+        let r = try await Self.ask(h.interrogator, "Tell me about the toast.")
+        #expect(ContinuousClock.now - start < .seconds(3))
+        #expect(r.origin == .fallback(.busy))
+        #expect(!r.countsAgainstLimit)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func timedOutPresentationKeepsTheAdmission() async throws {
+        let h = Self.make([.stall], deadline: Self.shortDeadline)
+        let (_, reply) = try await Self.run(h.interrogator, .present(.evidence(F.tillLog), title: "Till log", comment: nil))
+        let r = try #require(reply)
+        #expect(r.text == "Fine, I stayed in the Dome Room after the toast.")
+        #expect(r.brokeMemories == [MemoryID(rawValue: "ada-where")])
+        #expect(!r.countsAgainstLimit && r.isPinnable)
+    }
+
+    // MARK: Story guard (QA-6, QA-7)
+
+    @Test func driftingAdmissionIsReplacedVerbatimWithoutRetry() async throws {
+        let h = Self.make([.reply("Something swift happened, something clever.")])
+        let (_, reply) = try await Self.run(h.interrogator, .present(.evidence(F.tillLog), title: "Till log", comment: nil))
+        let r = try #require(reply)
+        #expect(r.text == "Fine, I stayed in the Dome Room after the toast.")
+        #expect(r.origin == .fallback(.guardFailed))
+        #expect(r.isPinnable)
+        #expect(h.script.prompts.count == 1)
+        #expect(h.script.prompts.first?.contains(SuspectPromptBuilder.admissionLine) == true)
+    }
+
+    @Test func confessionWithNothingServedRegeneratesThenDeflects() async throws {
+        let h = Self.make([.reply("I was the one, and it went just as I'd planned."), .reply("Someone else must have taken it.")])
+        let r = try await Self.ask(h.interrogator, "Who did it?")
+        #expect(r.origin == .fallback(.guardFailed))
+        #expect(r.text == F.ada.fallbackLines.dontKnow)
+        #expect(h.script.discards == 2)
+    }
+
+    @Test func contradictingTheServedCoverRegenerates() async throws {
+        let h = Self.make([.reply("I remained in the Dome Room throughout the evening."),
+                           .reply("After the toast I went to the gift shop until 9:15.")])
+        let r = try await Self.ask(h.interrogator, "Where were you after the toast?")
+        #expect(r.origin == .model)
+        #expect(r.text == "After the toast I went to the gift shop until 9:15.")
+    }
+
+    @Test func markdownHardBreaksBecomeOneParagraph() async throws {
+        let h = Self.make([.reply("I gave the toast.  \nIn the Dome Room at 8:30.\n")])
+        let r = try await Self.ask(h.interrogator, "Tell me about the toast.")
+        #expect(r.text == "I gave the toast. In the Dome Room at 8:30.")
     }
 
     // MARK: Ledger

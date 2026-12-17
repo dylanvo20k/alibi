@@ -57,11 +57,19 @@ final class GameStore {
     /// The accusation sheet is open: the scene shows the lineup.
     var accusationOpen = false {
         didSet {
-            if !accusationOpen, !isJudging, state?.verdict == nil { accusationCulprit = nil }
+            if !accusationOpen, !isJudging, state?.verdict == nil {
+                accusationCulprit = nil
+                accusationCited = []
+                accusationTheory = ""
+            }
         }
     }
     /// The culprit picked in the accusation sheet (or by tapping a figure in the lineup).
     var accusationCulprit: SuspectID?
+    /// Notebook entries cited in the open accusation sheet, and its theory. Kept here, not in the sheet,
+    /// so a fold, rotation or size-class change that re-hosts the sheet does not lose them.
+    var accusationCited: [UUID] = []
+    var accusationTheory = ""
     /// Where things stand in the diorama, from the scene blueprint. Used to step back to a room.
     var sceneLayout: SceneLayout?
     /// Advances the reveal beats. Internal so tests can await it.
@@ -172,7 +180,7 @@ final class GameStore {
 
     func select(_ suspect: SuspectID) {
         guard let caseFile, caseFile.suspects.contains(where: { $0.id == suspect }) else { return }
-        if isAnswering, answeringSuspect != suspect { cancelTurn() }
+        if isAnswering, answeringSuspect != suspect { withdrawTurn() }
         selectedSuspect = suspect
         examining = nil
         if let room = sceneLayout?.suspectRoom[suspect] { focusedRoom = room }
@@ -355,6 +363,8 @@ final class GameStore {
         isRevealComplete = false
         accusationOpen = false
         accusationCulprit = nil
+        accusationCited = []
+        accusationTheory = ""
     }
 
     // MARK: Turn pipeline
@@ -421,6 +431,17 @@ final class GameStore {
     private func finishTurn(_ id: UUID) {
         guard turnID == id else { return }
         clearTurn()
+    }
+
+    /// Switching suspects mid-answer: the question was never recorded, so it is refunded; its text goes
+    /// back into the field so it is not lost.
+    private func withdrawTurn() {
+        if case .question(let text)? = pendingMove, draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            draft = text
+        } else if case .present(_, _, let comment?)? = pendingMove, draft.isEmpty {
+            draft = comment
+        }
+        cancelTurn()
     }
 
     private func cancelTurn() {

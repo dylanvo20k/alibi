@@ -72,6 +72,7 @@ struct StageHost: View {
                            options: StageOptions(covered: coverage.covered, reduceMotion: reduceMotion,
                                                  frozen: StageLaunch.frozen, rewind: rewindFrame,
                                                  reconstruction: reconstruction?.playback),
+                           accessibility: store.sceneAccessibility,
                            onTap: { if !isRewinding, reconstruction?.isPlaying != true { onTap($0) } })
         } else if StageLaunch.usesStub {
             StageStub(caseFile: store.caseFile, snapshot: store.stagedSceneSnapshot, coverage: coverage, onTap: onTap)

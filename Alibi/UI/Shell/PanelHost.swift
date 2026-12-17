@@ -8,11 +8,12 @@ struct PanelHost: View {
     var hostsExamineCard: Bool
 
     var body: some View {
-        @Bindable var store = store
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(Theme.panel)
-            .sheet(isPresented: $store.accusationOpen) {
+            // Opened and closed only through the store: when a fold or rotation tears this host down, the
+            // system's dismissal is ignored and the sheet comes back on the new host with its choices.
+            .sheet(isPresented: Binding(get: { store.accusationOpen }, set: { _ in })) {
                 AccusationSheet()
                     .presentationDetents([.medium, .large])
                     .presentationBackgroundInteraction(.enabled(upThrough: .medium))

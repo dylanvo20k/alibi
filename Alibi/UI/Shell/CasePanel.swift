@@ -65,6 +65,7 @@ private struct PanelHeader: View {
                 Text(title)
                     .font(.headline)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 Spacer()
                 Text(trailing)
                     .font(.subheadline.monospacedDigit())

@@ -54,7 +54,8 @@ struct VerdictSummaryView: View {
                     FileLabel("The judge")
                     Text(verdict.summary).font(.body)
                     if !verdict.irrelevantItems.isEmpty {
-                        Text("Didn't help your case: \(verdict.irrelevantItems.joined(separator: ", ")).")
+                        Text("Didn't help your case: " + verdict.irrelevantItems.joined(separator: ", ")
+                             + (verdict.irrelevantItems.last?.hasSuffix("\u{2026}") == true ? "" : "."))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
