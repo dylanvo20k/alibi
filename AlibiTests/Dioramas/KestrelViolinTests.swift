@@ -369,8 +369,8 @@ import Testing
             #expect(Self.contains(l.rooms[e.room]!, box.center), "\(e.id.rawValue) inside \(e.room.rawValue)")
             let statics = try #require(rooms[e.room]).meshes
             if e.id.rawValue == "key-hook" {
-                // Mounted on the galley's left wall, facing into the room.
-                let d = Self.hit(statics, from: e.at + [0.05, 0, 0], along: [-1, 0, 0])
+                // Mounted on the galley's back wall beside the locker, facing into the room.
+                let d = Self.hit(statics, from: e.at + [0, 0, 0.05], along: [0, 0, -1])
                 #expect(d.map { abs($0 - 0.05) < 0.02 } == true, "the hook is on the wall: \(String(describing: d))")
             } else {
                 #expect(Self.restsOnSurface(statics, at: e.at), "\(e.id.rawValue) rests on something")

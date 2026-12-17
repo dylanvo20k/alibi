@@ -203,7 +203,7 @@ enum KestrelViolinProps {
         return p
     }
 
-    /// The locker door, closed, in the locker's space: louvred mahogany with a cream pull. Hinged at its left edge.
+    /// The locker door, closed, in the locker's space: louvred mahogany with a cream pull. Hinged at its right edge.
     static func stewardsLockerDoor() -> Parts {
         var p = Parts()
         let s = lockerSize
@@ -211,12 +211,12 @@ enum KestrelViolinProps {
         for k in 0..<5 {
             p.box([s.x - 0.16, 0.02, 0.02], P.trim, at: [0, 1.35 + Float(k) * 0.07, s.z / 2 + 0.035], bevel: 0)
         }
-        p.box([0.03, 0.14, 0.03], P.trim, at: [s.x / 2 - 0.06, 1.0, s.z / 2 + 0.04], bevel: 0.008)
+        p.box([0.03, 0.14, 0.03], P.trim, at: [-s.x / 2 + 0.06, 1.0, s.z / 2 + 0.04], bevel: 0.008)
         return p
     }
 
-    /// Where the locker door turns: its left edge, at the front face.
-    static let lockerHinge = SIMD3<Float>(-lockerSize.x / 2, 0, lockerSize.z / 2 + 0.015)
+    /// Where the locker door turns: its right edge, at the front face.
+    static let lockerHinge = SIMD3<Float>(lockerSize.x / 2, 0, lockerSize.z / 2 + 0.015)
 
     /// The galley bread bin without its lid: a mahogany box with BREAD lettered on the front and the morning's
     /// rolls in a row along its back. The prize lies in it, wrapped in a tablecloth.
@@ -337,6 +337,16 @@ enum KestrelViolinProps {
         return p
     }
 
+    /// A claret rug with a cream border and a walnut medallion, for the saloon floor.
+    static func rug(_ size: SIMD2<Float>) -> Parts {
+        var p = Parts()
+        p.box([size.x, 0.008, size.y], P.trim, at: [0, 0.004, 0], bevel: 0)
+        p.box([size.x - 0.1, 0.012, size.y - 0.1], P.velvet, at: [0, 0.006, 0], bevel: 0)
+        p.add(MeshMath.cylinder(height: 0.014, radius: min(size.x, size.y) * 0.22, segments: 8), P.wood, at: [0, 0, 0],
+              scale: [size.x / size.y, 1, 1])
+        return p
+    }
+
     // MARK: Compartments
 
     /// The lower berth against a back wall: mahogany base, claret mattress, a pillow and a folded blanket.
@@ -372,7 +382,7 @@ enum KestrelViolinProps {
     }
 
     static let partitionHeight: Float = 2.4
-    static let dadoHeight: Float = 0.9
+    static let dadoHeight: Float = 0.8
     static let doorHeight: Float = 2.05
 
     static func corridorPartition(width: Float, doors: [CompartmentDoor]) -> Parts {
@@ -400,7 +410,8 @@ enum KestrelViolinProps {
             p.box([0.16, 0.12, 0.012], P.paper, at: [door.centre, doorHeight + 0.17, t / 2 + 0.006], bevel: 0)
             p.add(Lettering.mesh(door.number, capHeight: 0.07, depth: 0.006, stroke: 0.18), P.wood,
                   at: [door.centre, doorHeight + 0.17, t / 2 + 0.014])
-            p.append(compartmentDoor(width: door.width), at: [door.centre + (door.open ? door.width * 0.82 : 0), 0,
+            // An open door is run back to the left, behind the partition, so it never hides the compartment.
+            p.append(compartmentDoor(width: door.width), at: [door.centre - (door.open ? door.width * 0.7 : 0), 0,
                                                               door.open ? -t / 2 - 0.03 : 0])
         }
         return p

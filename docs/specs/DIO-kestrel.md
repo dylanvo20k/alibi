@@ -56,14 +56,20 @@ a few flakes show through them.
 
 - **Luggage Van.** Sliding van door half open in the back wall, a luggage rack, stacked trunks, mail sacks,
   Trunk 7 (Fenn's music trunk) in the middle, the tag desk with the **tag book** (`register`). No figure.
-- **Galley.** Doorway to the van in the left wall; the **key hook** (bespoke, wall-mounted on the left wall
-  beside that doorway, facing into the room); the steward's locker (container `stewardsLocker`, door
-  swings open, hides the **telegram** draft, `memo`, on its shelf); the counter with sink and tea urn, the
-  **order slips** (`ticket`) on it, and the bread bin (container `breadBin`, lid lifts, the prize's hiding
-  place); a cup shelf; a window over the counter. **Rufus Hale** in front of the counter.
+- **Galley.** Doorway to the van in the left wall; the steward's locker in the back corner (container
+  `stewardsLocker`, its door swings out from the right, hides the **telegram** draft, `memo` at 1:1 so it
+  fits the shelf); the **key hook** (bespoke, on the back wall between the locker and the counter, facing the
+  camera so its CARRIAGE KEY plate reads in the examine shot); the counter with its sink, the **order
+  slips** (`ticket`) on it, and the bread bin (container `breadBin`, lid lifts, the prize's hiding place);
+  the window over the counter with a shelf of cups above it. **Rufus Hale** in front of the locker, clear of
+  the counter.
+  (First tried on the left wall beside the doorway: the examine camera looks along -Z, so it saw the plate
+  edge-on. Moved.)
 - **Dining Saloon.** Upright piano and stool, a table under the window with two banquettes, cocoa cups and
-  the room's table lamp, curtains. **Odile Fenn** by the piano. Supplies the recital (`f-recital`).
-- **Compartments.** Compartment 3 behind a glazed corridor partition with its sliding door open: the berth
+  the room's table lamp, curtains, a rug. **Odile Fenn** in the middle of the rug, between piano and table, so
+  she hides neither. Supplies the recital (`f-recital`).
+- **Compartments.** Compartment 3 behind a glazed corridor partition, its sliding door run back to the left so the
+  doorway frames the berth
   with the **violin case** (bespoke, lying open; the prize's home), the folded upper berth, a window with
   curtains, the corner of Compartment 4 behind a cross partition with its door shut. The corridor in front
   with a carpet runner and the **grey glove** (bespoke, decoy) on it. Briefing room.
@@ -85,7 +91,8 @@ materials, with brass for the parts the eye should go to.
 
 Builds, coats and hairs all differ; coat2 (orange, next to brass) is not used.
 
-**Prize.** The violin, built lying flat (honey top in `plywood`, neck, scroll, pegs and tailpiece in `walnut`,
+**Prize.** The violin, built lying flat and rolled 20 degrees toward the camera so its top reads as it rises
+from the bin and as it lies back in its case (honey top in `plywood`, neck, scroll, pegs and tailpiece in `walnut`,
 strings in `paper`), about 0.6 m long. Home: the violin case on the berth (`prizeRoom = compartments`,
 `display` sized to the case's well so the restored violin lies in it). Hidden: the bread bin
 (`hidingRoom = galley`, `hiddenIn = breadBin`). The bin is the prize's container only, so it gets no tap box.
@@ -136,7 +143,7 @@ Spec level (no builder needed):
 Blueprint level (through `DioramaCatalog.blueprint(for:)` with the bundled case):
 - Builds; `hasDiorama` is true; layout rooms, titles, wing; budgets of PLAN-GAME 4.5 (visible and whole).
 - Evidence boxes inside their rooms and not overlapping each other; every evidence prop rests on a surface
-  (a ray down from just above its base hits static geometry) except the key hook, which touches its wall.
+  (a ray down from just above its base hits static geometry) except the key hook, which touches the wall.
 - The telegram is inside the locker's container box; the prize starts inside the bread bin; `prizeHome` lies
   in the compartments and overlaps the violin case.
 - Figures stand on clear floor; guest spots are clear floor beside their host, inside the margins.

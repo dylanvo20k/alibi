@@ -49,7 +49,7 @@ enum KestrelViolinDiorama {
             caseID: caseID, plinthTitle: "The Aurora Limited", theme: .sleeper,
             envelope: KestrelViolinEnvelope.envelope(car: car, wing: wingID), wings: [wing], figures: figures(),
             evidence: evidence(),
-            prize: PrizeSpec(name: "The Kestrel Violin", parts: K.violin(), homeRoom: compartments, home: violinRestsAt,
+            prize: PrizeSpec(name: "The Kestrel Violin", parts: violin(), homeRoom: compartments, home: violinRestsAt,
                              hidingRoom: galley, hiddenIn: breadBin, display: [0.72, 0.1, 0.28]),
             briefingRoom: compartments)
     }
@@ -80,6 +80,14 @@ enum KestrelViolinDiorama {
 
     static func sconce(_ at: SIMD3<Float>, yaw: Float = 0) -> LampPlacement {
         LampPlacement(lamp: K.carriageSconce(), at: at, yawDegrees: yaw, intensity: lampIntensity)
+    }
+
+    /// The violin as the prize: rolled 20 degrees so its top turns toward the camera as it rises from the bin and
+    /// as it lies back in its case.
+    static func violin() -> Parts {
+        var p = Parts()
+        p.append(K.violin(), rotation: MeshMath.rotation(pitch: 20))
+        return p
     }
 
     // MARK: Luggage Van
@@ -118,15 +126,15 @@ enum KestrelViolinDiorama {
     static let galleyWindow = RoomBuilder.Opening(center: 0.45, bottom: 1.4, width: 0.8, height: 0.75)
     static let counter = SIMD3<Float>(0.4, 0, RoomBuilder.backFace + K.counterDepth / 2)
     static let counterLength: Float = 1.45
-    static let locker = SIMD3<Float>(-0.75, 0, RoomBuilder.backFace + K.lockerSize.z / 2)
+    static let locker = SIMD3<Float>(-width(2) / 2 + K.lockerSize.x / 2, 0, RoomBuilder.backFace + K.lockerSize.z / 2)
+    static let keyHook = SIMD3<Float>(-0.49, 1.45, RoomBuilder.backFace)
     static let bin = SIMD3<Float>(0.75, K.counterTop, RoomBuilder.backFace + 0.28)
     static let orderSlips = SIMD3<Float>(0.27, K.counterTop, -1.98)
-    static let hale = SIMD3<Float>(-0.05, 0, 0.45)
+    static let hale = SIMD3<Float>(-0.4, 0, 0.5)
 
     /// The steward's galley: the doorway to the van with the key hook beside it, the locker, the counter with
     /// the order slips and the bread bin, a cup shelf, a window over the counter. Rufus Hale.
     static func galleyRoom() -> RoomSpec {
-        let hx = width(2) / 2
         var binLid = Parts()
         binLid.append(K.breadBinLid())
         var lockerDoor = Parts()
@@ -139,11 +147,12 @@ enum KestrelViolinDiorama {
                 PropPlacement(parts: K.galleyCounter(length: counterLength), at: counter),
                 PropPlacement(parts: K.stewardsLocker(), at: locker,
                               opening: OpeningSpec(id: stewardsLocker, title: "the steward's locker", moving: lockerDoor,
-                                                   pivot: K.lockerHinge, openEulerDegrees: [0, -105, 0])),
+                                                   pivot: K.lockerHinge, openEulerDegrees: [0, 105, 0])),
                 PropPlacement(parts: K.breadBin(), at: bin,
                               opening: OpeningSpec(id: breadBin, title: "the bread bin", moving: binLid,
                                                    pivot: K.breadBinHinge, openEulerDegrees: [-100, 0, 0])),
-                PropPlacement(parts: K.cupShelf(width: 0.6), at: [hx, 1.45, -1.2], yawDegrees: -90),
+                PropPlacement(parts: K.cupShelf(width: 0.8),
+                              at: [galleyWindow.center, galleyWindow.bottom + galleyWindow.height + 0.08, RoomBuilder.backFace]),
             ],
             lamp: sconce([-0.22, 2.1, RoomBuilder.backFace]),
             anchors: ["figure": hale, "evidence0": orderSlips, "evidence1": [0.55, 0, 1.3], "hide": bin])
@@ -154,7 +163,7 @@ enum KestrelViolinDiorama {
     static let pianoWindow = RoomBuilder.Opening(center: -0.55, bottom: 1.45, width: 0.7, height: 0.75)
     static let tableWindow = RoomBuilder.Opening(center: 0.62, bottom: 1.0, width: 0.85, height: 0.95)
     static let table = SIMD3<Float>(0.62, 0, RoomBuilder.backFace + 0.37)
-    static let fenn = SIMD3<Float>(-0.35, 0, 0.55)
+    static let fenn = SIMD3<Float>(0.0, 0, 0.9)
 
     /// Where the recital was: the upright piano and its stool, a table for two under the window with cocoa
     /// cups and the table lamp, banquettes, curtains. Odile Fenn by the piano.
@@ -167,6 +176,7 @@ enum KestrelViolinDiorama {
                 window(pianoWindow), window(tableWindow), curtains(pianoWindow), curtains(tableWindow),
                 PropPlacement(parts: K.piano(), at: [-0.55, 0, RoomBuilder.backFace + 0.25]),
                 PropPlacement(parts: K.pianoStool(), at: [-0.5, 0, -1.4]),
+                PropPlacement(parts: K.rug([1.7, 1.3]), at: [0, 0, 0.75]),
                 PropPlacement(parts: K.saloonTable(), at: table),
                 PropPlacement(parts: K.banquette(width: 0.7), at: [0.12, 0, table.z], yawDegrees: 90),
                 PropPlacement(parts: K.banquette(width: 0.7), at: [hx - 0.23, 0, table.z], yawDegrees: -90),
@@ -184,7 +194,7 @@ enum KestrelViolinDiorama {
     static let berth = SIMD3<Float>(-0.37, 0, RoomBuilder.backFace + K.berthDepth / 2)
     static let violinCase = SIMD3<Float>(-0.33, K.berthTop, -1.95)
     /// The violin's centre when it is back in its case (the well sits a little toward the case's wide end).
-    static let violinRestsAt = violinCase + [-0.06, 0.11, 0]
+    static let violinRestsAt = violinCase + [-0.06, 0.12, 0]
     static let glove = SIMD3<Float>(0.35, 0.01, 1.5)
 
     /// Compartment 3 behind its glazed corridor partition, the door slid open: the berth with the open violin
@@ -193,7 +203,7 @@ enum KestrelViolinDiorama {
     static func compartmentsRoom() -> RoomSpec {
         let w = width(4)
         let doors = [
-            K.CompartmentDoor(centre: -0.45, width: 0.62, open: true, number: "3"),
+            K.CompartmentDoor(centre: -0.3, width: 0.62, open: true, number: "3"),
             K.CompartmentDoor(centre: 0.82, width: 0.56, open: false, number: "4"),
         ]
         return RoomSpec(
@@ -218,7 +228,7 @@ enum KestrelViolinDiorama {
     static let cabinWindow = RoomBuilder.Opening(center: -0.4, bottom: 1.25, width: 0.6, height: 0.8)
     static let desk = SIMD3<Float>(0.4, 0, RoomBuilder.backFace + K.deskDepth / 2)
     static let punchCard = desk + [0, K.deskTop, 0.09]
-    static let brandt = SIMD3<Float>(0.2, 0, 0.75)
+    static let brandt = SIMD3<Float>(-0.3, 0, 0.85)
     static let gloveBox = SIMD3<Float>(-0.55, 0, -0.2)
 
     /// The conductor's cabin at the end of the car: the flap desk and pigeonholes with the punch card, the stove,
@@ -263,8 +273,7 @@ enum KestrelViolinDiorama {
             EvidencePlacement(id: ev("violin-case"), form: .displayCase, room: compartments, at: violinCase,
                               parts: K.violinCase()),
             EvidencePlacement(id: ev("order-slips"), form: .ticket, room: galley, at: orderSlips, yawDegrees: 10),
-            EvidencePlacement(id: ev("key-hook"), form: .keyTag, room: galley,
-                              at: [-width(2) / 2, 1.5, -0.55], yawDegrees: 90, parts: K.keyHook()),
+            EvidencePlacement(id: ev("key-hook"), form: .keyTag, room: galley, at: keyHook, parts: K.keyHook()),
             EvidencePlacement(id: ev("telegram"), form: .memo, room: galley,
                               at: locker + [0, K.lockerShelf, 0.02], yawDegrees: 4, concealedIn: stewardsLocker,
                               scale: 1),

@@ -313,12 +313,7 @@ enum KestrelViolinEnvelope {
             p.add(MeshMath.torus(radius: 0.075, tube: 0.012, segments: 10, sides: 4), P.trim, at: head + [0, 0.16, dz + sz * 0.01],
                   rotation: MeshMath.rotation(pitch: 90))
         }
-        // Ladder rungs up the post, a ring of ice at its foot.
-        for k in 0..<6 {
-            let y = base.y + 0.4 + Float(k) * 0.3
-            p.rod(from: [base.x - 0.12, y, base.z + 0.06], to: [base.x + 0.12, y, base.z + 0.06], radius: 0.012, P.trim,
-                  segments: 6)
-        }
+        // A ring of ice at its foot.
         p.add(MeshMath.lathe(profile: [[0.04, 0], [0.22, 0], [0.12, 0.1], [0.05, 0.14], [0.04, 0.14]], segments: 9), P.paper,
               at: base + [0, 0.02, 0])
         // Ground lever frame by the post.
