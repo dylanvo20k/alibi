@@ -42,7 +42,9 @@ struct OverheardChip: View {
                 .task(id: cue) {
                     // `-AlibiOverheardAutolisten YES` opens a waiting conversation for screenshots.
                     guard UserDefaults.standard.bool(forKey: "AlibiOverheardAutolisten") else { return }
-                    try? await Task.sleep(for: .seconds(1.5))
+                    // The cue can appear while a reply is still streaming; wait for the lane to free up.
+                    repeat { try? await Task.sleep(for: .seconds(1.5)) }
+                    while !Task.isCancelled && (store.isAnswering || store.isJudging)
                     if !Task.isCancelled { desk.listen(in: store) }
                 }
                 #endif
