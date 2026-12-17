@@ -82,12 +82,27 @@ import Testing
         let model = makeModel(directory)
         #expect(model.unlockRule(playableCampaignCases: 1), "a short campaign keeps the drawer open")
         #expect(!model.unlockRule(playableCampaignCases: 5))
+        #expect(model.unlockRule(playableCampaignCases: 5, caseThreeClosed: true), "the campaign's record also opens it")
         var campaign = try CaseRepository().loadCase(id: "halley-lens")
         campaign.meta.order = 3
         model.record(CaseResult(caseID: campaign.id, outcome: .solved, stars: 2, groupsSatisfied: 2, groupsTotal: 3,
                                 questionsUsed: 15, parQuestions: 14, evidenceFound: 5, evidenceTotal: 5, reopened: false,
                                 strongestHint: nil, modifiers: []), caseFile: campaign)
         #expect(model.unlockRule(playableCampaignCases: 5))
+    }
+
+    /// A case 3 closed in an earlier launch is only in the log on disk: the first refresh must read it.
+    @Test func theDrawerStaysOpenAfterARelaunch() async throws {
+        let directory = GeneratorFixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var log = ColdCaseLog()
+        log.closedCampaignOrders = [1, 2, 3]
+        try ColdCaseStore(directory: directory).saveLog(log)
+        let model = makeModel(directory)
+        let store = makeStore()
+        await model.refresh(store: store)
+        #expect(model.status == .ready)
+        #expect(model.isUnlocked)
     }
 
     @Test func entriesAreFoundByCaseID() async throws {

@@ -67,12 +67,13 @@ import Observation
 
     /// Shown once case 3 is closed; while the campaign has fewer playable cases than that, always (so the
     /// feature can be played before the other dioramas land). `-AlibiColdCases YES/NO` overrides in DEBUG.
-    func unlockRule(playableCampaignCases: Int) -> Bool {
+    /// `caseThreeClosed` is the campaign's own record, so the drawer does not depend on this log alone.
+    func unlockRule(playableCampaignCases: Int, caseThreeClosed: Bool = false) -> Bool {
         #if DEBUG
         if let value = UserDefaults.standard.string(forKey: "AlibiColdCases") { return value.uppercased() == "YES" }
         #endif
         if playableCampaignCases < Self.unlockAfterCase { return true }
-        return log.closedCampaignOrders.contains(Self.unlockAfterCase)
+        return caseThreeClosed || log.closedCampaignOrders.contains(Self.unlockAfterCase)
     }
 
     func entry(for caseID: String) -> Entry? {
@@ -85,7 +86,9 @@ import Observation
     func refresh(store: GameStore) async {
         guard status != .loading else { return }
         status = .loading
-        isUnlocked = unlockRule(playableCampaignCases: store.availableCases().filter { $0.meta.order > 0 }.count)
+        let campaign = store.availableCases().filter { $0.meta.order > 0 }
+        let caseThreeClosed = campaign.first { $0.meta.order == Self.unlockAfterCase }.map { store.progress.isClosed($0.id) } ?? false
+        isUnlocked = unlockRule(playableCampaignCases: campaign.count, caseThreeClosed: caseThreeClosed)
         let directory = self.directory
         let day = todayDay
         let result: (entries: [Entry], log: ColdCaseLog)? = await Task.detached(priority: .utility) {
@@ -103,6 +106,8 @@ import Observation
             return
         }
         log = result.log
+        // The rule reads the log, which was still empty above: a case 3 closed in an earlier launch counts now.
+        isUnlocked = unlockRule(playableCampaignCases: campaign.count, caseThreeClosed: caseThreeClosed)
         today = first
         shelf = Array(result.entries.dropFirst())
         status = .ready
@@ -195,7 +200,9 @@ import Observation
     }
 
     func record(_ result: CaseResult, caseFile: CaseFile) {
-        var log = self.log
+        // Before the first refresh the log in memory is empty: start from the one on disk, so a verdict
+        // reached early never overwrites the days and closures already recorded.
+        var log = status == .ready ? self.log : ColdCaseStore(directory: directory).loadLog()
         if let day = ColdCaseID.day(of: caseFile.id) {
             log.record(ColdCaseLog.Record(outcome: result.outcome, stars: result.stars, questions: result.questionsUsed), for: day)
         } else if caseFile.meta.order > 0, result.outcome != .wrongCulprit {
