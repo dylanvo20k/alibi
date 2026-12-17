@@ -86,6 +86,17 @@ struct Temper: Codable, Sendable, Hashable {
         turns += 1
     }
 
+    /// Face to Face: being challenged with someone's words while they stand beside you adds to a presentation.
+    mutating func applyConfrontation() {
+        pressure = Self.clamp(pressure + PressureTuning.confrontation)
+    }
+
+    /// Face to Face: the visitor whose words broke the host's story eases (their word held up). Not a turn.
+    mutating func applyVindication() {
+        pressure = Self.clamp(pressure - PressureTuning.vindicationRelief)
+        rapport = Self.clamp(rapport + PressureTuning.vindicationRapport)
+    }
+
     private static func clamp(_ value: Int) -> Int { min(range.upperBound, max(range.lowerBound, value)) }
 }
 
@@ -97,6 +108,11 @@ enum PressureTuning {
     static let presentation = 10
     static let brokenStory = 15
     static let brokenStoryRapportCost = 5
+
+    /// Face to Face (SF2): extra pressure on the host, and the visitor's relief when the story breaks.
+    static let confrontation = 8
+    static let vindicationRelief = 8
+    static let vindicationRapport = 6
 
     static func delta(for tone: QuestionTone) -> (pressure: Int, rapport: Int) {
         switch tone {
@@ -124,15 +140,29 @@ struct PressureLedger: Codable, Sendable, Hashable {
         tempers[suspect, default: Temper()].applyPresentation(broke: broke)
     }
 
+    /// A presentation staged Face to Face: the presentation, the confrontation's extra pressure on the host
+    /// and, when the story broke, the visitor's relief.
+    mutating func recordConfrontation(broke: Bool, comment tone: QuestionTone?, host: SuspectID, visitor: SuspectID) {
+        recordPresentation(broke: broke, comment: tone, for: host)
+        tempers[host, default: Temper()].applyConfrontation()
+        if broke, visitor != host { tempers[visitor, default: Temper()].applyVindication() }
+    }
+
     /// The temper a move would leave behind, used to set the voice before the reply exists.
     /// Presentations assume the story holds; the real outcome is recorded when the reply lands.
-    func projected(_ move: PlayerMove, tone: QuestionTone?, for suspect: SuspectID) -> Temper {
+    /// `confrontedBy` is the visitor when the presentation is staged Face to Face.
+    func projected(_ move: PlayerMove, tone: QuestionTone?, for suspect: SuspectID,
+                   confrontedBy visitor: SuspectID? = nil) -> Temper {
         var copy = self
         switch move {
         case .question:
             copy.record(tone ?? .neutral, for: suspect)
         case .present:
-            copy.recordPresentation(broke: false, comment: tone, for: suspect)
+            if let visitor {
+                copy.recordConfrontation(broke: false, comment: tone, host: suspect, visitor: visitor)
+            } else {
+                copy.recordPresentation(broke: false, comment: tone, for: suspect)
+            }
         }
         return copy.temper(for: suspect)
     }

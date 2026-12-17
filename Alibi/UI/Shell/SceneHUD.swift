@@ -22,6 +22,7 @@ struct SceneHUD: View {
                     Chip(systemImage: "hand.tap", text: "Tap the display case", emphasized: false)
                 }
                 OverheardChip()
+                FaceToFaceBanner()
                 if store.isJudging {
                     Chip(systemImage: "scalemass",
                          text: store.accusationCulprit != nil ? "The judge is weighing your case…" : "Comparing statements…",

@@ -17,6 +17,8 @@ final class PressureTracker {
     private(set) var ledger = PressureLedger()
     /// The move being answered: its tone and the stance it put the suspect in.
     private(set) var pending: Pending?
+    /// Face to Face: the next presentation to `host` is staged with `visitor` beside them (SF2).
+    private(set) var confrontation: (host: SuspectID, visitor: SuspectID)?
 
     @ObservationIgnored private let classifier: any ToneClassifying
 
@@ -33,6 +35,24 @@ final class PressureTracker {
     func reset() {
         ledger = PressureLedger()
         pending = nil
+        confrontation = nil
+    }
+
+    // MARK: Face to Face
+
+    /// Marks the next presentation to `host` as a confrontation with `visitor`. Cleared when that move is
+    /// committed or discarded, or by `cancelConfrontation`.
+    func stageConfrontation(host: SuspectID, visitor: SuspectID) {
+        confrontation = (host, visitor)
+    }
+
+    func cancelConfrontation() {
+        confrontation = nil
+    }
+
+    private func visitor(for move: PlayerMove, to suspect: SuspectID) -> SuspectID? {
+        guard case .present = move, let confrontation, confrontation.host == suspect else { return nil }
+        return confrontation.visitor
     }
 
     func prewarm() {
@@ -79,7 +99,8 @@ final class PressureTracker {
         if let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             tone = await classifier.classify(text)
         }
-        let stance = ledger.projected(move, tone: tone, for: suspect).stance
+        let stance = ledger.projected(move, tone: tone, for: suspect,
+                                      confrontedBy: visitor(for: move, to: suspect)).stance
         return Pending(suspect: suspect, tone: tone, stance: stance)
     }
 
@@ -98,12 +119,19 @@ final class PressureTracker {
         case .question:
             ledger.record(tone ?? .neutral, for: suspect)
         case .present:
-            ledger.recordPresentation(broke: !reply.brokeMemories.isEmpty, comment: tone, for: suspect)
+            let broke = !reply.brokeMemories.isEmpty
+            if let visitor = visitor(for: move, to: suspect) {
+                ledger.recordConfrontation(broke: broke, comment: tone, host: suspect, visitor: visitor)
+            } else {
+                ledger.recordPresentation(broke: broke, comment: tone, for: suspect)
+            }
         }
         pending = nil
+        confrontation = nil
     }
 
     func discard() {
         pending = nil
+        confrontation = nil
     }
 }
