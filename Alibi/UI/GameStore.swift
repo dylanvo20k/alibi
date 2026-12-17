@@ -160,6 +160,12 @@ final class GameStore {
     @ObservationIgnored var saveFailures = 0
 
     internal(set) var minds: [SuspectID: SuspectMind] = [:]
+    /// SF1: the approach the tone buttons picked. Nil: the tone reader decides, neutral when it cannot.
+    var chosenApproach: Approach?
+    /// SF1: what each suspect's last move did to their rapport (the meter reads it).
+    internal(set) var rapportChanges: [SuspectID: RapportChange] = [:]
+    /// Each mind as it stood after its last completed turn; saves write these and resume restores them.
+    @ObservationIgnored var mindSnapshots: [SuspectID: MindSnapshot] = [:]
     @ObservationIgnored var interrogators: [SuspectID: any Interrogating] = [:]
     @ObservationIgnored var judge: (any Judging)?
     @ObservationIgnored private var turnID = UUID()
@@ -509,6 +515,10 @@ final class GameStore {
             let reading = await pressure.read(move, for: suspect)
             guard self.turnID == id, !Task.isCancelled else { return }
             await pressure.begin(reading, interrogator: interrogator)
+            // SF1: rapport moves before the answer is recalled, so a memory it opens can be told now.
+            let approach = self.chosenApproach ?? Self.approach(for: reading?.tone)
+            if let mind = self.minds[suspect] { self.rapportChanges[suspect] = await mind.register(approach) }
+            guard self.turnID == id, !Task.isCancelled else { return }
             let stream = interrogator.ask(move)
             do {
                 for try await event in stream {
@@ -517,6 +527,8 @@ final class GameStore {
                     case .partial(let text):
                         self.streamingText = text
                     case .final(let reply):
+                        if let mind = self.minds[suspect] { self.mindSnapshots[suspect] = await mind.snapshot() }
+                        guard self.turnID == id else { return }
                         self.complete(move, reply: reply, from: suspect)
                     }
                 }
@@ -524,6 +536,15 @@ final class GameStore {
                 // Cancellation or an unexpected failure: the turn is discarded and refunded.
             }
             self.finishTurn(id)
+        }
+    }
+
+    /// SF1: the tone reader's four tones on the engine's three approaches.
+    static func approach(for tone: QuestionTone?) -> Approach {
+        switch tone {
+        case .friendly?: .warm
+        case .accusatory?, .threatening?: .pressing
+        case .neutral?, nil: .neutral
         }
     }
 
@@ -594,6 +615,8 @@ final class GameStore {
         caseFile = nil
         state = nil
         minds = [:]
+        mindSnapshots = [:]
+        rapportChanges = [:]
         interrogators = [:]
         judge = nil
         selectedSuspect = nil
@@ -622,21 +645,29 @@ final class GameStore {
         self.record = record
         minds = Dictionary(caseFile.suspects.map { ($0.id, SuspectMind(suspect: $0, caseFile: caseFile)) },
                            uniquingKeysWith: { first, _ in first })
+        mindSnapshots = [:]
+        rapportChanges = [:]
         judge = provider.makeJudge(for: caseFile)
     }
 
-    /// Replaces the minds with ones rebuilt from the saved transcripts. Turns wait for it.
-    func rebuildMinds() {
+    /// Replaces the minds with ones rebuilt from `snapshots` (the save's), or from the saved transcripts for
+    /// a suspect without one. Turns wait for it.
+    func rebuildMinds(from snapshots: [SuspectID: MindSnapshot] = [:]) {
         guard let caseFile, let state else { return }
         let token = UUID()
         mindsToken = token
+        mindSnapshots = snapshots
         let suspects = caseFile.suspects
         let transcripts = state.transcripts
         mindsReady = Task { [weak self] in
             var rebuilt: [SuspectID: SuspectMind] = [:]
             for suspect in suspects {
-                rebuilt[suspect.id] = await MindArchive.restore(suspect: suspect, caseFile: caseFile,
-                                                                 transcript: transcripts[suspect.id] ?? [])
+                if let snapshot = snapshots[suspect.id] {
+                    rebuilt[suspect.id] = SuspectMind(suspect: suspect, caseFile: caseFile, restoring: snapshot)
+                } else {
+                    rebuilt[suspect.id] = await MindArchive.restore(suspect: suspect, caseFile: caseFile,
+                                                                     transcript: transcripts[suspect.id] ?? [])
+                }
             }
             guard let self, self.mindsToken == token else { return }
             self.minds = rebuilt

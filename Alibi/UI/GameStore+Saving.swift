@@ -88,7 +88,8 @@ extension GameStore {
             return nil
         }
         let minds = Dictionary(caseFile.suspects.map { suspect in
-            (suspect.id, MindArchive.snapshot(of: suspect, in: caseFile, transcript: saved.transcripts[suspect.id] ?? []))
+            (suspect.id, mindSnapshots[suspect.id]
+                ?? MindArchive.snapshot(of: suspect, in: caseFile, transcript: saved.transcripts[suspect.id] ?? []))
         }, uniquingKeysWith: { first, _ in first })
         return SavedGame(caseID: caseFile.id, caseRevision: caseFile.meta.revision, phase: savePhase, state: saved,
                          minds: minds, record: record, featureData: featureData(), savedAt: date,
@@ -156,7 +157,7 @@ extension GameStore {
         install(running, state: saved.state, record: saved.record)
         opened = saved.opened
         activeWing = saved.activeWing
-        rebuildMinds()
+        rebuildMinds(from: saved.minds)
         restoreFeatures(from: saved.featureData)
         saveStatuses[file.id] = .saved(summary(of: saved))
         phase = saved.phase == .briefing ? .briefing : .investigation

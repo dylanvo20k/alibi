@@ -87,11 +87,12 @@ struct SaveResumeWalkthroughTests {
         for (index, move) in walkthrough.moves.enumerated() where move.move != "accuse" {
             try await StoreDriver.play(move, on: store, label: "\(id) move \(index + 1)")
         }
-        let state = try #require(store.state)
+        let saved = try #require(store.makeSavedGame())
         for suspect in file.suspects {
-            let transcript = state.transcripts[suspect.id] ?? []
             let original = try #require(store.minds[suspect.id])
-            let rebuilt = await MindArchive.restore(suspect: suspect, caseFile: file, transcript: transcript)
+            let snapshot = try #require(saved.minds[suspect.id])
+            let rebuilt = SuspectMind(suspect: suspect, caseFile: file, restoring: snapshot)
+            #expect(await rebuilt.rapport == original.rapport, "\(id): rapport differs for \(suspect.id.rawValue)")
             for memory in suspect.memories {
                 let a = await original.isDisclosed(memory.id)
                 let b = await rebuilt.isDisclosed(memory.id)
@@ -102,7 +103,6 @@ struct SaveResumeWalkthroughTests {
                 let b = await rebuilt.recall(topic: topic.id).map(\.id)
                 #expect(a == b, "\(id): recall of \(topic.id.rawValue) differs for \(suspect.id.rawValue)")
             }
-            let snapshot = MindArchive.snapshot(of: suspect, in: file, transcript: transcript)
             for memory in snapshot.disclosed {
                 #expect(await original.isDisclosed(memory))
             }

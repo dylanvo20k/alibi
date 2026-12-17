@@ -93,6 +93,7 @@ struct StoreWalkthrough: Decodable {
         var evidence: String?
         var suspect: String?
         var text: String?
+        var tone: Approach?
         var proof: Proof?
         var breaks: [String]?
         var claim: String?
@@ -125,6 +126,7 @@ enum StoreDriver {
         case "ask":
             let suspect = SuspectID(rawValue: try #require(move.suspect))
             store.select(suspect)
+            store.chosenApproach = move.tone ?? .neutral
             store.draft = try #require(move.text)
             let before = store.transcript(for: suspect).count
             store.send()
@@ -135,6 +137,7 @@ enum StoreDriver {
             let proof = try #require(move.proof)
             let entry = try #require(notebookEntry(for: proof, in: store), "\(label): nothing to present")
             store.select(suspect)
+            store.chosenApproach = move.tone ?? .neutral
             store.present(entry)
             await store.activeTurn?.value
             let reply = try #require(store.transcript(for: suspect).last?.reply, "\(label): no reply")

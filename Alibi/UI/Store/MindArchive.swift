@@ -1,13 +1,11 @@
 // UI/Store/MindArchive.swift
 // Saving and restoring a suspect's disclosure state (PLAN-GAME 1.4). Owned by CORE.
 //
-// The store never reaches into a mind to save it; it goes through these two functions. Until the engine
-// offers `SuspectMind.snapshot()` and a restoring initializer (ENG), both work from the transcript, which
-// `GameState` already saves and which is provider-independent:
+// Saves now carry `SuspectMind.snapshot()` (taken after every completed turn) and resume restores minds
+// from it, which keeps rapport and the proofs shown (SF1). These two functions are the fallback for a
+// suspect without a snapshot; they work from the transcript, which cannot hold rapport:
 // - disclosure and the presented text are replayed exactly, through the same proofs `present(_:)` reads;
 // - what was served is re-served by topic, so `recall` returns the same claims afterwards.
-// When the engine API lands, `snapshot` returns `await mind.snapshot()` and `restore` builds the mind from
-// the snapshot, and nothing else in the store changes.
 import Foundation
 
 enum MindArchive {
