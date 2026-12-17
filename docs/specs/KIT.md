@@ -126,9 +126,13 @@ forms. Bespoke `parts` still win when a placement gives them.
 ## 6. Wings, proxies, culling and the wing camera
 
 - One wing is active: `ShotPlanner.activeWing(for: snapshot, layout:)` = the wing of the focused room,
-  suspect, evidence or container when the focus names one, else `snapshot.wing`, else the first wing. Pure.
+  suspect, evidence or container when the focus names one (the reveal beats name the accused's, the hiding
+  room's and the prize room's wings), else `snapshot.wing`, else the first wing. Pure.
 - `WingStage` (Scene/Stage): inactive wings' subtrees are disabled (figures, lamps, hit targets go with them),
-  their proxies enabled; with one wing nothing changes. Applied before lights.
+  their proxies enabled; with one wing nothing changes. A switch lands at the midpoint of the camera's move
+  (at once when the stage cuts: first apply, frozen, Reduce Motion).
+- Picking: suspects and evidence first, then the snap disc (which now includes containers, so a container
+  is a 44 pt target on the Duo's outer display), then containers, the other wing's proxy, rooms.
 - `LightRig.levels` gives lamps only for the active wing; other lamps are switched off.
 - `ShotPlanner.shot(for:layout:aspect:covered:wing:)`: `overview` and `title` frame the active wing when there
   are two (the title keeps the whole model when there is one). Lineup frames the active wing's suspects.
@@ -140,8 +144,9 @@ forms. Bespoke `parts` still win when a placement gives them.
 ## 7. Openings, containers, guest spots, façade
 
 - `OpeningSpec` on a `PropPlacement`: the prop's static part merges into the room; the moving part becomes a
-  node at `placement + rotated pivot`, role `.opening(id)`, its mesh offset by `-pivot`. Open transform =
-  rest translation + `openOffset`, rest rotation times `openEulerDegrees`.
+  node at `placement + rotated pivot`, role `.opening(id)`, its mesh offset by `-pivot`. The open pose
+  (pivot plus `openOffset`, turned by `openEulerDegrees`, all in the prop's space) is written into the tree as
+  an empty sibling node `opening.<id>.open`, because the layout has no field for it; the plugin reads it.
 - A container that conceals evidence gets a `.container(id)` hit box over its bounds; the prize's container
   does not (it opens in the reveal only).
 - `OpeningsPlugin`: records rest transforms at attach; a container is open when it is in `snapshot.opened`,
@@ -172,11 +177,35 @@ snapshots come from a layout (`allStates(layout:)`, `snapshot(for:layout:culprit
 for the debug launch path. `StageTestCard` uses its own room IDs. `scripts/shots.sh --case <id>` passes
 `-AlibiCase <id>` so DIO can take contact sheets (UI reads it; until then the default case shows).
 
-QA-8 (close-up framing): evidence close-ups frame the prop with the room behind it, from a pitch that keeps
-the camera inside the room's open front and below the ceiling (the planner clamps the camera into the room
-volume); checked on the key log and coat ticket on the Duo and the 16 Pro Max.
+QA-8 (close-up framing): the key-log and coat-ticket close-ups put the camera at or above the upper floor's
+slab (28 degree pitch from in front of a lower-storey room), so the shot showed the slab's plywood edge or the
+room above. `ShotPlanner.shot` now lowers the pitch in 2 degree steps, for any focus inside a room, until the
+camera is under the ceiling or its line of sight crosses the room's open front at least 12 cm under it
+(`clearsCeiling`). Shots that were already clear do not change.
 
-## 10. Tests (AlibiTests/Scene)
+## 10. Authoring a diorama (for DIO and GEN)
+
+- Return a `DioramaSpec` from `DioramaCatalog.<case>()`; `HalleyLens.swift` and `AlibiTests/Scene/KitFixtures.swift`
+  (two wings, every evidence form, concealed items, every build) are the worked examples.
+- Grid: a wing's `origin` is its left outer wall face at floor level; `columnWidths` are wall to wall; rooms
+  sit on `(column, storey)` cells, `columnSpan` to merge columns. Use `wing.interior(column:span:)` for widths
+  and `wing.roomOrigin(room)` to convert. Interior z runs from `RoomBuilder.backFace` (-2.35) to
+  `RoomBuilder.front` (2.5); y from 0 to `RoomBuilder.height` (2.8). The top storey has no ceiling: the
+  envelope supplies the roof.
+- Room IDs, suspects, evidence rooms and the prize come from content, verbatim. Every prop is in room space
+  with its base on the surface it stands on (`PropBuilder.deskTop`, `counterTop`, `cabinetTop`).
+- Evidence: give a `form`; `parts` only for a bespoke prop (then `scale` defaults to 1). Concealed items set
+  `concealedIn` to an `OpeningSpec.id` and sit inside that prop; the prize's `hiddenIn` names one too.
+- Figures: a `FigureLook` per suspect, all builds, coats and hairs different within the case. `heightScale`
+  within 0.92 to 1.08.
+- Envelope: shared `nodes` (sky-line pieces over everything), `wingNodes` per wing (culled with it), two
+  `facade` panels for DEV, and `proxies` per wing when the generated box is not good enough (at most 3 meshes,
+  1,500 triangles). Name envelope nodes `building.*` (brass is allowed there only for lettering and plaques).
+- Lights: one `lamp` per room; at most six rooms per wing keep the ten-light rule.
+- Check with `DioramaBuilder.problems(in:)`, then the shared tests (`DioramaBuilderTests`, `DioramaBudgetTests`,
+  `FigureLookTests`, `ShotPlannerKitTests` all iterate the catalog), then `scripts/shots.sh --case <id>`.
+
+## 11. Tests (AlibiTests/Scene)
 
 - `HalleyPortTests`: golden layout within 1 cm, stats no worse, rigs of the three figures equal the hand-built
   rigs, room titles.
@@ -195,11 +224,15 @@ volume); checked on the key log and coat ticket on the Duo and the 16 Pro Max.
 - Existing `SceneBlueprintTests`, `RealizerTests`, `FigurePoseTests`, `MeshMathTests` run on the spec-built
   Halley.
 
-## 11. Deviations
+## 12. Deviations
 
 - `SceneBuilder.halleyLens` survives as a forward (see 2); the room statics survive (see 2).
 - Rigs reach the stage through a registry instead of the blueprint (the delta leaves `figureRigs` out of
-  `SceneLayout`).
+  `SceneLayout`); open poses travel as marker nodes in the tree for the same reason.
+- The hiding place's box is computed (box plus lid) and is 4.5 cm taller than the typed one; the golden
+  test holds its footprint and floor to 1 cm and documents the difference.
+- `StageDebug.snapshot(for:)` without a layout keeps The Halley Lens's IDs for the existing launch path;
+  `snapshot(for:layout:culprit:)` and `allStates(layout:)` serve every case.
 - Two-wing dioramas show the active wing's suspects in the lineup; showing everyone needs the director's call.
 
 ## Contract change requests

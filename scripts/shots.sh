@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Screenshot contact sheet of the 3D stage (PLAN-3D 6.2).
 #
-# Usage: scripts/shots.sh [--states a,b,c] [--device duo|iphone|both] [--layouts split,stacked]
+# Usage: scripts/shots.sh [--case <id>] [--states a,b,c] [--device duo|iphone|both] [--layouts split,stacked]
 #                         [--out build/shots] [--derived-data build/shots-dd] [--ready-timeout 90]
 #                         [--no-build] [--keep]
 #
-# Creates its own simulators (never the shared ones), builds the app once, then for every state and layout
-# launches it with -AlibiForceScripted YES -AlibiScene <state> -AlibiSceneFreeze YES -AlibiForceLayout <layout>,
-# waits for ALIBI_STAGE_READY on stdout (the first frame can take many seconds), takes a screenshot (outer
-# display on the iPhone Duo), and writes <out>/index.html. Review the images against the rubric in PLAN-3D 6.2.
+# Creates its own simulators (never the shared ones; an iPhone Duo and an iPhone 16 Pro Max), builds the app
+# once, then for every state and layout launches it with -AlibiForceScripted YES -AlibiScene <state>
+# -AlibiSceneFreeze YES -AlibiForceLayout <layout> (and -AlibiCase <id>), waits for ALIBI_STAGE_READY on stdout
+# (the first frame can take many seconds), takes a screenshot (outer display on the iPhone Duo), and writes
+# <out>/index.html. With --case and no --states, the app lists the case's states itself (-AlibiListStates).
+# One simulator is booted at a time and each is shut down before the next. Review against PLAN-3D 6.2.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -17,9 +19,10 @@ cd "$ROOT"
 ALL_STATES="title,briefing,overview,room-domeRoom,room-archive,room-reception,room-giftShop,room-keyNook,room-eastStairs"
 for s in vance park bell; do for m in calm evasive nervous caught; do ALL_STATES+=",suspect-$s-$m"; done; done
 for e in display-case till-log key-log coat-ticket sale-memo; do ALL_STATES+=",examine-$e"; done
-ALL_STATES+=",present-hit,lineup,reveal-accused,reveal-archive,reveal-lensFound,reveal-restored"
+ALL_STATES+=",present-hit,lineup,reveal-accused,reveal-hidingPlace,reveal-lensFound,reveal-restored"
 
-STATES="$ALL_STATES"
+STATES=""
+CASE_ID=""
 DEVICE="duo"
 LAYOUTS="split,stacked"
 OUT="build/shots"
@@ -32,6 +35,7 @@ BUNDLE_ID="com.dylanvo20k.alibi"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --states) STATES="$2"; shift 2 ;;
+    --case) CASE_ID="$2"; shift 2 ;;
     --device) DEVICE="$2"; shift 2 ;;
     --layouts) LAYOUTS="$2"; shift 2 ;;
     --out) OUT="$2"; shift 2 ;;
@@ -39,7 +43,7 @@ while [[ $# -gt 0 ]]; do
     --ready-timeout) READY_TIMEOUT="$2"; shift 2 ;;
     --no-build) BUILD=0; shift ;;
     --keep) KEEP=1; shift ;;
-    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -47,35 +51,25 @@ done
 mkdir -p "$OUT"
 step() { printf '\n==> %s\n' "$*"; }
 
-# Device type and runtime of the first simulator with this exact name.
-device_spec() {
-  xcrun simctl list devices -j | /usr/bin/python3 -c '
-import json, sys
-name = sys.argv[1]
-for runtime, devices in json.load(sys.stdin)["devices"].items():
-    for d in devices:
-        if d["name"] == name and d.get("isAvailable", True):
-            print(d["deviceTypeIdentifier"], runtime); sys.exit(0)
-sys.exit(1)' "$1"
-}
-
-# Creates (or reuses) our own simulator from a shared one's type and runtime. Prints its UDID.
+# Creates (or reuses) our own simulator of a device type and runtime. Prints its UDID.
 own_simulator() {
-  local shared="$1" mine="$2" existing spec
+  local mine="$1" type="$2" runtime="$3" existing
   existing="$(xcrun simctl list devices | sed -n "s/^ *$mine (\([0-9A-F-]*\)).*/\1/p" | head -1)"
   if [[ -n "$existing" ]]; then echo "$existing"; return; fi
-  spec="$(device_spec "$shared")" || { echo "No simulator named '$shared'" >&2; exit 1; }
-  # shellcheck disable=SC2086
-  xcrun simctl create "$mine" $spec
+  xcrun simctl create "$mine" "com.apple.CoreSimulator.SimDeviceType.$type" "com.apple.CoreSimulator.SimRuntime.$runtime"
 }
 
+DUO="Alibi-shots-duo|iPhone-Duo|iOS-27-2-iPhone19-4|1"
+PROMAX="Alibi-shots-16pm|iPhone-16-Pro-Max|iOS-27-2|"
 TARGETS=()
 case "$DEVICE" in
-  duo) TARGETS=("iPhone Duo|Alibi-shots-duo|1") ;;
-  iphone) TARGETS=("iPhone 17|Alibi-shots-17|") ;;
-  both) TARGETS=("iPhone Duo|Alibi-shots-duo|1" "iPhone 17|Alibi-shots-17|") ;;
+  duo) TARGETS=("$DUO") ;;
+  iphone) TARGETS=("$PROMAX") ;;
+  both) TARGETS=("$DUO" "$PROMAX") ;;
   *) echo "Unknown device: $DEVICE" >&2; exit 2 ;;
 esac
+CASE_ARGS=()
+[[ -n "$CASE_ID" ]] && CASE_ARGS=(-AlibiCase "$CASE_ID")
 
 APP=""
 if [[ $BUILD -eq 1 ]]; then
@@ -90,13 +84,27 @@ APP="$(find "$DERIVED/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name 'A
 CREATED=()
 ROWS=""
 for target in "${TARGETS[@]}"; do
-  IFS='|' read -r shared mine display <<<"$target"
-  step "Simulator $mine (from $shared)"
-  udid="$(own_simulator "$shared" "$mine")"
+  IFS='|' read -r mine type runtime display <<<"$target"
+  step "Simulator $mine ($type)"
+  udid="$(own_simulator "$mine" "$type" "$runtime")"
   CREATED+=("$udid")
   xcrun simctl boot "$udid" 2>/dev/null || true
   xcrun simctl bootstatus "$udid" -b >/dev/null
   xcrun simctl install "$udid" "$APP"
+
+  if [[ -z "$STATES" && -n "$CASE_ID" ]]; then
+    # Ask the app for the case's states.
+    list_log="$OUT/states-$CASE_ID.log"
+    xcrun simctl launch --console-pty "$udid" "$BUNDLE_ID" -AlibiForceScripted YES ${CASE_ARGS[@]+"${CASE_ARGS[@]}"} \
+      -AlibiListStates YES >"$list_log" 2>&1 &
+    lister=$!
+    for _ in $(seq 1 $((READY_TIMEOUT * 2))); do grep -q "ALIBI_STATES" "$list_log" 2>/dev/null && break; sleep 0.5; done
+    kill "$lister" 2>/dev/null || true
+    xcrun simctl terminate "$udid" "$BUNDLE_ID" >/dev/null 2>&1 || true
+    STATES="$(sed -n "s/.*ALIBI_STATES $CASE_ID //p" "$list_log" | head -1 | tr -d '\r')"
+    [[ -n "$STATES" ]] || { echo "The app did not list states for $CASE_ID (is the case playable?)" >&2; STATES="$ALL_STATES"; }
+  fi
+  [[ -n "$STATES" ]] || STATES="$ALL_STATES"
   display_flag=()
   [[ -n "$display" ]] && display_flag=(--display="$display")
   tag="${mine#Alibi-shots-}"
@@ -109,7 +117,7 @@ for target in "${TARGETS[@]}"; do
       log="$OUT/$name.log"
       xcrun simctl terminate "$udid" "$BUNDLE_ID" >/dev/null 2>&1 || true
       xcrun simctl launch --console-pty "$udid" "$BUNDLE_ID" \
-        -AlibiForceScripted YES -AlibiScene "$state" -AlibiSceneFreeze YES -AlibiForceLayout "$layout" \
+        -AlibiForceScripted YES ${CASE_ARGS[@]+"${CASE_ARGS[@]}"} -AlibiScene "$state" -AlibiSceneFreeze YES -AlibiForceLayout "$layout" \
         >"$log" 2>&1 &
       launcher=$!
       ready=0
@@ -126,6 +134,8 @@ for target in "${TARGETS[@]}"; do
       ROWS+="<figure><img src=\"$name.png\" loading=\"lazy\"><figcaption>$name ($status)</figcaption></figure>"$'\n'
     done
   done
+  # One simulator booted at a time.
+  xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
 done
 
 cat >"$OUT/index.html" <<HTML
