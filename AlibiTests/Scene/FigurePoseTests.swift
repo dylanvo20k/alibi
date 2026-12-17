@@ -6,6 +6,11 @@ import Testing
 @Suite struct FigurePoseTests {
     static let suspects = ["vance", "park", "bell"].map { SuspectID(rawValue: $0) }
 
+    /// The Halley figures' rigs, from their looks (independent of what has been built in this process).
+    static func rig(_ suspect: SuspectID) -> FigureRig {
+        HalleyLensDiorama.figures().first { $0.look.suspect == suspect }.map { FigureSpec(look: $0.look).rig } ?? .standard
+    }
+
     /// How far a joint moved, in "readable units": 4 cm, 0.12 rad (about 7 degrees) or a 6% scale change each
     /// count as 1. A joint "differs" when the sum reaches 1.
     static func distance(_ a: FigurePose.JointPose, _ b: FigurePose.JointPose) -> Float {
@@ -32,8 +37,8 @@ import Testing
         for activity in [Activity.idle, .listening] {
             for a in Mood.allCases {
                 for b in Mood.allCases where a.rawValue < b.rawValue {
-                    let pa = FigurePose.resting(mood: a, activity: activity, suspect: suspect, subdued: false)
-                    let pb = FigurePose.resting(mood: b, activity: activity, suspect: suspect, subdued: false)
+                    let pa = FigurePose.resting(mood: a, activity: activity, rig: Self.rig(suspect), subdued: false)
+                    let pb = FigurePose.resting(mood: b, activity: activity, rig: Self.rig(suspect), subdued: false)
                     #expect(Self.differingJoints(pa, pb) >= 3, "\(suspect.rawValue) \(a) vs \(b) (\(activity))")
                 }
             }
@@ -42,7 +47,7 @@ import Testing
 
     @Test func everyPoseHasAllTenJoints() {
         for s in Self.suspects { for m in Mood.allCases { for a in Activity.allCases { for sub in [false, true] {
-            #expect(Set(FigurePose.resting(mood: m, activity: a, suspect: s, subdued: sub).joints.keys) == Set(FigureJoint.allCases))
+            #expect(Set(FigurePose.resting(mood: m, activity: a, rig: Self.rig(s), subdued: sub).joints.keys) == Set(FigureJoint.allCases))
             #expect(Set(FigurePose.motion(mood: m, activity: a, t: 1.3, talkEnergy: 1, reduceMotion: sub).joints.keys)
                 == Set(FigureJoint.allCases))
         } } } }
@@ -50,35 +55,35 @@ import Testing
 
     @Test func calmIdleIsTheRestPose() {
         for s in Self.suspects {
-            #expect(FigurePose.resting(mood: .calm, activity: .idle, suspect: s, subdued: false) == .identity)
+            #expect(FigurePose.resting(mood: .calm, activity: .idle, rig: Self.rig(s), subdued: false) == .identity)
         }
     }
 
     @Test func activitiesAndSubduedChangeThePose() {
         let s = SuspectID(rawValue: "bell")
-        let calm = FigurePose.resting(mood: .calm, activity: .idle, suspect: s, subdued: false)
+        let calm = FigurePose.resting(mood: .calm, activity: .idle, rig: Self.rig(s), subdued: false)
         for a in [Activity.listening, .thinking, .talking] {
-            #expect(calm != FigurePose.resting(mood: .calm, activity: a, suspect: s, subdued: false))
+            #expect(calm != FigurePose.resting(mood: .calm, activity: a, rig: Self.rig(s), subdued: false))
         }
-        #expect(calm != FigurePose.resting(mood: .calm, activity: .idle, suspect: s, subdued: true))
+        #expect(calm != FigurePose.resting(mood: .calm, activity: .idle, rig: Self.rig(s), subdued: true))
         // Thinking puts the free hand near the chin, at least 25 cm up from rest.
-        let think = FigurePose.resting(mood: .calm, activity: .thinking, suspect: s, subdued: false)
-        let free = FigureRig.rig(for: s).freeHand
+        let think = FigurePose.resting(mood: .calm, activity: .thinking, rig: Self.rig(s), subdued: false)
+        let free = Self.rig(s).freeHand
         #expect(think[free].offset.y > 0.25)
     }
 
     @Test(arguments: suspects)
     func evasiveHabitUsesTheFreeHand(_ suspect: SuspectID) {
-        let rig = FigureRig.rig(for: suspect)
-        let p = FigurePose.resting(mood: .evasive, activity: .idle, suspect: suspect, subdued: false)
+        let rig = Self.rig(suspect)
+        let p = FigurePose.resting(mood: .evasive, activity: .idle, rig: Self.rig(suspect), subdued: false)
         #expect(simd_length(p[rig.freeHand].offset) > 0.08)
         #expect(simd_length(p[rig.propHand].offset) < 1e-6)
     }
 
     @Test func propFollowsItsHand() {
         for s in Self.suspects { for m in Mood.allCases { for a in Activity.allCases {
-            let rig = FigureRig.rig(for: s)
-            let p = FigurePose.resting(mood: m, activity: a, suspect: s, subdued: false)
+            let rig = Self.rig(s)
+            let p = FigurePose.resting(mood: m, activity: a, rig: Self.rig(s), subdued: false)
             #expect(p[.prop].offset == p[rig.propHand].offset)
         } } }
         let motion = FigurePose.motion(mood: .nervous, activity: .talking, t: 0.77, talkEnergy: 1, reduceMotion: false)
@@ -87,8 +92,8 @@ import Testing
     }
 
     @Test func blendHitsBothEndsAndClamps() {
-        let a = FigurePose.resting(mood: .calm, activity: .idle, suspect: Self.suspects[0], subdued: false)
-        let b = FigurePose.resting(mood: .caught, activity: .talking, suspect: Self.suspects[0], subdued: false)
+        let a = FigurePose.resting(mood: .calm, activity: .idle, rig: Self.rig(Self.suspects[0]), subdued: false)
+        let b = FigurePose.resting(mood: .caught, activity: .talking, rig: Self.rig(Self.suspects[0]), subdued: false)
         #expect(FigurePose.blend(a, b, t: 0) == a)
         #expect(FigurePose.blend(a, b, t: 1) == b)
         #expect(FigurePose.blend(a, b, t: 3) == b)
@@ -101,8 +106,8 @@ import Testing
     }
 
     @Test func blendIsContinuous() {
-        let a = FigurePose.resting(mood: .evasive, activity: .thinking, suspect: Self.suspects[1], subdued: true)
-        let b = FigurePose.resting(mood: .nervous, activity: .talking, suspect: Self.suspects[1], subdued: false)
+        let a = FigurePose.resting(mood: .evasive, activity: .thinking, rig: Self.rig(Self.suspects[1]), subdued: true)
+        let b = FigurePose.resting(mood: .nervous, activity: .talking, rig: Self.rig(Self.suspects[1]), subdued: false)
         var previous = FigurePose.blend(a, b, t: 0)
         for i in 1...100 {
             let next = FigurePose.blend(a, b, t: Float(i) / 100)
@@ -113,8 +118,8 @@ import Testing
 
     @Test func repeatedBlendingConvergesOnTheTarget() {
         // How the stage uses it: ease the current pose towards the target every frame.
-        let target = FigurePose.resting(mood: .caught, activity: .idle, suspect: Self.suspects[2], subdued: false)
-        var current = FigurePose.resting(mood: .evasive, activity: .listening, suspect: Self.suspects[2], subdued: false)
+        let target = FigurePose.resting(mood: .caught, activity: .idle, rig: Self.rig(Self.suspects[2]), subdued: false)
+        var current = FigurePose.resting(mood: .evasive, activity: .listening, rig: Self.rig(Self.suspects[2]), subdued: false)
         let step = 1 - exp(-Float(1.0 / 60) / 0.13)
         for _ in 0..<60 { current = FigurePose.blend(current, target, t: step) }
         for j in FigureJoint.allCases { #expect(Self.distance(current[j], target[j]) < 0.05) }
@@ -171,7 +176,7 @@ import Testing
         // At the middle of the 2.5 s cycle the head turns back by about half a radian.
         let p = FigurePose.motion(mood: .evasive, activity: .idle, t: 1.25, talkEnergy: 0, reduceMotion: false)
         #expect(p[.head].euler.y < -0.45)
-        let rest = FigurePose.resting(mood: .evasive, activity: .idle, suspect: Self.suspects[2], subdued: false)
+        let rest = FigurePose.resting(mood: .evasive, activity: .idle, rig: Self.rig(Self.suspects[2]), subdued: false)
         #expect(rest[.head].euler.y + rest[.body].euler.y > 0.7)
     }
 

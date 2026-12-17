@@ -27,7 +27,7 @@ struct FigureAnimationSystem: System {
     /// One frame for one figure. Writes joint transforms.
     @MainActor static func step(_ figure: inout FigureComponent, dt: Double, frozen: Bool, reduceMotion: Bool) {
         let target = FigurePose.resting(mood: figure.mood, activity: figure.activity,
-                                        suspect: figure.suspect, subdued: figure.subdued)
+                                        rig: figure.rig, subdued: figure.subdued)
         let final: FigurePose
         if frozen {
             figure.current = target

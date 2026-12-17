@@ -32,7 +32,7 @@ import simd
             beam.name = "stage.lineupBeam\(i)"
             let spec = LightSpec(kind: .spot(innerDegrees: 10, outerDegrees: 18, radius: 9), role: .selection,
                                  color: .paper, intensity: selectionSpec?.intensity ?? 9000, castsShadow: false)
-            Self.install(spec, on: beam)
+            Self.install(spec, on: beam, theme: scene.theme)
             beam.components.remove(LightRoleComponent.self)
             beam.isEnabled = false
             scene.root.addChild(beam)
@@ -42,8 +42,8 @@ import simd
 
     // MARK: Installation (used by the Realizer)
 
-    static func install(_ spec: LightSpec, on entity: Entity) {
-        let color = StageMaterials.uiColor(spec.color)
+    static func install(_ spec: LightSpec, on entity: Entity, theme: PaletteTheme = .observatory) {
+        let color = StageMaterials.uiColor(spec.color, theme: theme)
         switch spec.kind {
         case .directional:
             entity.components.set(DirectionalLightComponent(color: color, intensity: spec.intensity))
@@ -78,15 +78,20 @@ import simd
         var rim: (target: SuspectID, level: Float, color: PaletteColor)?
         var lineup: [(target: SuspectID, level: Float, hard: Bool)] = []
         var slitGlow = false
-        var lensLight: Float = 0
+        var prizeLight: Float = 0
         var warm = true
 
         static func == (a: Levels, b: Levels) -> Bool { String(describing: a) == String(describing: b) }
     }
 
-    /// Pure: the light levels for a snapshot.
+    /// Pure: the light levels for a snapshot. Only the active wing's lamps are lit (PLAN-GAME 4.5); the others
+    /// get no level and are switched off.
     static func levels(for snapshot: SceneSnapshot, layout: SceneLayout) -> Levels {
         var levels = Levels()
+        let wing = ShotPlanner.activeWing(for: snapshot, layout: layout)
+        let litRooms = layout.wings.count > 1
+            ? layout.orderedRooms.filter { layout.roomWing[$0] == wing }
+            : layout.orderedRooms
         let focusRoom: RoomID? = {
             switch snapshot.focus {
             case .room(let r): return r
@@ -96,7 +101,7 @@ import simd
             }
         }()
         func lamps(_ inFocus: Float, others: Float) {
-            for room in layout.orderedRooms {
+            for room in litRooms {
                 levels.lamps[room] = (focusRoom == nil || focusRoom == room) ? inFocus : others
             }
         }
@@ -154,7 +159,7 @@ import simd
                 if let room = layout.hidingRoom { levels.lamps[room] = 1 }
             case .reveal(.prizeFound):
                 if let room = layout.hidingRoom { levels.lamps[room] = 1 }
-                levels.lensLight = levels.warm ? 1.2 : 0.7
+                levels.prizeLight = levels.warm ? 1.2 : 0.7
             case .reveal(.restored):
                 if let room = layout.prizeRoom { levels.lamps[room] = levels.warm ? 0.8 : 0.4 }
                 levels.hero = 1
@@ -196,11 +201,13 @@ import simd
 
     private func set(_ levels: Levels) {
         for (room, lamp) in scene.lamps {
-            let f = levels.lamps[room] ?? 1
-            lamp.isEnabled = levels.lampsEnabled
+            // A lamp without a level stands in an inactive wing: dark, and culled with its wing anyway.
+            let lit = levels.lampsEnabled && levels.lamps[room] != nil
+            let f = levels.lamps[room] ?? 0
+            lamp.isEnabled = lit
             setIntensity(lamp, factor: f)
             for glow in scene.glows[room] ?? [] {
-                glow.components.set(OpacityComponent(opacity: levels.lampsEnabled ? 0.25 + 0.75 * f : 0.15))
+                glow.components.set(OpacityComponent(opacity: lit ? 0.25 + 0.75 * f : 0.15))
             }
         }
         for moon in scene.lights[.moon] ?? [] { setIntensity(moon, factor: levels.moon) }
@@ -224,11 +231,11 @@ import simd
                 rim.setPosition(box.center + [0, box.size.y * 0.25, -max(box.size.z, 0.4) * 0.9], relativeTo: scene.root)
                 rimBase = r.level
                 setIntensity(rim, factor: r.level, color: r.color)
-            } else if levels.lensLight > 0, let rim = scene.lights[.rim]?.first {
+            } else if levels.prizeLight > 0, let rim = scene.lights[.rim]?.first {
                 rim.isEnabled = true
                 rim.setPosition(layout.hidingPlace.center + [0, 0.8, 0.5], relativeTo: scene.root)
-                rimBase = levels.lensLight
-                setIntensity(rim, factor: levels.lensLight, color: levels.warm ? .lampWarm : .moon)
+                rimBase = levels.prizeLight
+                setIntensity(rim, factor: levels.prizeLight, color: levels.warm ? .lampWarm : .moon)
             } else {
                 rim.isEnabled = false
             }
@@ -270,17 +277,17 @@ import simd
         let value = base * max(factor, 0)
         if var c = light.components[PointLightComponent.self] {
             c.intensity = value
-            if let color { c.color = StageMaterials.uiColor(color) }
+            if let color { c.color = StageMaterials.uiColor(color, theme: scene.theme) }
             light.components.set(c)
         }
         if var c = light.components[SpotLightComponent.self] {
             c.intensity = value
-            if let color { c.color = StageMaterials.uiColor(color) }
+            if let color { c.color = StageMaterials.uiColor(color, theme: scene.theme) }
             light.components.set(c)
         }
         if var c = light.components[DirectionalLightComponent.self] {
             c.intensity = value
-            if let color { c.color = StageMaterials.uiColor(color) }
+            if let color { c.color = StageMaterials.uiColor(color, theme: scene.theme) }
             light.components.set(c)
         }
     }
@@ -325,9 +332,9 @@ import simd
             guard t < 1.5 || frozen else { return }
             let color: UIColor
             if t < 0.5 {
-                color = StageMaterials.uiColor(.alarm)
+                color = StageMaterials.uiColor(.alarm, theme: scene.theme)
             } else {
-                color = StageMaterials.mix(.alarm, .paper, Float(min((t - 0.5) / 0.8, 1)))
+                color = StageMaterials.mix(.alarm, .paper, Float(min((t - 0.5) / 0.8, 1)), theme: scene.theme)
             }
             if var spot = selection.components[SpotLightComponent.self] {
                 spot.color = color

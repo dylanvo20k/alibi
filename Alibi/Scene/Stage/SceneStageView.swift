@@ -153,16 +153,31 @@ private struct TapModifier: ViewModifier {
 }
 
 /// Reference type that outlives view updates. The coordinator itself is cached for the process, so a
-/// re-hosted stage (fold or size-class change) reuses the same entities instead of rebuilding them.
+/// re-hosted stage (fold or size-class change) reuses the same entities instead of rebuilding them. A different
+/// blueprint (another case) swaps the diorama behind a fade (PLAN-GAME 4.5, spike S2).
 @MainActor @Observable final class StageHolder {
     @ObservationIgnored private(set) var coordinator: StageCoordinator?
     var fade: Double = 0
     @ObservationIgnored private var failed = false
     /// True when this host adopted a stage built by an earlier host.
     @ObservationIgnored private(set) var isRehost = false
+    /// The host view's anchor: a swap replaces the diorama under it and keeps the camera.
     @ObservationIgnored private var anchor: Entity?
     @ObservationIgnored private var camera: Entity?
     @ObservationIgnored var frameSubscription: EventSubscription?
+    /// What the view last asked the stage to show, re-applied when this host claims the stage or swaps it.
+    @ObservationIgnored var lastApplied: (snapshot: SceneSnapshot, options: StageOptions, viewSize: SIMD2<Float>)?
+    /// The newest blueprint asked for while a swap is under way; earlier requests are dropped.
+    @ObservationIgnored private(set) var pending: SceneBlueprint?
+    @ObservationIgnored private var swapping = false
+
+    /// Each half of the swap's fade through night.
+    static let fadeHalf: Double = 0.15
+
+    /// Whether two blueprints stage the same diorama. Cheap: the layout, case and theme, never the mesh data.
+    nonisolated static func sameDiorama(_ a: SceneBlueprint, _ b: SceneBlueprint) -> Bool {
+        a.caseID == b.caseID && a.theme == b.theme && a.layout == b.layout
+    }
 
     /// This host's RealityView is ready: it becomes the owner of the stage.
     func host(anchor: Entity, camera: Entity) {
@@ -180,14 +195,16 @@ private struct TapModifier: ViewModifier {
 
     /// Moves the shared root under this host's anchor and points the camera rig at this host's camera.
     func claim() {
+        // Another host may have swapped the diorama since this one last held it.
+        if let cached = StageCache.coordinator, coordinator != nil, cached !== coordinator { adopt(cached) }
         guard let coordinator, let anchor, let camera else { return }
         if coordinator.realized.root.parent !== anchor { anchor.addChild(coordinator.realized.root) }
         if camera.parent !== anchor { anchor.addChild(camera) }
         coordinator.camera.use(camera)
-        if let inputs { coordinator.apply(inputs.snapshot, options: inputs.options, viewSize: inputs.viewSize) }
+        if let lastApplied {
+            coordinator.apply(lastApplied.snapshot, options: lastApplied.options, viewSize: lastApplied.viewSize)
+        }
     }
-
-    @ObservationIgnored private var inputs: (snapshot: SceneSnapshot, options: StageOptions, viewSize: SIMD2<Float>)?
 
     /// Only the owning host frames the shared stage: a host on its way out (or not yet owner) reports its
     /// own, different size, and framing for it would point the camera away from the visible host's view.
@@ -195,19 +212,19 @@ private struct TapModifier: ViewModifier {
 
     func resize(_ size: SIMD2<Float>) {
         measuredSize = size
-        guard var current = inputs, current.viewSize != size else { return }
+        guard var current = lastApplied, current.viewSize != size else { return }
         current.viewSize = size
-        inputs = current
+        lastApplied = current
         if StageCache.owner === self { coordinator?.apply(current.snapshot, options: current.options, viewSize: size) }
     }
 
     func update(blueprint: SceneBlueprint, snapshot: SceneSnapshot, options: StageOptions, viewSize: SIMD2<Float>) {
         let viewSize = measuredSize ?? viewSize
-        inputs = (snapshot, options, viewSize)
+        lastApplied = (snapshot, options, viewSize)
         guard let coordinator = coordinator(for: blueprint) else { return }
         if StageCache.owner == nil || StageCache.owner === self {
             if let anchor, coordinator.realized.root.parent !== anchor { claim() }
-            coordinator.apply(snapshot, options: options, viewSize: viewSize)
+            self.coordinator?.apply(snapshot, options: options, viewSize: viewSize)
         }
     }
 
@@ -218,9 +235,12 @@ private struct TapModifier: ViewModifier {
     }
 
     func coordinator(for blueprint: SceneBlueprint) -> StageCoordinator? {
-        if let coordinator { return coordinator }
+        if let coordinator {
+            if !Self.sameDiorama(coordinator.blueprint, blueprint) { requestSwap(to: blueprint) }
+            return coordinator
+        }
         guard !failed else { return nil }
-        if let cached = StageCache.coordinator, cached.blueprint == blueprint {
+        if let cached = StageCache.coordinator, Self.sameDiorama(cached.blueprint, blueprint) {
             isRehost = true
             adopt(cached)
             StageDebug.emit("ALIBI_STAGE_REHOST builds=\(StageDebug.counters.stageBuilds)")
@@ -237,6 +257,58 @@ private struct TapModifier: ViewModifier {
             StageDebug.emit("ALIBI_STAGE_ERROR \(error)")
             return nil
         }
+    }
+
+    /// Asks for another diorama. Requests during a swap coalesce: only the newest is built.
+    func requestSwap(to blueprint: SceneBlueprint) {
+        if let pending, Self.sameDiorama(pending, blueprint) { return }
+        pending = blueprint
+        guard !swapping else { return }
+        swapping = true
+        let reduceMotion = lastApplied?.options.reduceMotion ?? false
+        withAnimation(.linear(duration: reduceMotion ? 0.05 : Self.fadeHalf)) {
+            fade = 1
+        } completion: {
+            self.finishSwap()
+        }
+    }
+
+    private func finishSwap() {
+        if let blueprint = pending, let anchor {
+            pending = nil
+            if let current = coordinator, !Self.sameDiorama(current.blueprint, blueprint) {
+                _ = try? swap(to: blueprint, in: anchor)
+            }
+        }
+        withAnimation(.linear(duration: Self.fadeHalf)) {
+            fade = 0
+        } completion: {
+            self.swapping = false
+            if let next = self.pending, let current = self.coordinator, !Self.sameDiorama(current.blueprint, next) {
+                self.pending = nil
+                self.requestSwap(to: next)
+            }
+        }
+    }
+
+    /// The swap itself, without the fade: builds a stage for `blueprint` that keeps the camera, replaces the old
+    /// diorama under `anchor`, and shows what the view last asked for. Used by the fade and by tests. Ticks
+    /// follow on their own: the frame subscription belongs to the holder and advances whichever coordinator
+    /// it has now.
+    @discardableResult
+    func swap(to blueprint: SceneBlueprint, in anchor: Entity) throws -> StageCoordinator {
+        let old = coordinator
+        let made = try StageCoordinator(blueprint: blueprint, camera: old?.camera)
+        made.sceneLabel = old?.sceneLabel
+        old?.realized.root.removeFromParent()
+        anchor.addChild(made.realized.root)
+        if made.camera.camera.parent == nil { anchor.addChild(made.camera.camera) }
+        if StageDebug.Launch.current.imageBasedLight { StageEnvironment.install(on: made.realized.root) }
+        StageCache.coordinator = made
+        adopt(made)
+        if let last = lastApplied { made.apply(last.snapshot, options: last.options, viewSize: last.viewSize) }
+        StageDebug.emit("ALIBI_STAGE_SWAP \(blueprint.caseID)")
+        return made
     }
 
     private func adopt(_ coordinator: StageCoordinator) {

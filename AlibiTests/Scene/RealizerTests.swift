@@ -71,11 +71,11 @@ import simd
 
     @Test func lightRolesAndPartsAreIndexed() throws {
         let scene = try Realizer.realize(StageTestCard.blueprint())
-        for role in [LightSpec.Role.moon, .hero, .selection, .rim, .roomLamp(.domeRoom), .roomLamp(.keyNook)] {
+        for role in [LightSpec.Role.moon, .hero, .selection, .rim, .roomLamp(StageTestCard.west), .roomLamp(StageTestCard.east)] {
             #expect(scene.lights[role]?.count == 1, "\(role)")
         }
         #expect(scene.lamps.count == 2)
-        #expect(scene.glows[.domeRoom]?.count == 1)
+        #expect(scene.glows[StageTestCard.west]?.count == 1)
         #expect(scene.prize != nil && scene.hidingLid != nil && scene.skyGlow != nil)
         #expect(scene.evidenceProps[StageTestCard.tillLog] != nil)
         #expect(scene.dioramaRoot.name == "diorama")
@@ -161,7 +161,7 @@ import simd
         // Frozen settles on the resting pose exactly.
         figure.mood = .calm
         FigureAnimationSystem.step(&figure, dt: 0, frozen: true, reduceMotion: false)
-        #expect(figure.current == FigurePose.resting(mood: .calm, activity: .idle, suspect: StageTestCard.vance, subdued: false))
+        #expect(figure.current == FigurePose.resting(mood: .calm, activity: .idle, rig: figure.rig, subdued: false))
     }
 
     @Test func coordinatorPicksAndPlaysCaughtOnce() throws {
@@ -209,7 +209,7 @@ import simd
         let size = SIMD2<Float>(390, 844)
         let ids = (suspects: [StageTestCard.vance, StageTestCard.park], evidence: [StageTestCard.tillLog])
         let overview = StageDebug.snapshot(for: "overview", suspects: ids.suspects, evidence: ids.evidence)!
-        let room = StageDebug.snapshot(for: "room-keyNook", suspects: ids.suspects, evidence: ids.evidence)!
+        let room = StageDebug.snapshot(for: "room-east", suspects: ids.suspects, evidence: ids.evidence)!
         var fades: [Double] = []
         coordinator.onCrossFade = { fades.append($0) }
 
@@ -258,7 +258,7 @@ import simd
         var levels = LightRig.levels(for: s, layout: layout)
         #expect(levels.selection?.target == StageTestCard.vance)
         #expect(levels.selection?.level == 0.7, "evasive beam is 30% dimmer")
-        #expect(levels.lamps[.domeRoom] == 1 && levels.lamps[.keyNook] == 0.4, "other rooms dim to 40%")
+        #expect(levels.lamps[StageTestCard.west] == 1 && levels.lamps[StageTestCard.east] == 0.4, "other rooms dim to 40%")
         s = StageDebug.snapshot(for: "lineup", suspects: [StageTestCard.vance, StageTestCard.park], evidence: [])!
         levels = LightRig.levels(for: s, layout: layout)
         #expect(levels.lineup.count == 2)

@@ -16,37 +16,97 @@ struct ShotPlanner: Sendable {
     /// Fraction of the visible half extent kept free around the framed boxes.
     static let defaultMargin: Float = 0.08
 
+    /// Keeps the line of sight this far under a room's ceiling where it crosses the room's open front.
+    static let ceilingMargin: Float = 0.12
+
+    /// `wing` is the active wing (nil: the layout's first). Shots of things inside a room never look through
+    /// the floor above: the pitch drops until the line of sight passes under the ceiling at the open front.
     static func shot(for focus: CameraFocus, layout: SceneLayout, aspect: Float,
-                     covered: Covered) -> CameraShot {
-        let (boxes, yaw, pitch, fov) = composition(for: focus, layout: layout)
-        let shot = frame(boxes, yaw: radians(yaw), pitch: radians(pitch), fov: fov,
-                         aspect: aspect, covered: covered)
-        // A close-up framed into a small uncovered area pulls back far, and at the authored downward angle
-        // the camera can rise above the room's ceiling, so the floor slab above hides the prop (QA-8).
-        // Flatten the angle until the camera is back under the ceiling.
-        guard case .evidence(let id) = focus, let room = layout.evidenceRoom[id], let interior = layout.rooms[room]
-        else { return shot }
-        let ceiling = interior.center.y + interior.size.y / 2 - ceilingClearance
-        guard cameraPosition(shot).y > ceiling else { return shot }
-        for flatter in stride(from: pitch - 4, through: 0, by: -4) {
-            let candidate = frame(boxes, yaw: radians(yaw), pitch: radians(flatter), fov: fov,
-                                  aspect: aspect, covered: covered)
-            if cameraPosition(candidate).y <= ceiling { return candidate }
+                     covered: Covered, wing: WingID? = nil) -> CameraShot {
+        let (boxes, yaw, pitch, fov) = composition(for: focus, layout: layout, wing: wing)
+        var degrees = pitch
+        var shot = frame(boxes, yaw: radians(yaw), pitch: radians(degrees), fov: fov, aspect: aspect, covered: covered)
+        if let room = room(of: focus, layout: layout), let box = layout.rooms[room] {
+            // A close-up of a prop also keeps the camera itself under the ceiling: framed into a small uncovered
+            // area it pulls back far, and the floor slab above would hide the prop (QA-8).
+            let isEvidence = if case .evidence = focus { true } else { false }
+            let ceiling = box.center.y + box.size.y / 2 - ceilingMargin
+            while degrees > 0, !clearsCeiling(shot, room: box) || (isEvidence && cameraPosition(shot).y > ceiling) {
+                degrees = max(degrees - 2, 0)
+                shot = frame(boxes, yaw: radians(yaw), pitch: radians(degrees), fov: fov, aspect: aspect, covered: covered)
+            }
         }
-        return frame(boxes, yaw: radians(yaw), pitch: 0, fov: fov, aspect: aspect, covered: covered)
+        return shot
     }
 
-    /// How far below a room's ceiling a close-up camera must stay.
-    static let ceilingClearance: Float = 0.12
+    /// The room a focus looks into, when it looks into one.
+    static func room(of focus: CameraFocus, layout: SceneLayout) -> RoomID? {
+        switch focus {
+        case .room(let r): return r
+        case .suspect(let s): return layout.suspectRoom[s]
+        case .evidence(let e): return layout.evidenceRoom[e]
+        case .container(let c): return layout.containerRoom[c]
+        case .reveal(.prizeFound): return layout.hidingRoom
+        default: return nil
+        }
+    }
+
+    /// True when the camera sees its target under the room's ceiling: inside the room the camera is below the
+    /// ceiling; in front of it, the line of sight crosses the open front below the ceiling.
+    static func clearsCeiling(_ shot: CameraShot, room: SceneLayout.Box) -> Bool {
+        let ceiling = room.center.y + room.size.y / 2 - ceilingMargin
+        let front = room.center.z + room.size.z / 2
+        let camera = cameraPosition(shot)
+        if camera.y <= ceiling { return true }
+        guard camera.z > front, camera.z - shot.target.z > 1e-4 else { return false }
+        let t = (front - shot.target.z) / (camera.z - shot.target.z)
+        return shot.target.y + (camera.y - shot.target.y) * t <= ceiling
+    }
+
+    // MARK: Wings (PLAN-GAME 4.5)
+
+    /// The wing a focus belongs to, when it names something in one.
+    static func wing(of focus: CameraFocus, layout: SceneLayout, accused: SuspectID? = nil) -> WingID? {
+        let room: RoomID? = switch focus {
+        case .reveal(.accused): accused.flatMap { layout.suspectRoom[$0] }
+        case .reveal(.hidingPlace), .reveal(.prizeFound): layout.hidingRoom
+        case .reveal(.restored): layout.prizeRoom
+        case .faceToFace(let host, _): layout.suspectRoom[host]
+        default: self.room(of: focus, layout: layout)
+        }
+        return room.flatMap { layout.roomWing[$0] }
+    }
+
+    /// The one active wing: the wing of the focused thing, else the snapshot's, else the layout's first.
+    static func activeWing(for snapshot: SceneSnapshot, layout: SceneLayout) -> WingID? {
+        if let w = wing(of: snapshot.focus, layout: layout, accused: snapshot.accused) { return w }
+        if let w = snapshot.wing, layout.wings.contains(w) { return w }
+        return layout.wings.first
+    }
+
+    /// What wide shots frame: the whole model with one wing, the active wing with two.
+    static func wideBox(_ layout: SceneLayout, wing: WingID?) -> SceneLayout.Box {
+        guard layout.wings.count > 1, let w = wing ?? layout.wings.first, let box = layout.wingBounds[w] else {
+            return layout.bounds
+        }
+        return box
+    }
+
+    /// The suspects a lineup shows: all of them, or with two wings those standing in the active wing.
+    static func lineupBoxes(_ layout: SceneLayout, wing: WingID?) -> [SceneLayout.Box] {
+        guard layout.wings.count > 1, let w = wing ?? layout.wings.first else { return Array(layout.suspects.values) }
+        return layout.suspects.filter { layout.suspectRoom[$0.key].flatMap { layout.roomWing[$0] } == w }.map(\.value)
+    }
 
     /// The boxes and angles (degrees) a focus frames.
-    static func composition(for focus: CameraFocus, layout: SceneLayout)
+    static func composition(for focus: CameraFocus, layout: SceneLayout, wing: WingID? = nil)
         -> (boxes: [SceneLayout.Box], yaw: Float, pitch: Float, fov: Float) {
+        let wide = wideBox(layout, wing: wing)
         switch focus {
         case .title:
-            return ([layout.bounds], 24, 8, 34)
+            return ([wide], 24, 8, 34)
         case .overview, .cabinet:
-            return ([layout.bounds], 0, 12, 34)
+            return ([wide], 0, 12, 34)
         case .container(let id):
             guard let box = layout.containers[id] else { return ([layout.bounds], 0, 12, 34) }
             return ([grown(box, toAtLeast: [0.9, 0.9, 0.9], keepFloor: true)], 0, 24, 30)
@@ -64,11 +124,11 @@ struct ShotPlanner: Sendable {
             // the bottom edge of the frame, right where the sheet starts (QA-8).
             return ([grown(box, toAtLeast: [0.7, 0.7, 0.7], keepFloor: false)], 0, 28, 30)
         case .lineup:
-            let boxes = Array(layout.suspects.values)
-            return (boxes.isEmpty ? [layout.bounds] : boxes, 0, 8, 34)
+            let boxes = lineupBoxes(layout, wing: wing)
+            return (boxes.isEmpty ? [wide] : boxes, 0, 8, 34)
         case .reveal(.accused):
-            let boxes = Array(layout.suspects.values)
-            return (boxes.isEmpty ? [layout.bounds] : boxes, 0, 8, 30)
+            let boxes = lineupBoxes(layout, wing: wing)
+            return (boxes.isEmpty ? [wide] : boxes, 0, 8, 30)
         case .reveal(.hidingPlace):
             return ([layout.hidingRoom.flatMap { layout.rooms[$0] } ?? layout.bounds], -10, 10, 32)
         case .reveal(.prizeFound):

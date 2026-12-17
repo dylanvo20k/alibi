@@ -11,6 +11,8 @@ struct InteractableComponent: Component {
 /// Acting state of one figure. Read and written each frame by `FigureAnimationSystem`.
 struct FigureComponent: Component {
     var suspect: SuspectID
+    /// The figure's proportions and habit, looked up once when the figure is realized.
+    var rig: FigureRig = .standard
     var rest: [FigureJoint: Transform]
     var joints: [FigureJoint: Entity]
     var current: FigurePose

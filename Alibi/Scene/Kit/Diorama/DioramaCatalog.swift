@@ -20,20 +20,53 @@ enum DioramaCatalog {
 
     static var all: [DioramaSpec] { caseIDs.compactMap(spec(for:)) }
 
-    /// True when the case can be staged. A case without a diorama must never be opened: it would play in
-    /// another case's scene.
+    /// True when the case can be staged: it has a spec and the spec builds. A case without a diorama must
+    /// never be opened: it would play in another case's scene.
     static func hasDiorama(_ caseID: String) -> Bool {
-        if caseID == SceneBuilder.halleyLensCaseID { return true }
-        return DioramaBuilder.isAvailable && spec(for: caseID) != nil
+        guard DioramaBuilder.isAvailable, let spec = spec(for: caseID) else { return false }
+        return DioramaBuilder.problems(in: spec).isEmpty
     }
 
-    /// The case's blueprint: from its spec when the builder is available, else the hand-built Halley scene.
+    /// The case's blueprint, built from its spec and cached for the life of the process (per case ID and
+    /// revision, and per set of suspects and evidence, so a trimmed test case never reads a full one).
     static func blueprint(for caseFile: CaseFile) -> SceneBlueprint? {
-        if DioramaBuilder.isAvailable, let spec = spec(for: caseFile.id),
-           let blueprint = DioramaBuilder.blueprint(for: spec, caseFile: caseFile) {
-            return blueprint
+        let key = BlueprintCache.Key(caseFile)
+        if let cached = BlueprintCache.shared[key] { return cached }
+        guard DioramaBuilder.isAvailable, let spec = spec(for: caseFile.id),
+              let built = DioramaBuilder.blueprint(for: spec, caseFile: caseFile) else { return nil }
+        BlueprintCache.shared[key] = built
+        return built
+    }
+}
+
+/// Built blueprints, by case. Lock-protected; a blueprint is a value, so readers never share mutable state.
+final class BlueprintCache: @unchecked Sendable {
+    static let shared = BlueprintCache()
+
+    struct Key: Hashable {
+        var caseID: String
+        var revision: Int
+        var suspects: [SuspectID]
+        var evidence: [EvidenceID]
+
+        init(_ caseFile: CaseFile) {
+            caseID = caseFile.id
+            revision = caseFile.meta.revision
+            suspects = caseFile.suspects.map(\.id)
+            evidence = caseFile.evidence.map(\.id)
         }
-        if caseFile.id == SceneBuilder.halleyLensCaseID { return SceneBuilder.halleyLens(caseFile: caseFile) }
-        return nil
+    }
+
+    private let lock = NSLock()
+    private var built: [Key: SceneBlueprint] = [:]
+
+    subscript(key: Key) -> SceneBlueprint? {
+        get { lock.lock(); defer { lock.unlock() }; return built[key] }
+        set { lock.lock(); defer { lock.unlock() }; built[key] = newValue }
+    }
+
+    func removeAll() {
+        lock.lock(); defer { lock.unlock() }
+        built.removeAll()
     }
 }

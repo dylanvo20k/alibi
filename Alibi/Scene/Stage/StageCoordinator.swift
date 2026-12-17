@@ -17,7 +17,9 @@ import simd
     let reconstruction: ReconstructionPlayer
     /// Feature plugins, called in a fixed order after the coordinator's own work.
     let plugins: [any StagePlugin]
-    private let materials = StageMaterials()
+    /// The active wing in full, the others as proxies.
+    let wings: WingStage
+    private let materials: StageMaterials
 
     private(set) var snapshot: SceneSnapshot?
     private(set) var options = StageOptions()
@@ -38,11 +40,19 @@ import simd
 
     static let log = Logger(subsystem: "com.dylanvo20k.alibi", category: "stage")
 
-    init(blueprint: SceneBlueprint) throws {
+    /// `camera`: the rig of the stage this one replaces, so a blueprint swap keeps the host's camera entity.
+    init(blueprint: SceneBlueprint, camera reused: CameraRig? = nil) throws {
         self.blueprint = blueprint
         realized = try Realizer.realize(blueprint)
-        camera = CameraRig(initial: ShotPlanner.shot(for: .title, layout: blueprint.layout, aspect: 0.5,
-                                                     covered: .init()))
+        materials = StageMaterials(theme: blueprint.theme)
+        let title = ShotPlanner.shot(for: .title, layout: blueprint.layout, aspect: 0.5, covered: .init())
+        if let reused {
+            camera = reused
+            reused.go(to: title, cut: true)
+        } else {
+            camera = CameraRig(initial: title)
+        }
+        wings = WingStage(scene: realized, layout: blueprint.layout)
         lights = LightRig(scene: realized, layout: blueprint.layout)
         effects = Effects(scene: realized, layout: blueprint.layout, materials: materials)
         rewind = RewindStage(realized: realized, layout: blueprint.layout)
@@ -52,6 +62,9 @@ import simd
         StageDebug.counters.stageBuilds += 1
         StageDebug.counters.rootIdentity = ObjectIdentifier(realized.root)
         StageDebug.emit("ALIBI_STAGE_BUILD \(StageDebug.counters.stageBuilds)")
+        if StageDebug.Launch.current.listStates {
+            StageDebug.emit("ALIBI_STATES \(blueprint.caseID) " + StageDebug.allStates(layout: blueprint.layout).joined(separator: ","))
+        }
     }
 
     var layout: SceneLayout { blueprint.layout }
@@ -72,6 +85,10 @@ import simd
         StageClock.reduceMotion = newOptions.reduceMotion
         let frozen = newOptions.frozen
         let firstApply = old == nil
+
+        // Wing: switched at the midpoint of the camera's move (at once when cutting).
+        let cutting = firstApply || frozen || newOptions.reduceMotion || old?.focus == new.focus
+        wings.apply(new, delay: cutting ? 0 : CameraRig.moveDuration / 2)
 
         // Camera.
         if firstApply || old?.focus != new.focus || old?.accused != new.accused || old?.culprit != new.culprit
@@ -123,7 +140,7 @@ import simd
         lights.apply(new, animated: !frozen && !firstApply)
         effects.apply(evidence: new.evidence, frozen: frozen)
         effects.apply(presented: new.presented, frozen: frozen)
-        effects.apply(lens: new.prize, focus: new.focus, frozen: frozen)
+        effects.apply(prize: new.prize, frozen: frozen)
         effects.apply(snapshot: new, frozen: frozen)
         rewind.apply(newOptions.rewind, frozen: frozen)
         reconstruction.update(newOptions.reconstruction, coordinator: self,
@@ -139,10 +156,11 @@ import simd
     func shot(for snapshot: SceneSnapshot) -> CameraShot {
         let aspect = viewSize.x / max(viewSize.y, 1)
         let covered = options.covered
+        let wing = ShotPlanner.activeWing(for: snapshot, layout: layout)
         switch snapshot.focus {
         case .reveal(.accused):
             if let a = snapshot.accused, layout.suspects[a] != nil {
-                return ShotPlanner.shot(for: .suspect(a), layout: layout, aspect: aspect, covered: covered)
+                return ShotPlanner.shot(for: .suspect(a), layout: layout, aspect: aspect, covered: covered, wing: wing)
             }
         case .reveal(.restored):
             if let c = snapshot.culprit, let box = layout.suspects[c] {
@@ -153,7 +171,7 @@ import simd
         default:
             break
         }
-        return ShotPlanner.shot(for: snapshot.focus, layout: layout, aspect: aspect, covered: covered)
+        return ShotPlanner.shot(for: snapshot.focus, layout: layout, aspect: aspect, covered: covered, wing: wing)
     }
 
     // MARK: Accessibility
@@ -218,6 +236,7 @@ import simd
         }
         let frozen = options.frozen
         reconstruction.tick(coordinator: self, dt: frozen ? 0 : dt)
+        wings.tick(dt: frozen ? 0 : dt)
         camera.tick(dt: frozen ? 0 : dt)
         lights.tick(dt: dt, frozen: frozen)
         effects.tick(dt: dt, frozen: frozen)
@@ -269,12 +288,15 @@ import simd
         return Self.resolve(hits: hits, snap: snapCandidate(near: point))
     }
 
-    /// Hit order: nearest suspect or evidence; else the snap candidate; else nearest room; else background.
+    /// Hit order: nearest suspect or evidence; else the snap candidate; else the nearest container, the other
+    /// wing's proxy, or room, in that order; else background.
     static func resolve(hits: [SceneTarget], snap: SceneTarget?) -> SceneTarget {
         if let small = hits.first(where: { if case .suspect = $0 { return true }; if case .evidence = $0 { return true }; return false }) {
             return small
         }
         if let snap { return snap }
+        if let container = hits.first(where: { if case .container = $0 { return true }; return false }) { return container }
+        if let wing = hits.first(where: { if case .wing = $0 { return true }; return false }) { return wing }
         if let room = hits.first(where: { if case .room = $0 { return true }; return false }) { return room }
         return .background
     }
@@ -288,15 +310,16 @@ import simd
         return nil
     }
 
-    /// The suspect or evidence whose projected collision centre is nearest the point, within the snap radius.
+    /// The suspect, evidence or container whose projected collision centre is nearest the point, within the
+    /// snap radius.
     func snapCandidate(near point: SIMD2<Float>) -> SceneTarget? {
         var best: (SceneTarget, Float)?
         for (target, entity) in realized.interactables {
             switch target {
-            case .suspect, .evidence: break
+            case .suspect, .evidence, .container: break
             default: continue
             }
-            guard entity.isEnabled, let p = camera.project(entity.position(relativeTo: nil), viewSize: viewSize) else { continue }
+            guard entity.isEnabledInHierarchy, let p = camera.project(entity.position(relativeTo: nil), viewSize: viewSize) else { continue }
             let d = simd_distance(p, point)
             if d <= Self.snapRadius, d < (best?.1 ?? .infinity) { best = (target, d) }
         }
@@ -306,7 +329,7 @@ import simd
     /// Ray against collision shapes approximated by spheres around each interactable (used without a scene).
     private func pureHits(origin: SIMD3<Float>, direction: SIMD3<Float>) -> [SceneTarget] {
         var found: [(SceneTarget, Float)] = []
-        for (target, entity) in realized.interactables {
+        for (target, entity) in realized.interactables where entity.isEnabledInHierarchy {
             let bounds = entity.visualBounds(relativeTo: nil)
             let center = entity.position(relativeTo: nil)
             let radius = max(simd_length(bounds.extents) / 2, 0.15)

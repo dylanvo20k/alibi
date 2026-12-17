@@ -98,7 +98,7 @@ enum Palette {
         return h < 0 ? h + 360 : h
     }
 
-    // MARK: Material table (PLAN-3D 3.2 rule 7, budget 3.6: at most 16)
+    // MARK: Material table (PLAN-3D 3.2 rule 7; PLAN-GAME 4.5: at most 20 used by one blueprint)
 
     static let floor = MaterialSpec(color: .slateDeep, finish: .matte)
     static let wall = MaterialSpec(color: .slate, finish: .matte)
@@ -115,14 +115,16 @@ enum Palette {
     static let skinLight = MaterialSpec(color: .skinLight, finish: .matte)
     static let skinMid = MaterialSpec(color: .skinMid, finish: .matte)
     static let skinDeep = MaterialSpec(color: .skinDeep, finish: .matte)
-    static let vanceCoat = MaterialSpec(color: .coat1, finish: .matte)
-    static let parkCoat = MaterialSpec(color: .coat2, finish: .matte)
-    static let bellCoat = MaterialSpec(color: .coat3, finish: .matte)
+    static let skins = [skinLight, skinMid, skinDeep]
 
-    static let materials: [MaterialSpec] = [
-        floor, wall, trim, cut, wood, velvet, brass, paper, glass, glow,
-        skinLight, skinMid, skinDeep, vanceCoat, parkCoat, bellCoat,
-    ]
+    /// The eight coat slots, global across themes.
+    static let coatSlots: [PaletteColor] = [.coat1, .coat2, .coat3, .coat4, .coat5, .coat6, .coat7, .coat8]
+
+    /// A coat slot's matte material.
+    static func coat(_ slot: PaletteColor) -> MaterialSpec { MaterialSpec(color: slot, finish: .matte) }
+
+    static let materials: [MaterialSpec] = [floor, wall, trim, cut, wood, velvet, brass, paper, glass, glow]
+        + skins + coatSlots.map(coat)
 
     /// Short stable name for node naming.
     static func name(_ m: MaterialSpec) -> String { "\(m.color.rawValue)-\(m.finish.rawValue)" }

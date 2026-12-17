@@ -206,6 +206,27 @@ struct RoomBuilder {
         actors.append(FigureBuilder.node(spec, feet: feet, yaw: yaw))
     }
 
+    /// Any other node that lives in the room (an opening's moving part, a container's hit box). Room space.
+    mutating func actor(_ node: NodeSpec) {
+        actors.append(node)
+    }
+
+    /// The room's static geometry so far (room space), for clearance checks.
+    var staticMeshes: [Mesh] { statics.materials.compactMap { statics[$0] } }
+
+    /// True when a disc of `radius` around `point` (room space, floor level) is bare floor up to `clearHeight`:
+    /// five rays down from that height all land on the floor.
+    func isClearFloor(at point: SIMD3<Float>, radius: Float, clearHeight: Float = 1.9) -> Bool {
+        let meshes = staticMeshes
+        let probes: [SIMD3<Float>] = [.zero, [radius, 0, 0], [-radius, 0, 0], [0, 0, radius], [0, 0, -radius]]
+        for offset in probes {
+            let origin = SIMD3<Float>(point.x + offset.x, clearHeight, point.z + offset.z)
+            let hit = meshes.compactMap { MeshMath.raycast(origin: origin, direction: [0, -1, 0], mesh: $0) }.min()
+            guard let hit, abs(hit - clearHeight) < 0.02 else { return false }
+        }
+        return true
+    }
+
     // MARK: Output
 
     func node() -> NodeSpec {

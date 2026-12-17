@@ -15,6 +15,7 @@ import simd
     var lights: [LightSpec.Role: [Entity]] = [:]
     var lightSpecs: [ObjectIdentifier: LightSpec] = [:]
     var prize: Entity?
+    /// The prize's hiding container's lid (its opening), for the replay.
     var hidingLid: Entity?
     var skyGlow: Entity?
     var roomShells: [RoomID: Entity] = [:]
@@ -28,6 +29,8 @@ import simd
     var modelCount = 0
     var triangleCount = 0
     var materialCount = 0
+    /// The blueprint's palette theme: every colour the stage makes later uses it.
+    var theme: PaletteTheme = .observatory
 
     init(root: Entity) {
         self.root = root
@@ -43,10 +46,12 @@ import simd
 
     static func realize(_ blueprint: SceneBlueprint) throws -> RealizedScene {
         StageRegistration.registerAll()
-        let builder = Builder()
+        let builder = Builder(caseID: blueprint.caseID, theme: blueprint.theme)
         let root = try builder.build(blueprint.root)
         let scene = RealizedScene(root: root)
+        scene.theme = blueprint.theme
         builder.index(root, into: scene)
+        if let lid = scene.openings[blueprint.layout.hidingContainer] { scene.hidingLid = lid }
         scene.entityCount = builder.entityCount
         scene.modelCount = builder.modelCount
         scene.triangleCount = builder.triangleCount
@@ -55,13 +60,19 @@ import simd
     }
 
     @MainActor final class Builder {
-        let materials = StageMaterials()
+        let caseID: String
+        let materials: StageMaterials
         let meshes = MeshFactory()
         var entityCount = 0
         var modelCount = 0
         var triangleCount = 0
         private var triangleCache: [ObjectIdentifier: Int] = [:]
         private var roles: [ObjectIdentifier: NodeRole] = [:]
+
+        init(caseID: String = "", theme: PaletteTheme = .observatory) {
+            self.caseID = caseID
+            materials = StageMaterials(theme: theme)
+        }
 
         func build(_ node: NodeSpec) throws -> Entity {
             let entity = Entity()
@@ -93,7 +104,7 @@ import simd
                 entity.components.set(DynamicLightShadowComponent(castsShadow: false))
             }
             if let light = node.light {
-                LightRig.install(light, on: entity)
+                LightRig.install(light, on: entity, theme: materials.theme)
             }
             if case .interactable(let target, let collision)? = node.role {
                 entity.components.set(InteractableComponent(target: target))
@@ -133,7 +144,7 @@ import simd
             }
             visit(root)
             let seed = suspect.rawValue.unicodeScalars.reduce(0) { ($0 * 31 + Int($1.value)) % 1000 }
-            return FigureComponent(suspect: suspect, rest: rest, joints: joints,
+            return FigureComponent(suspect: suspect, rig: FigureRig.rig(for: suspect, caseID: caseID), rest: rest, joints: joints,
                                    current: FigurePose(joints: [:]), phaseOffset: Double(seed) / 1000 * 7)
         }
 

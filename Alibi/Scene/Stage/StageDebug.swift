@@ -16,6 +16,10 @@ import os
         var tapMode: String?
         /// `-AlibiStageIBL NO` turns the generated ambient fill off (spike comparison).
         var imageBasedLight = true
+        /// `-AlibiCase <id>`: the case to stage (read by the shell; `scripts/shots.sh --case`).
+        var caseID: String?
+        /// `-AlibiListStates YES`: print `ALIBI_STATES` with every named state of the built diorama.
+        var listStates = false
 
         static let current: Launch = {
             #if DEBUG
@@ -31,6 +35,8 @@ import os
             launch.freeze = defaults.bool(forKey: "AlibiSceneFreeze")
             launch.forceLayout = defaults.string(forKey: "AlibiForceLayout")
             launch.tapMode = defaults.string(forKey: "AlibiTapMode")
+            launch.caseID = defaults.string(forKey: "AlibiCase").flatMap { $0.isEmpty ? nil : $0 }
+            launch.listStates = defaults.bool(forKey: "AlibiListStates")
             if defaults.object(forKey: "AlibiStageIBL") != nil {
                 launch.imageBasedLight = defaults.bool(forKey: "AlibiStageIBL")
             }
@@ -77,6 +83,7 @@ import os
 
     // MARK: Scene states (PLAN-3D 6.2)
 
+    /// The named states of The Halley Lens (the default for launch arguments without a layout).
     nonisolated static func allStates() -> [String] {
         var states = ["title", "briefing", "overview"]
         states += RoomID.halleyLens.map { "room-\($0.rawValue)" }
@@ -84,6 +91,22 @@ import os
             states += Mood.allCases.map { "suspect-\(s)-\($0.rawValue)" }
         }
         states += ["display-case", "till-log", "key-log", "coat-ticket", "sale-memo"].map { "examine-\($0)" }
+        states += ["present-hit", "lineup"]
+        states += RevealBeat.allCases.map { "reveal-\(name(of: $0))" }
+        return states
+    }
+
+    /// Every named state of a diorama, read from its layout: wings, rooms, suspects by mood, evidence,
+    /// containers, the lineup and the reveal.
+    nonisolated static func allStates(layout: SceneLayout) -> [String] {
+        var states = ["title", "briefing", "overview"]
+        if layout.wings.count > 1 { states += layout.wings.map { "wing-\($0.rawValue)" } }
+        states += layout.orderedRooms.map { "room-\($0.rawValue)" }
+        for s in layout.suspects.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
+            states += Mood.allCases.map { "suspect-\(s.rawValue)-\($0.rawValue)" }
+        }
+        states += layout.evidence.keys.map(\.rawValue).sorted().map { "examine-\($0)" }
+        states += layout.containers.keys.sorted().map { "open-\($0)" }
         states += ["present-hit", "lineup"]
         states += RevealBeat.allCases.map { "reveal-\(name(of: $0))" }
         return states
@@ -98,12 +121,23 @@ import os
         }
     }
 
+    /// The snapshot a state name stands for in a diorama: its suspects and evidence come from the layout, the
+    /// culprit defaults to the first suspect, the briefing frames the briefing room.
+    nonisolated static func snapshot(for state: String, layout: SceneLayout, culprit: SuspectID? = nil) -> SceneSnapshot? {
+        let suspects = layout.suspects.keys.sorted { $0.rawValue < $1.rawValue }
+        let evidence = layout.evidence.keys.sorted { $0.rawValue < $1.rawValue }
+        guard let who = culprit ?? suspects.first else { return nil }
+        return snapshot(for: state, culprit: who, suspects: suspects, evidence: evidence, briefingRoom: layout.briefingRoom)
+    }
+
     /// The snapshot a state name stands for, or nil for an unknown name.
-    /// `suspects` and `evidence` default to the shipped case's IDs.
+    /// `suspects` and `evidence` default to The Halley Lens's IDs. The briefing frames `briefingRoom` when given,
+    /// else the first evidence item; "present-hit" presents the last.
     nonisolated static func snapshot(for state: String, culprit: SuspectID = SuspectID(rawValue: "vance"),
                                      suspects: [SuspectID] = ["vance", "park", "bell"].map(SuspectID.init(rawValue:)),
                                      evidence: [EvidenceID] = ["display-case", "till-log", "key-log", "coat-ticket",
-                                                               "sale-memo"].map(EvidenceID.init(rawValue:)))
+                                                               "sale-memo"].map(EvidenceID.init(rawValue:)),
+                                     briefingRoom: RoomID? = nil)
         -> SceneSnapshot? {
         var s = SceneSnapshot()
         for id in suspects { s.suspects[id] = SuspectVisual() }
@@ -114,7 +148,12 @@ import os
             s.lighting = .title
             return s
         case "briefing":
-            s.focus = .evidence(EvidenceID(rawValue: "display-case"))
+            if let briefingRoom {
+                s.focus = .room(briefingRoom)
+            } else {
+                guard let first = evidence.first else { return nil }
+                s.focus = .evidence(first)
+            }
             s.lighting = .gala
             return s
         case "overview":
@@ -127,7 +166,7 @@ import os
             s.lighting = .interrogation(who)
             s.suspects[who] = SuspectVisual(mood: .caught, activity: .listening, isSelected: true)
             for id in evidence { s.evidence[id] = .collected }
-            s.presented = PresentedProp(to: who, evidence: EvidenceID(rawValue: "sale-memo"),
+            s.presented = PresentedProp(to: who, evidence: evidence.last,
                                         token: UUID(uuidString: "00000000-0000-0000-0000-00000000A11B")!)
             return s
         case "lineup":
@@ -147,6 +186,16 @@ import os
             let room = RoomID(rest)
             s.focus = .room(room)
             s.lighting = .gala
+            return s
+        case "wing":
+            s.focus = .overview
+            s.lighting = .gala
+            s.wing = WingID(rest)
+            return s
+        case "open":
+            s.focus = .container(rest)
+            s.lighting = .gala
+            s.opened = [rest]
             return s
         case "suspect":
             // "<id>-<mood>"; IDs have no dashes in the shipped case but allow them anyway.
