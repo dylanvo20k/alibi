@@ -213,15 +213,18 @@ plays both the authored walkthrough and the planner's plan.
 
 1. CORE (`UI/GameStore*.swift`): call `mind.register(approach)` once per question and presentation,
    before the interrogator recalls; publish the returned `RapportChange` (INT shows it). Until then
-   guarded memories open in tests and walkthroughs but not in the shipped game (Halley's is optional, so
-   every case stays solvable).
+   guarded memories open in tests and walkthroughs but not in the shipped game. Halley's is optional, so
+   the one playable case stays solvable; cases 4 and 5 need it before their dioramas land.
 2. CORE (`Engine/Scoring.swift`): use `GameState.questionsUsed` instead of `questionsPerSuspect -
    questionsLeft`; build `GameState(caseFile:modifiers:)`; honour `reopen()`'s result.
 3. Integrator: `docs/specs/CASE-cases.md` and the comment on `GuardedMemory` in
    `Contracts/CaseModels.swift` still describe `EMIT_GUARDED_POLICY` and stand-in proofs; section 3 here
    supersedes both (suggested comment: "Opens once rapport reaches `opensAt` and, when the memory lists
    proofs, one of them has been shown to the suspect.").
-5. Owner: accept the `unused:display-case` waiver (section 9), or pick a proof use for the display case
-   that keeps the tutorial's opening calm.
 4. SGT: rewind and the replay read `Timeline`; monologue leads read `SolutionPlanner` with the executor
    conventions above.
+5. Owner: accept the `unused:display-case` waiver (section 9), or pick a proof use for the display case
+   that keeps the tutorial's opening calm.
+6. INT: map the pressure feature's four tones onto `Approach` (friendly to warm, neutral to neutral,
+   accusatory and threatening to pressing is the natural reading) and drive the meter from
+   `SuspectMind.rapport`; `Rapport.applying` previews a move without a mind.
