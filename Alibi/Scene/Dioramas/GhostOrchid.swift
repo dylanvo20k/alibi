@@ -187,7 +187,10 @@ enum GhostOrchidDiorama {
             PropPlacement(parts: Props.rockwork(seed: 35), at: [0.95, 0, -1.9]),
             PropPlacement(parts: Props.staging(width: 1.5, depth: 0.55, tiers: 1, firstTop: ferneryBenchTop, step: 0,
                                                orchids: false, seed: 37, clearCentre: 0.4), at: ferneryBench),
-            PropPlacement(parts: Props.fernClump(radius: 0.34, seed: 39), at: [2.9, 0, 1.2]),
+            PropPlacement(parts: Props.pool(width: 1.2, depth: 0.8), at: [2.2, 0, 0.75]),
+            PropPlacement(parts: Props.fernClump(radius: 0.34, seed: 39), at: [3.1, 0, -0.35]),
+            PropPlacement(parts: Props.fernClump(radius: 0.3, seed: 38), at: [0.35, 0, 1.75]),
+            PropPlacement(parts: Props.fernClump(radius: 0.28, seed: 36), at: [-3.0, 0, -0.3]),
             PropPlacement(parts: Props.fernClump(radius: 0.3, seed: 40, inPot: true), at: [-3.1, 0, 1.0]),
         ]
         return RoomSpec(
@@ -196,7 +199,7 @@ enum GhostOrchidDiorama {
             lamp: LampPlacement(lamp: PropBuilder.pendant(ceiling: RoomBuilder.height, drop: 0.6), at: [-0.9, 0, 0.1],
                                 intensity: lampIntensity),
             anchors: ["figure": [-1.25, 0, 0.7], "evidence0": ferneryBench + [-0.05, ferneryBenchTop, 0.05],
-                      "evidence1": [1.2, 0, 1.2]])
+                      "evidence1": [1.0, 0, 1.0]])
     }
 
     static let planterAt = SIMD3<Float>(-0.4, 0, -1.85)
@@ -315,11 +318,12 @@ enum GhostOrchidDiorama {
                 PropPlacement(parts: PropBuilder.chair(), at: seedDeskAt + [0.05, 0, 0.62], yawDegrees: 172),
                 PropPlacement(parts: Props.dryingBunches(width: 1.1, height: 2.5, seed: 61),
                               at: [0.85, 0, RoomBuilder.backFace]),
+                PropPlacement(parts: Props.seedSacks(), at: [1.0, 0, 1.15], yawDegrees: -20),
             ],
             lamp: LampPlacement(lamp: PropBuilder.deskLamp(), at: seedDeskAt + [0.42, PropBuilder.deskTop, -0.12],
                                 yawDegrees: -30, intensity: lampIntensity),
             anchors: ["figure": [0.45, 0, 0.6], "evidence0": seedDeskAt + [-0.05, PropBuilder.deskTop + 0.01, 0.05],
-                      "evidence1": [0.9, 0, 1.1]])
+                      "evidence1": [-0.6, 0, 1.2]])
     }
 
     static let tableAt = SIMD3<Float>(-0.7, 0, -0.55)

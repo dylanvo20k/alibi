@@ -161,6 +161,21 @@ enum GhostOrchidProps {
         return p
     }
 
+    /// A small pool sunk in the fernery floor: a pale stone kerb round still, dark water, a fern at its edge.
+    static func pool(width: Float, depth: Float) -> Parts {
+        var p = Parts()
+        let k: Float = 0.1, h: Float = 0.16
+        p.block(from: [-width / 2, 0, -depth / 2], to: [width / 2, h, -depth / 2 + k], P.trim, bevel: 0.02)
+        p.block(from: [-width / 2, 0, depth / 2 - k], to: [width / 2, h, depth / 2], P.trim, bevel: 0.02)
+        for sx: Float in [-1, 1] {
+            p.block(from: [sx * width / 2 - (sx > 0 ? k : 0), 0, -depth / 2 + k], to: [sx * width / 2 + (sx < 0 ? k : 0), h, depth / 2 - k],
+                    P.trim, bevel: 0.02)
+        }
+        p.box([width - 2 * k, 0.02, depth - 2 * k], iron, at: [0, h - 0.05, 0], bevel: 0)
+        p.append(fernClump(radius: 0.24, seed: 71), at: [width / 2 - 0.05, h, -depth / 2 + 0.05])
+        return p
+    }
+
     /// A stack of nested terracotta pots on the floor.
     static func potStack(count: Int) -> Parts {
         var p = Parts()
@@ -263,9 +278,10 @@ enum GhostOrchidProps {
 
     // MARK: Glasshouse fittings
 
-    /// Glazing bars and one glass sheet for a wall opening `width` x `height` (centre at the origin) in a wall
-    /// facing +Z: slender pale bars `bays` across and a transom a quarter of the way down.
-    static func glazing(width: Float, height: Float, bays: Int, glass: Bool = true) -> Parts {
+    /// Glazing bars for a wall opening `width` x `height` (centre at the origin) in a wall facing +Z: slender pale
+    /// bars `bays` across and a transom a quarter of the way down. The night shows between the bars; the kit's
+    /// glass is lamp-tinted, and a sheet of it here reads as amber panelling, so a sheet is optional.
+    static func glazing(width: Float, height: Float, bays: Int, glass: Bool = false) -> Parts {
         var p = Parts()
         let f: Float = 0.045, d: Float = 0.16
         p.box([width + 2 * f, f, d], P.trim, at: [0, height / 2 + f / 2, 0], bevel: 0.008)
@@ -341,7 +357,7 @@ enum GhostOrchidProps {
                 if abs(x) < clearCentre { continue }
                 if orchids {
                     p.append(orchid(potMaterial: s < 0.75 ? showBlue : terracotta, flowers: s < 0.4 ? 3 : 2,
-                                    scale: 0.8 + 0.25 * rng.next(), seed: seed &+ UInt32(t * 31 + k)),
+                                    scale: 1.0 + 0.25 * rng.next(), seed: seed &+ UInt32(t * 31 + k)),
                              at: [x, top, z], rotation: yaw(rng.next() * 360))
                 } else {
                     p.append(fernClump(radius: 0.16 + 0.06 * s, seed: seed &+ UInt32(t * 31 + k), inPot: true),
@@ -378,14 +394,14 @@ enum GhostOrchidProps {
     static let standPrizeSpot = SIMD3<Float>(0.1, standTop, -0.06)
 
     /// An iron gallery railing along x from `x0` to `x1`, in pale trim.
-    static func ironRailing(from x0: Float, to x1: Float, height: Float = 0.95) -> Parts {
+    static func ironRailing(from x0: Float, to x1: Float, height: Float = 0.85) -> Parts {
         var p = Parts()
         p.box([x1 - x0, 0.04, 0.06], P.trim, at: [(x0 + x1) / 2, height, 0], bevel: 0)
         p.box([x1 - x0, 0.025, 0.03], P.trim, at: [(x0 + x1) / 2, 0.12, 0], bevel: 0)
-        let n = max(2, Int((x1 - x0) / 0.16))
+        let n = max(2, Int((x1 - x0) / 0.24))
         for k in 0...n {
             let x = x0 + (x1 - x0) * Float(k) / Float(n)
-            let big = k % 6 == 0
+            let big = k % 4 == 0
             p.box([big ? 0.045 : 0.016, height, big ? 0.045 : 0.016], P.trim, at: [x, height / 2, 0], bevel: 0)
         }
         return p
@@ -406,23 +422,26 @@ enum GhostOrchidProps {
         return p
     }
 
-    /// The long gallery planter: a teak trough with soil inside, ferns at both ends and space in the middle for
-    /// the moss mat (the opening). The soil's top is at `planterSoil`.
+    /// The long gallery planter: a teak trough, raked so its front is lower than its back and ends (a close-up
+    /// from the walkway still sees into it), with soil inside, ferns at both ends and space in the middle for the
+    /// moss mat (the opening). The soil's top is at `planterSoil`.
     static let planterSize = SIMD3<Float>(1.7, 0.46, 0.42)
-    static let planterSoil: Float = 0.34
+    static let planterFront: Float = 0.26
+    static let planterSoil: Float = 0.27
     static func planterTrough() -> Parts {
         var p = Parts()
         let s = planterSize, t: Float = 0.04
         p.block(from: [-s.x / 2, 0.06, -s.z / 2], to: [s.x / 2, 0.06 + t, s.z / 2], P.wood, bevel: 0.01)
-        p.block(from: [-s.x / 2, 0.06, s.z / 2 - t], to: [s.x / 2, s.y, s.z / 2], P.wood, bevel: 0.01)
+        p.block(from: [-s.x / 2, 0.06, s.z / 2 - t], to: [s.x / 2, planterFront, s.z / 2], P.wood, bevel: 0.01)
         p.block(from: [-s.x / 2, 0.06, -s.z / 2], to: [s.x / 2, s.y, -s.z / 2 + t], P.wood, bevel: 0.01)
         for sx: Float in [-1, 1] {
-            p.block(from: [sx * s.x / 2 - (sx > 0 ? t : 0), 0.06, -s.z / 2], to: [sx * s.x / 2 + (sx < 0 ? t : 0), s.y, s.z / 2],
-                    P.wood, bevel: 0.01)
+            let end = MeshMath.extrude(outline: [[-s.z / 2, 0.06], [s.z / 2, 0.06], [s.z / 2, planterFront], [-s.z / 2, s.y]],
+                                       depth: t)
+            p.add(end, P.wood, at: [sx * (s.x / 2 - t / 2), 0, 0], rotation: yaw(-90))
             p.box([0.08, 0.06, s.z - 0.04], P.trim, at: [sx * (s.x / 2 - 0.1), 0.03, 0], bevel: 0)
         }
         p.box([s.x - 2 * t, 0.02, s.z - 2 * t], P.wood, at: [0, planterSoil - 0.01, 0], bevel: 0)
-        p.box([s.x + 0.02, 0.025, 0.05], P.trim, at: [0, s.y - 0.06, s.z / 2 + 0.01], bevel: 0)
+        p.box([s.x + 0.02, 0.025, 0.05], P.trim, at: [0, planterFront - 0.04, s.z / 2 + 0.01], bevel: 0)
         for sx: Float in [-1, 1] {
             p.append(fernClump(radius: 0.32, seed: sx < 0 ? 41 : 43), at: [sx * 0.58, planterSoil, 0])
         }
@@ -697,7 +716,7 @@ enum GhostOrchidProps {
         var p = Parts()
         var rng = SeededRandom(seed: seed)
         p.rod(from: [-width / 2, height, 0.12], to: [width / 2, height, 0.12], radius: 0.015, P.wood, segments: 6)
-        let n = max(3, Int(width / 0.3))
+        let n = max(3, Int(width / 0.16))
         for k in 0..<n {
             let x = -width / 2 + width * (Float(k) + 0.5) / Float(n)
             let l = 0.22 + 0.12 * rng.next()
@@ -705,6 +724,20 @@ enum GhostOrchidProps {
             p.add(MeshMath.lathe(profile: [[0, 0], [0.05 + 0.02 * rng.next(), 0.05], [0.02, l], [0, l]], segments: 6),
                   k % 3 == 0 ? P.cut : leaf, at: [x, height - 0.06 - l, 0.12])
         }
+        return p
+    }
+
+    /// Two burlap seed sacks standing on the floor, tops rolled down, with paper labels, and a scoop.
+    static func seedSacks() -> Parts {
+        var p = Parts()
+        for (x, z, h, turn) in [(Float(-0.24), Float(0), Float(0.55), Float(8)), (0.22, 0.12, 0.46, -14)] {
+            p.box([0.38, h, 0.32], P.cut, at: [x, h / 2, z], bevel: 0.07, rotation: yaw(turn))
+            p.box([0.42, 0.07, 0.36], P.cut, at: [x, h - 0.02, z], bevel: 0.03, rotation: yaw(turn))
+            p.box([0.3, 0.02, 0.24], P.wood, at: [x, h + 0.005, z], bevel: 0, rotation: yaw(turn))
+            p.box([0.16, 0.1, 0.006], P.paper, at: [x, h * 0.55, z + 0.165], bevel: 0, rotation: yaw(turn))
+        }
+        p.add(MeshMath.lathe(profile: [[0, 0], [0.05, 0], [0.06, 0.06], [0.05, 0.06], [0, 0.01]], segments: 8), P.trim,
+              at: [-0.24, 0.556, 0])
         return p
     }
 

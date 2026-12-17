@@ -75,10 +75,9 @@ enum GhostOrchidEnvelope {
             for x in [arch.x0, arch.x1] {
                 b.block(from: [x - 0.09, eaves - 0.02, back], to: [x + 0.09, eaves + 0.08, front], P.trim, bevel: 0.015)
             }
-            // Glass over the back two bays and across the back gable, with fan bars.
-            b.add(archGlass(arch, z0: back + 0.07, z1: 0), P.glass)
-            let gable = MeshMath.extrude(outline: arch.points(14, inset: 0.05), depth: 0.012)
-            b.add(gable, P.glass, at: [0, 0, back + 0.02])
+            // A few panes: glass over the crown of the back bay (the kit's glass is lamp-tinted, so a whole roof
+            // of it would read as amber boarding), and fan bars across the open back gable.
+            b.add(archGlass(arch, z0: back + 0.07, z1: -1.25), P.glass)
             for k in [3, 5, 7, 9, 11] {
                 let p = arch.points(14, inset: 0.05)[k]
                 b.rod(from: [arch.centre, eaves + 0.05, back + 0.045], to: [p.x, p.y, back + 0.045], radius: 0.014,
@@ -98,11 +97,12 @@ enum GhostOrchidEnvelope {
         return b.nodes(prefix: "building.glasshouse")
     }
 
-    /// Flat glass facets following an arch between two depths, inset under the ribs, both sides facing out.
+    /// Flat glass facets over an arch's crown (the middle third) between two depths, inset under the ribs, both
+    /// sides facing out.
     static func archGlass(_ arch: Arch, z0: Float, z1: Float) -> Mesh {
         var m = Mesh()
         let pts = arch.points(12, inset: 0.05)
-        for k in 0..<(pts.count - 1) {
+        for k in 4..<(pts.count - 5) {
             let a = pts[k], c = pts[k + 1]
             let mid = (a + c) / 2
             let out = simd_normalize(SIMD2<Float>((mid.x - arch.centre) / (arch.halfSpan * arch.halfSpan),
@@ -139,10 +139,9 @@ enum GhostOrchidEnvelope {
                   rotation: MeshMath.rotation(pitch: slope))
         }
         b.box([width + 0.04, 0.1, 0.14], P.trim, at: [cx, ridgeY + lift * 2, 0], bevel: 0.02)
-        b.block(from: [l.x0 - l.overhang, eaves - 0.16, front - 0.06], to: [l.x1 + l.overhang, eaves + 0.02, front],
+        // The fascia sits on the wall tops, never below them, so close-ups into the judges' room see under it.
+        b.block(from: [l.x0 - l.overhang, eaves, front - 0.06], to: [l.x1 + l.overhang, eaves + 0.12, front],
                 P.trim, bevel: 0.01)
-        b.block(from: [l.x0 - l.overhang, eaves + 0.02, front - 0.012], to: [l.x1 + l.overhang, eaves + 0.1, front],
-                P.cut, bevel: 0.004)
         // Gables at both ends, with bargeboards.
         let gable = MeshMath.extrude(outline: [[back, eaves], [front, eaves], [0, ridgeY]], depth: RoomBuilder.wallThickness)
         for (x, out) in [(l.x0 + RoomBuilder.wallThickness / 2, Float(-1)), (l.x1 - RoomBuilder.wallThickness / 2, 1)] {
@@ -170,7 +169,7 @@ enum GhostOrchidEnvelope {
         var b = Parts()
         let k = link
         let ground = -RoomBuilder.slabThickness
-        // The glazed link at the upper storey.
+        // The link at the upper storey: a railed walkway under a small glass ridge roof on slender posts.
         b.block(from: [k.x0, k.floor - 0.2, k.z0], to: [k.x1, k.floor, k.z1], P.floor)
         b.block(from: [k.x0, k.floor - 0.2, k.z1 - 0.02], to: [k.x1, k.floor - 0.002, k.z1], P.cut, bevel: 0.006)
         for x in [k.x0 + 0.12, k.x1 - 0.12] {
@@ -179,10 +178,17 @@ enum GhostOrchidEnvelope {
             }
         }
         let roofY = k.floor + 2.35, ridge = roofY + 0.28, mid = (k.z0 + k.z1) / 2
+        for x in [k.x0 + 0.05, k.x1 - 0.05] {
+            for z in [k.z0 + 0.03, k.z1 - 0.03] {
+                b.block(from: [x - 0.025, k.floor, z - 0.025], to: [x + 0.025, roofY, z + 0.025], P.trim, bevel: 0)
+            }
+        }
         for z in [k.z0 + 0.02, k.z1 - 0.02] {
-            b.block(from: [k.x0, k.floor, z - 0.012], to: [k.x1, roofY, z + 0.012], P.glass, bevel: 0)
             b.block(from: [k.x0, roofY - 0.04, z - 0.03], to: [k.x1, roofY + 0.02, z + 0.03], P.trim, bevel: 0)
             b.block(from: [k.x0, k.floor + 0.95, z - 0.025], to: [k.x1, k.floor + 1.0, z + 0.025], P.trim, bevel: 0)
+            for x in stride(from: k.x0 + 0.2, through: k.x1 - 0.2, by: 0.25) {
+                b.block(from: [x - 0.012, k.floor, z - 0.012], to: [x + 0.012, k.floor + 0.95, z + 0.012], P.trim, bevel: 0)
+            }
             // Each half rises towards the ridge: a positive pitch lowers +z, so the back half pitches negative.
             let dz = mid - z
             let pitchDeg = atan2(ridge - roofY, abs(dz)) * 180 / .pi
