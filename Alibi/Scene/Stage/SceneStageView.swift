@@ -72,9 +72,10 @@ struct SceneStageView: View {
                     if StageDebug.Launch.current.imageBasedLight {
                         StageEnvironment.install(on: coordinator.realized.root)
                     }
+                    let ticks = WeakStageHolder(holder)
                     holder.frameSubscription = content.subscribe(to: SceneEvents.Update.self, on: nil,
-                                                                 componentType: nil) { [weak holder] event in
-                        MainActor.assumeIsolated { holder?.tick(dt: event.deltaTime) }
+                                                                 componentType: nil) { event in
+                        MainActor.assumeIsolated { ticks.holder?.tick(dt: event.deltaTime) }
                     }
                 } update: { _ in
                     holder.update(blueprint: blueprint, snapshot: snapshot, options: options, viewSize: size)
@@ -323,6 +324,12 @@ private struct TapModifier: ViewModifier {
             withAnimation(.linear(duration: duration / 2)) { self.fade = 0 }
         }
     }
+}
+
+/// The frame subscription's way back to the holder, without keeping it alive.
+@MainActor final class WeakStageHolder {
+    weak var holder: StageHolder?
+    init(_ holder: StageHolder) { self.holder = holder }
 }
 
 /// One stage per process: the realized scene survives view re-hosting.
