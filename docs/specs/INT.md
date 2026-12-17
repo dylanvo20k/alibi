@@ -177,10 +177,11 @@ Hardware check of the hop on the outer display (kill criterion: keep the two-sho
 2. KIT: keep the `.faceToFace` two-shot hunk in `ShotPlanner` (or reframe it your way), and fill
    `layout.guestSpot` in the builder (the staging test checks every bundled diorama's spots).
 3. UI: host `FaceToFaceBanner` in `SceneHUD` and the peek on confrontation in `GameShellView` (done here
-   as two small hunks, listed below, for UI to keep or move); count the banner's height as covered in
-   `StageHost.coverage` (as the replay caption is), so the two-shot frames below it; add
+   and `StageHost` (done here as small hunks, listed below, for UI to keep or move); add
    `ConfrontAction`'s menu to the notebook row's accessibility actions.
 
 Touched outside INT: `UI/Shell/SceneHUD.swift` (one line: the banner), `UI/Shell/GameShellView.swift`
 (an `onChange` that drops the compact sheet to its peek while a confrontation plays),
-`Scene/Model/ShotPlanner.swift` (the `.faceToFace` case: the two-shot).
+`UI/Shell/StageHost.swift` (the HUD's height counts as covered while a confrontation plays, as the
+replay caption's does, so the two-shot frames below the banner), `Scene/Model/ShotPlanner.swift` (the
+`.faceToFace` case: the two-shot).

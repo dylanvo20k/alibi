@@ -22,6 +22,7 @@ struct StageHost: View {
     /// closes it), so `RewindStage` restores the figures in the same update the replay saves them.
     private var isRewinding: Bool { rewind?.isOpen == true && reconstruction?.isPlaying != true }
     @State private var captionHeight: CGFloat = 0
+    @State private var hudHeight: CGFloat = 0
 
     var body: some View {
         GeometryReader { proxy in
@@ -39,6 +40,7 @@ struct StageHost: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             } else {
                 SceneHUD()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hudHeight = $0 }
                     .padding(.horizontal)
                     .padding(.top, 8)
             }
@@ -109,6 +111,10 @@ struct StageHost: View {
         // The reconstruction's caption card hides the top of the scene while it plays.
         if reconstruction?.isPlaying == true, captionHeight > 0 {
             occlusions.append(CGRect(x: 0, y: 0, width: full.width, height: insets.top + 8 + captionHeight))
+        }
+        // A Face to Face banner hides the top of the scene while it plays, so the two-shot frames below it.
+        if store.features.faceToFace.isPlaying, !isRewinding, hudHeight > 0 {
+            occlusions.append(CGRect(x: 0, y: 0, width: full.width, height: insets.top + 8 + hudHeight))
         }
         let floating = !isSplit && store.phase == .home ? homeCardHeight + insets.bottom : 0
         // In compact width the accusation sheet opens at its medium detent over the lineup.
