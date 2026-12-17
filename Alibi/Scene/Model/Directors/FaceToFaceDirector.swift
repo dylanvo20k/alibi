@@ -85,6 +85,12 @@ enum FaceToFaceStaging {
     static let leapBulges: [Float] = [0.9, 1.4, 2.0]
     static let hopDuration: Float = 0.32
     static let samplesPerLeg = 48
+    /// Fastest a figure moves through the air (metres a second), so a trip reads as a leap, not a blink.
+    static let maxSpeed: Float = 14
+    /// Peak of the eased speed over its average (smoothstep).
+    static let peakEase: Float = 1.5
+    /// The longest a leap may take before the stage cross-fades instead.
+    static let maxLeapDuration: Float = 2.6
 
     // MARK: Lookups
 
@@ -105,11 +111,17 @@ enum FaceToFaceStaging {
 
     // MARK: Guest spot
 
-    /// The layout's guest spot when the builder gave one, else the first clear candidate around the host.
+    /// The layout's guest spot when the builder gave one beside or behind the host, else the first clear
+    /// candidate around the host. A given spot in front of the host would hide them from the camera, so it is
+    /// used only when no candidate is clear.
     static func guestSpot(for host: SuspectID, in layout: SceneLayout) -> SIMD3<Float>? {
-        if let given = layout.guestSpot[host] { return given }
-        return candidates(for: host, in: layout).first { isClear($0, for: host, in: layout) }
+        let given = layout.guestSpot[host]
+        if let given, let feet = feet(of: host, in: layout), given.z < feet.z + frontLimit { return given }
+        return candidates(for: host, in: layout).first { isClear($0, for: host, in: layout) } ?? given
     }
+
+    /// How far in front of the host's feet a guest spot may sit before it blocks the view of the host.
+    static let frontLimit: Float = 0.5
 
     /// Candidate floor points around the host: beside them towards the room's centre, the other side, the
     /// same a little further back, then the front diagonals. Never straight in front: the visitor would hide
@@ -170,6 +182,18 @@ enum FaceToFaceStaging {
             return a * from + b * control1 + c * control2 + d * to
         }
 
+        /// The largest distance covered per unit of the curve's parameter (metres per whole leg).
+        var peakRate: Float {
+            let n = FaceToFaceStaging.samplesPerLeg
+            var previous = from, peak: Float = 0
+            for i in 1...n {
+                let next = point(at: Float(i) / Float(n))
+                peak = max(peak, simd_distance(previous, next) * Float(n))
+                previous = next
+            }
+            return peak
+        }
+
         /// A hop: up and over, landing where it aims.
         static func hop(_ from: SIMD3<Float>, _ to: SIMD3<Float>, lift: Float = FaceToFaceStaging.hopLift,
                         duration: Float = FaceToFaceStaging.hopDuration) -> Leg {
@@ -218,17 +242,28 @@ enum FaceToFaceStaging {
         let lipB = SIMD3<Float>(end.x, end.y, b.center.z + b.size.z / 2 - lipInset)
         let peak = max(lipA.y, lipB.y) + leapLift
         let length = simd_distance(lipA, lipB)
-        let leapDuration = min(max(0.55 + length * 0.09, 0.55), 1.0)
+        let baseDuration = min(max(0.55 + length * 0.09, 0.55), 1.0)
         for bulge in leapBulges {
             let forward = SIMD3<Float>(0, 0, bulge)
-            let leap = Leg(from: lipA,
+            var leap = Leg(from: lipA,
                            control1: [lipA.x + (lipB.x - lipA.x) * 0.15, lipA.y + (peak - lipA.y) * 4 / 3, lipA.z] + forward,
                            control2: [lipB.x - (lipB.x - lipA.x) * 0.15, lipB.y + (peak - lipB.y) * 4 / 3, lipB.z] + forward,
-                           to: lipB, duration: leapDuration)
+                           to: lipB, duration: baseDuration)
+            // A long leap (a wide building, another floor) slows down so the figure never blurs across.
+            let needed = leap.peakRate * peakEase / maxSpeed
+            guard needed <= maxLeapDuration else { continue }
+            leap.duration = max(baseDuration, needed)
             let route = Route(legs: [.hop(start, lipA), leap, .hop(lipB, end)])
             if isClear(route, rooms: [startRoom!, endRoom!], layout: layout, ignoring: travellers) { return route }
         }
         return nil
+    }
+
+    /// How long the visitor's trip to the host's guest spot takes, or nil when there is no clear route.
+    static func tripDuration(of visitor: SuspectID, to host: SuspectID, in layout: SceneLayout) -> Float? {
+        guard let home = feet(of: visitor, in: layout), let spot = guestSpot(for: host, in: layout) else { return nil }
+        return route(from: home, in: layout.suspectRoom[visitor], to: spot, in: layout.suspectRoom[host],
+                     layout: layout, ignoring: [visitor])?.duration
     }
 
     /// The front plane of the building: the largest open-front z of any room.

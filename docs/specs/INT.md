@@ -89,7 +89,7 @@ suspects are in the snapshot and differ:
 
 ### 5.2 Guest spot and route (pure, `FaceToFaceStaging`)
 
-Guest spot: `layout.guestSpot[host]` when KIT provides one, else computed: candidate floor points beside
+Guest spot: `layout.guestSpot[host]` when KIT provides one that is not in front of the host (more than 0.5 m towards the open front), else computed: candidate floor points beside
 the host, half the host's width plus 0.42 m from their feet (towards the room centre first, then the other
 side, then the same 0.3 m further back, then the front diagonals; never straight in front, where the
 visitor would hide the host), kept 0.22 m inside the room's walls, whose visitor-sized footprint
@@ -102,8 +102,9 @@ Route from A to B (feet points, rooms known from the layout):
   the higher lip. `clearRoute` samples every leg (48 samples): each point must be inside the start or end
   room, or in front of the façade plane; and never inside another figure's hit box. If a leap fails, the
   bulge grows (0.9, 1.4, 2.0 m); the plugin uses a fade when none passes.
-Durations: hop 0.32 s, leap 0.55 to 1.0 s by length. The model waits `crossing` = 1.7 s, which covers
-the longest route.
+Durations: hop 0.32 s, leap 0.55 to 1.0 s by length, slowed further on a wide building or between floors
+so the figure never moves faster than 14 m/s (at most 2.6 s; past that the stage cross-fades). The model
+waits `crossing` = 1.7 s, or the whole trip when it is longer (from the store's scene layout).
 
 ### 5.3 Plugin
 

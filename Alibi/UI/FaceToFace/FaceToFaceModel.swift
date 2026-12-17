@@ -21,10 +21,13 @@ import Observation
         var readBase: Duration = .seconds(1.1)
         var readPerWord: Duration = .milliseconds(280)
         var readCap: Duration = .seconds(5)
+        /// A trip longer than `crossing` (a wide building) is waited out in full.
+        var followsTrip = true
 
         static let standard = Timing()
         static let instant = Timing(crossing: .zero, reducedCrossing: .zero, caughtBeat: .zero, held: .zero,
-                                    readBase: .zero, readPerWord: .zero, readCap: .zero)
+                                    readBase: .zero, readPerWord: .zero, readCap: .zero,
+                                    followsTrip: false)
 
         func reading(_ text: String) -> Duration {
             let words = text.split(whereSeparator: \.isWhitespace).count
@@ -105,7 +108,11 @@ import Observation
         }
         let confrontation = Confrontation(id: UUID(), host: host, visitor: visitor, entryID: entry.id)
         current = confrontation
-        let crossing = reduceMotion ? timing.reducedCrossing : timing.crossing
+        var crossing = reduceMotion ? timing.reducedCrossing : timing.crossing
+        if !reduceMotion, timing.followsTrip, let layout = store.sceneLayout,
+           let trip = FaceToFaceStaging.tripDuration(of: visitor, to: host, in: layout) {
+            crossing = max(crossing, .milliseconds(Int(trip * 1000) + 100))
+        }
         task = Task { [weak self] in
             await self?.play(confrontation.id, store: store, caseID: caseID, presentedAt: presentedAt,
                              crossing: crossing)

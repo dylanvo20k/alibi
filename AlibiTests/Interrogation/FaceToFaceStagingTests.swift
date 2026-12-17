@@ -145,7 +145,8 @@ private func brokenBell(_ caseFile: CaseFile) -> GameState {
                     #expect(simd_distance(route.end, spot) < 0.001)
                     #expect(simd_distance(route.sample(at: 0).feet, home) < 0.001)
                     #expect(simd_distance(route.sample(at: route.duration).feet, spot) < 0.001)
-                    #expect(route.duration <= 1.7, "\(pair): trip longer than the crossing")
+                    #expect(route.duration <= FaceToFaceStaging.hopDuration * 2 + FaceToFaceStaging.maxLeapDuration,
+                            "\(pair): trip longer than the longest leap")
                     // Continuous: no sample jumps more than 25 cm at 60 frames a second.
                     var previous = route.sample(at: 0).feet
                     for frame in 1...Int(route.duration * 60) {
@@ -186,8 +187,20 @@ private func brokenBell(_ caseFile: CaseFile) -> GameState {
         let (_, layout) = try #require(try Self.dioramas().first)
         var given = layout
         let host = try #require(layout.suspects.keys.first)
-        given.guestSpot[host] = [1, 2, 3]
-        #expect(FaceToFaceStaging.guestSpot(for: host, in: given) == [1, 2, 3])
+        let feet = try #require(FaceToFaceStaging.feet(of: host, in: layout))
+        let beside = feet + [0.9, 0, 0]
+        given.guestSpot[host] = beside
+        #expect(FaceToFaceStaging.guestSpot(for: host, in: given) == beside)
+    }
+
+    @Test func aProvidedGuestSpotInFrontOfTheHostIsPassedOver() throws {
+        let (_, layout) = try #require(try Self.dioramas().first)
+        var given = layout
+        let host = try #require(layout.suspects.keys.first)
+        let feet = try #require(FaceToFaceStaging.feet(of: host, in: layout))
+        given.guestSpot[host] = feet + [0, 0, 0.85]
+        let spot = try #require(FaceToFaceStaging.guestSpot(for: host, in: given))
+        #expect(spot.z < feet.z + FaceToFaceStaging.frontLimit)
     }
 
     @Test func yawLooksAlongPlusZ() {
