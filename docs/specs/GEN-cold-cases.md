@@ -197,3 +197,19 @@ generation on a device. Record here: date, device, the ten days played, fair or 
    `coldCaseStreak`, `lastColdCaseDay` in `ProgressState` from `ColdCaseModel.log`, and
    `play(generated:diorama:)` when the store learns to swap dioramas.
 5. UI: host `ColdCaseDrawer()` in the case select (today it is hosted by one line in `HomeView.swift`).
+
+## 8. Status (2026-12-16)
+
+Built as specified. `scripts/check.sh` green on an iPhone Duo simulator: 539 tests in 68 suites, 56 of
+them in `AlibiTests/Generator/` (500 seeds through the validator and the planner, 500 dioramas, 60 seeded
+days of self-play to three stars, every location at every difficulty). Looked at on the Duo outer display
+(title with the drawer, briefing of a cold case) and with `-AlibiForceLayout split` (title, investigation),
+and on the iPhone 16 Pro Max in portrait (title with the drawer, investigation).
+
+Debug launch arguments: `-AlibiColdCases YES|NO` (show or hide the drawer), `-AlibiColdCaseDay 2027-01-02`
+(another day), `-AlibiColdCaseOpen briefing|investigation` (open today's file at launch).
+
+Open: the live writer has not run on a device (no Apple Intelligence in the simulator), so spike S7
+(seconds per string, guard rejection rate, refusals) and the kill-criterion play test are still to do;
+the four locations other than the observatory wait for `DioramaBuilder` (their cases are generated, proven
+and tested now, and their dioramas are specified, but cannot be rendered).
