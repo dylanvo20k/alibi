@@ -126,4 +126,21 @@ import Testing
             }
         }
     }
+
+    /// The shell asks the catalog for the open case's scene: an opened cold case gets its own diorama, and a
+    /// cold case never opened gets none (so it never plays in another case's scene).
+    @Test func catalogStagesAnOpenedColdCase() throws {
+        guard DioramaBuilder.isAvailable else { return }
+        let factory = GeneratorFixtures.allLocations
+        let template = try #require(factory.templates.first { $0.id == "theatre" })
+        var generated = try #require(factory.generate(day: ColdCaseDay(year: 2026, month: 12, day: 17), template: template))
+        generated.caseFile.id = "cold-catalog-test"
+        #expect(DioramaCatalog.blueprint(for: generated.caseFile) == nil)
+        ColdCaseStaging.register(generated)
+        var written = generated.caseFile
+        written.briefing = "Reworded."
+        let built = try #require(DioramaCatalog.blueprint(for: written))
+        #expect(built.caseID == written.id)
+        for item in written.evidence { #expect(built.layout.evidence[item.id] != nil) }
+    }
 }

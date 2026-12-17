@@ -191,12 +191,16 @@ generation on a device. Record here: date, device, the ten days played, fair or 
    IDs (`ColdCaseID.isColdCase`), and `GameShellView` should rebuild its blueprint when the case changes
    (it builds once per launch, which works today only because the observatory template reuses Halley's
    IDs). Same for `hasDiorama`.
+   Done at integration: `ColdCaseModel.open` registers the generated case with `ColdCaseStaging`, and
+   `DioramaCatalog.blueprint(for:)` returns its generated diorama for cold case IDs; the shell already
+   rebuilds when the open case changes. `hasDiorama` stays false for cold IDs, so Continue never offers one.
 3. ENG: when `SolutionPlanner` lands, `ColdCaseRoute.plan` delegates its search to it (the step mapping is
    one switch); the validator's 5.3 rules moved into `CaseValidator` will then run on every generated case.
 4. CORE: emit `.verdictReached`/`.caseClosed` (the model's bridge then goes), record `coldCaseStars`,
    `coldCaseStreak`, `lastColdCaseDay` in `ProgressState` from `ColdCaseModel.log`, and
    `play(generated:diorama:)` when the store learns to swap dioramas.
 5. UI: host `ColdCaseDrawer()` in the case select (today it is hosted by one line in `HomeView.swift`).
+   Done at integration: the case select hosts `ColdCaseDrawer(compact: floating)`.
 
 ## 8. Status (2026-12-16)
 

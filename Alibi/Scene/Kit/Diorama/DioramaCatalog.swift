@@ -30,6 +30,8 @@ enum DioramaCatalog {
     /// The case's blueprint, built from its spec and cached for the life of the process (per case ID and
     /// revision, and per set of suspects and evidence, so a trimmed test case never reads a full one).
     static func blueprint(for caseFile: CaseFile) -> SceneBlueprint? {
+        // A cold case is staged from its generated diorama (GEN), not from a spec in this catalog.
+        if ColdCaseID.isColdCase(caseFile.id) { return ColdCaseStaging.blueprint(for: caseFile) }
         let key = BlueprintCache.Key(caseFile)
         if let cached = BlueprintCache.shared[key] { return cached }
         guard DioramaBuilder.isAvailable, let spec = spec(for: caseFile.id),

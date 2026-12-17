@@ -28,4 +28,28 @@ enum ColdCaseStaging {
         hosted.id = host
         return DioramaCatalog.blueprint(for: hosted)
     }
+
+    // MARK: Opened cases
+
+    /// The generated cases opened this session, by case ID, so the catalog can stage a cold case from its
+    /// case file alone. Lock-protected: the catalog may be read off the main actor.
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var opened: [String: GeneratedCase] = [:]
+
+    /// Called before the store starts a generated case.
+    static func register(_ generated: GeneratedCase) {
+        lock.lock(); defer { lock.unlock() }
+        opened[generated.caseFile.id] = generated
+    }
+
+    /// The scene for an opened cold case, built with the case file as written (the prose may have changed
+    /// since generation; the IDs and staging have not). Nil when the case was not opened this session.
+    static func blueprint(for caseFile: CaseFile) -> SceneBlueprint? {
+        lock.lock()
+        let registered = opened[caseFile.id]
+        lock.unlock()
+        guard var generated = registered else { return nil }
+        generated.caseFile = caseFile
+        return blueprint(for: generated)
+    }
 }

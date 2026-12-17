@@ -131,6 +131,7 @@ import Observation
         stopWriting()
         activeDay = entry.day
         recordedVerdict = nil
+        ColdCaseStaging.register(entry.stored.generated)
         store.start(entry.caseFile)
     }
 
