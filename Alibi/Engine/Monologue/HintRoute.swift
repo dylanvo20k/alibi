@@ -15,13 +15,16 @@ enum HintStep: Hashable, Sendable {
     case present(Proof, to: SuspectID)
     /// Pin the reply that served this claim.
     case pin(SuspectID, ClaimID)
+    /// Ask this suspect anything in this approach, raising rapport to `toRapport` (SF1). One step per level,
+    /// so routes that need the same suspect warmer share the steps.
+    case warmUp(SuspectID, Approach, toRapport: Int)
     /// Name the culprit and cite these proofs.
     case accuse(SuspectID, cite: [Proof])
 
     /// The suspect whose question this step spends, if any.
     var spends: SuspectID? {
         switch self {
-        case .ask(let suspect, _), .present(_, let suspect): suspect
+        case .ask(let suspect, _), .present(_, let suspect), .warmUp(let suspect, _, _): suspect
         case .search, .pin, .accuse: nil
         }
     }
@@ -32,10 +35,11 @@ enum HintRoute {
     static let candidatesPerGroup = 4
 
     /// The cheapest route to `solved` from this state, ending in `.accuse`. Nil when the case is closed or no
-    /// route fits the questions left.
-    static func plan(caseFile: CaseFile, state: GameState) -> [HintStep]? {
+    /// route fits the questions left. `minds` gives each suspect's rapport and what they were shown (SF1);
+    /// a missing suspect counts as untouched.
+    static func plan(caseFile: CaseFile, state: GameState, minds: [SuspectID: MindSnapshot] = [:]) -> [HintStep]? {
         guard state.verdict == nil else { return nil }
-        let recipes = Recipes(caseFile: caseFile, state: state).all()
+        let recipes = Recipes(caseFile: caseFile, state: state, minds: minds).all()
         let solution = caseFile.solution
         let needed = max(1, solution.groupsNeededToSolve)
 
@@ -93,6 +97,10 @@ enum HintRoute {
         }
 
         func appending(_ more: HintStep...) -> Recipe {
+            appending(contentsOf: more)
+        }
+
+        func appending(contentsOf more: [HintStep]) -> Recipe {
             var result = self
             for step in more where !result.steps.contains(step) { result.steps.append(step) }
             return result
@@ -115,9 +123,12 @@ enum HintRoute {
         let broken: Set<MemoryID>
         /// Claims served in a pinnable reply, by the suspect who said them.
         let heard: [ClaimID: SuspectID]
+        /// Each suspect's rapport and the proofs shown to them, from their mind.
+        let minds: [SuspectID: MindSnapshot]
 
-        init(caseFile: CaseFile, state: GameState) {
+        init(caseFile: CaseFile, state: GameState, minds: [SuspectID: MindSnapshot] = [:]) {
             self.caseFile = caseFile
+            self.minds = minds
             held = MonologuePlanner.heldProofs(state)
             var heard: [ClaimID: SuspectID] = [:]
             var broken = Set<MemoryID>()
@@ -131,6 +142,8 @@ enum HintRoute {
                     }
                 }
             }
+            // A guarded memory rapport opened is told the next time its subject comes up.
+            for mind in minds.values { broken.formUnion(mind.disclosed) }
             self.heard = heard
             self.broken = broken
         }
@@ -160,9 +173,7 @@ enum HintRoute {
                         let admission = ClaimID(memory: memory.id, kind: .admission)
                         let target = Proof.claim(admission)
                         if held.contains(target) { continue }
-                        let candidates = memory.breakingProofs.compactMap { proof in
-                            recipes[proof].map { $0.appending(.present(proof, to: suspect.id), .pin(suspect.id, admission)) }
-                        }
+                        let candidates = breaking(memory, of: suspect, admission: admission, recipes: recipes)
                         guard let cheapest = candidates.min(by: { $0.isCheaper(than: $1) }) else { continue }
                         if let current = recipes[target], !cheapest.isCheaper(than: current) { continue }
                         recipes[target] = cheapest
@@ -171,6 +182,37 @@ enum HintRoute {
                 }
             }
             return recipes
+        }
+
+        /// Ways to break `memory`, each a recipe ending in pinning its admission. A guarded memory below its
+        /// rapport first needs warm-ups; one that opens on rapport alone, or whose proof was already shown,
+        /// then needs its subject asked about.
+        private func breaking(_ memory: Memory, of suspect: Suspect, admission: ClaimID,
+                              recipes: [Proof: Recipe]) -> [Recipe] {
+            let pin = HintStep.pin(suspect.id, admission)
+            guard let opensAt = memory.opensAt else {
+                return memory.breakingProofs.compactMap { proof in
+                    recipes[proof].map { $0.appending(.present(proof, to: suspect.id), pin) }
+                }
+            }
+            let mind = minds[suspect.id] ?? MindSnapshot()
+            let rapport = Rapport.clamp(mind.rapport)
+            let shown = Set(mind.shown)
+            var warmUps: [HintStep] = []
+            if rapport < opensAt {
+                // A steady suspect warms only once one of their stories has broken.
+                let storyBroken = suspect.memories.contains { broken.contains($0.id) }
+                if suspect.persona.temperament == .steady, !storyBroken { return [] }
+                let approach = suspect.persona.temperament.favouredApproach
+                warmUps = ((rapport + 1)...opensAt).map { .warmUp(suspect.id, approach, toRapport: $0) }
+            }
+            let proofs = memory.breakingProofs
+            if proofs.isEmpty || proofs.contains(where: shown.contains) {
+                return [Recipe(steps: warmUps + [.ask(suspect.id, memory.topic), pin])]
+            }
+            return proofs.compactMap { proof in
+                recipes[proof].map { $0.appending(contentsOf: warmUps + [.present(proof, to: suspect.id), pin]) }
+            }
         }
 
         /// A claim obtained without presenting anything: pin it if heard, otherwise ask for it when asking

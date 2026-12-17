@@ -31,14 +31,14 @@ struct SergeantCampaignTests {
         let names = caseFile.suspects.reduce(into: Set<String>()) { $0.formUnion(CaseVocabulary.nameTerms($1.name)) }
         let topicLabels = caseFile.topics.map { MonologuePlanner.topicLabel($0.id, in: caseFile) }
         for turn in driver.turns {
-            let nudge = MonologuePlanner.lead(caseFile: caseFile, state: turn.state, strength: .nudge)
+            let nudge = MonologuePlanner.lead(caseFile: caseFile, state: turn.state, strength: .nudge, minds: turn.minds)
             #expect(MonologueGuard.staysVague(nudge.plainText, caseFile: caseFile), "\(id): \(nudge.plainText)")
             #expect(!names.contains { CaseVocabulary.mentions(nudge.plainText, $0) })
             #expect(!topicLabels.contains { nudge.plainText.contains($0) }, "\(id): \(nudge.plainText)")
             #expect(MonologueGuard.staysVague(ScriptedMonologue.nudge(nudge), caseFile: caseFile),
                     "\(id): \(ScriptedMonologue.nudge(nudge))")
 
-            let direction = MonologuePlanner.lead(caseFile: caseFile, state: turn.state, strength: .direction)
+            let direction = MonologuePlanner.lead(caseFile: caseFile, state: turn.state, strength: .direction, minds: turn.minds)
             if case .present(let proof, _) = turn.step, case .evidence(let item) = proof {
                 let title = MonologuePlanner.itemName(.evidence(item), in: caseFile)
                 #expect(!direction.plainText.contains(title), "\(id): \(direction.plainText)")
@@ -56,7 +56,7 @@ struct SergeantCampaignTests {
         let driver = SergeantDriver(caseFile)
         _ = try await driver.play()
         for turn in driver.turns {
-            let answer = MonologuePlanner.lead(caseFile: caseFile, state: turn.state, strength: .answer)
+            let answer = MonologuePlanner.lead(caseFile: caseFile, state: turn.state, strength: .answer, minds: turn.minds)
             let text = answer.plainText
             switch turn.step {
             case .search(let item):
@@ -67,7 +67,7 @@ struct SergeantCampaignTests {
             case .present(let proof, let suspect):
                 #expect(text.contains(MonologuePlanner.name(suspect, in: caseFile)), "\(id): \(text)")
                 #expect(text.contains(MonologuePlanner.itemName(proof, in: caseFile)), "\(id): \(text)")
-            case .pin(let suspect, _):
+            case .pin(let suspect, _), .warmUp(let suspect, _, _):
                 #expect(text.contains(MonologuePlanner.name(suspect, in: caseFile)), "\(id): \(text)")
             case .accuse(let culprit, _):
                 #expect(text.contains(MonologuePlanner.name(culprit, in: caseFile)), "\(id): \(text)")
@@ -90,7 +90,8 @@ struct SergeantCampaignTests {
                 suspect.memories.flatMap { $0.allClaims(of: suspect.id) }
             }.map(\.text).filter { !served.contains($0) }
             for strength in [HintStrength.nudge, .direction, .answer] {
-                let brief = MonologuePlanner.brief(caseFile: caseFile, state: turn.state, strength: strength)
+                let brief = MonologuePlanner.brief(caseFile: caseFile, state: turn.state, strength: strength,
+                                                       minds: turn.minds)
                 let prompt = LiveMonologue.prompt(for: brief) + "\n" + LiveMonologue.instructions
                 for text in solution { #expect(!prompt.contains(text), "\(id): solution text in a \(strength) prompt") }
                 for fact in caseFile.facts { #expect(!prompt.contains(fact.text), "\(id): fact \(fact.id.rawValue)") }

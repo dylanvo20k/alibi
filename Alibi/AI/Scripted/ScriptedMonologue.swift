@@ -73,6 +73,12 @@ struct ScriptedMonologue: Monologuing {
             }
         case .pin(_, let name, let topic):
             "\(surname(name)) sang a different tune about \(topic). Pin that statement to the notebook, word for word."
+        case .warmUp(_, let name, let approach):
+            switch approach {
+            case .warm: "\(name) won't open up to a hard voice. Go gentler with \(surname(name)), and let the trust come."
+            case .pressing: "\(name) only talks when the walls close in. Lean on \(surname(name)) harder."
+            case .neutral: "\(name) answers plain questions best. Keep asking \(surname(name)), steady and level."
+            }
         case .accuse(_, let name, let cite):
             "It's \(name). Name \(surname(name)), and lay down \(MonologuePlanner.theList(cite)). That's the whole of it."
         }

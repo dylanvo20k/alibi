@@ -47,6 +47,8 @@ enum MonologueLead: Sendable, Hashable {
     case confront(suspect: SuspectID, name: String, story: String?, item: String)
     /// Pin this suspect's statement about `topic`.
     case pin(suspect: SuspectID, name: String, topic: String)
+    /// Ask this suspect anything in this approach, to win their trust (SF1).
+    case warmUp(suspect: SuspectID, name: String, approach: Approach)
     /// Accuse this suspect and cite these items.
     case accuse(suspect: SuspectID, name: String, cite: [String])
 
@@ -54,7 +56,7 @@ enum MonologueLead: Sendable, Hashable {
         switch self {
         case .firstLook, .lookAgain, .unasked, .doesNotSquare, .worthKeeping, .enoughToClose, .stuck: .nudge
         case .searchRoom, .talkTo, .pressOn, .pinFrom, .reviewAndDecide: .direction
-        case .take, .ask, .confront, .pin, .accuse: .answer
+        case .take, .ask, .confront, .pin, .warmUp, .accuse: .answer
         }
     }
 
@@ -62,7 +64,7 @@ enum MonologueLead: Sendable, Hashable {
     var suspect: SuspectID? {
         switch self {
         case .talkTo(let id, _), .pressOn(let id, _, _), .pinFrom(let id, _, _), .ask(let id, _, _),
-             .confront(let id, _, _, _), .pin(let id, _, _): id
+             .confront(let id, _, _, _), .pin(let id, _, _), .warmUp(let id, _, _): id
         case .accuse, .firstLook, .lookAgain, .unasked, .doesNotSquare, .worthKeeping, .enoughToClose, .stuck,
              .searchRoom, .reviewAndDecide, .take: nil
         }
@@ -73,7 +75,7 @@ enum MonologueLead: Sendable, Hashable {
         switch self {
         case .firstLook, .lookAgain, .unasked, .doesNotSquare, .worthKeeping, .enoughToClose, .stuck: []
         case .searchRoom(let room): room.map { [$0] } ?? []
-        case .talkTo(_, let name): [name]
+        case .talkTo(_, let name), .warmUp(_, let name, _): [name]
         case .pressOn(_, let name, let topic), .pinFrom(_, let name, let topic): [name, topic]
         case .reviewAndDecide(let items): items
         case .take(let item, let room): [item] + (room.map { [$0] } ?? [])
@@ -120,6 +122,12 @@ enum MonologueLead: Sendable, Hashable {
             else { "Show the \(item) to \(name)." }
         case .pin(_, let name, let topic):
             "Pin \(name)'s statement about \(topic) to the notebook."
+        case .warmUp(_, let name, let approach):
+            switch approach {
+            case .warm: "\(name) will say more to a kinder voice. Ask \(name) something, more gently."
+            case .pressing: "\(name) gives way under pressure. Press \(name) harder."
+            case .neutral: "\(name) answers plain questions best. Keep asking \(name), plainly."
+            }
         case .accuse(_, let name, let cite):
             "Accuse \(name), and cite \(MonologuePlanner.theList(cite))."
         }
@@ -163,12 +171,12 @@ enum MonologuePlanner {
     static let maxStoryCharacters = 110
 
     /// The brief for a thought of `strength`. `rooms` gives the room title for each item, from the diorama's
-    /// layout; without it directions speak of "the rooms".
+    /// layout; without it directions speak of "the rooms". `minds` gives rapport for guarded memories (SF1).
     static func brief(caseFile: CaseFile, state: GameState, strength: HintStrength = .nudge,
-                      rooms: [EvidenceID: String] = [:]) -> MonologueBrief {
+                      rooms: [EvidenceID: String] = [:], minds: [SuspectID: MindSnapshot] = [:]) -> MonologueBrief {
         MonologueBrief(caseTitle: caseFile.title,
                        notebook: notebookLines(caseFile: caseFile, state: state),
-                       lead: lead(caseFile: caseFile, state: state, strength: strength, rooms: rooms))
+                       lead: lead(caseFile: caseFile, state: state, strength: strength, rooms: rooms, minds: minds))
     }
 
     // MARK: Notebook recap
@@ -192,11 +200,11 @@ enum MonologuePlanner {
 
     /// The next step of the route, worded at `strength`.
     static func lead(caseFile: CaseFile, state: GameState, strength: HintStrength = .nudge,
-                     rooms: [EvidenceID: String] = [:]) -> MonologueLead {
+                     rooms: [EvidenceID: String] = [:], minds: [SuspectID: MindSnapshot] = [:]) -> MonologueLead {
         let heard = heardClaims(state)
         let evidenceFound = state.notebook.contains { if case .evidence = $0.content { true } else { false } }
         if strength == .nudge, !evidenceFound, heard.isEmpty { return .firstLook }
-        guard let step = HintRoute.plan(caseFile: caseFile, state: state)?.first else { return .stuck }
+        guard let step = HintRoute.plan(caseFile: caseFile, state: state, minds: minds)?.first else { return .stuck }
         return word(step, strength: strength, caseFile: caseFile, state: state, heard: heard, rooms: rooms)
     }
 
@@ -230,6 +238,12 @@ enum MonologuePlanner {
                 }
                 return .confront(suspect: suspect, name: name(suspect, in: caseFile),
                                  story: story.map { clip($0, maxStoryCharacters) }, item: itemName(proof, in: caseFile))
+            }
+        case .warmUp(let suspect, let approach, _):
+            switch strength {
+            case .nudge: return .unasked
+            case .direction: return .talkTo(suspect: suspect, name: name(suspect, in: caseFile))
+            case .answer: return .warmUp(suspect: suspect, name: name(suspect, in: caseFile), approach: approach)
             }
         case .pin(let suspect, let claim):
             let memory = claim.memoryID.flatMap { id in caseFile.suspects.flatMap(\.memories).first { $0.id == id } }

@@ -114,4 +114,21 @@ struct HintRouteTests {
         #expect(HintRoute.combinations([1, 2], choose: 3).isEmpty)
         #expect(HintRoute.product([[1, 2], [3, 4, 5]]).count == 6)
     }
+
+    /// SF1: a guarded memory below its rapport is reached through warm-ups in the suspect's favoured
+    /// approach, one per level, and fewer once the mind is already warmer.
+    @Test func guardedMemoriesAreWarmedUpToTheirThreshold() throws {
+        let caseFile = try CaseRepository().loadCase(id: "ghost-orchid")
+        let state = GameState(caseFile: caseFile)
+        let webb = SuspectID(rawValue: "webb")
+        let route = try #require(HintRoute.plan(caseFile: caseFile, state: state))
+        let levels = route.compactMap { step -> Int? in
+            if case .warmUp(webb, .warm, let level) = step { level } else { nil }
+        }
+        #expect(levels == [1, 2, 3])
+        var warmer = MindSnapshot()
+        warmer.rapport = 2
+        let shorter = try #require(HintRoute.plan(caseFile: caseFile, state: state, minds: [webb: warmer]))
+        #expect(shorter.filter { if case .warmUp(webb, _, _) = $0 { true } else { false } }.count == 1)
+    }
 }

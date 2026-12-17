@@ -244,6 +244,9 @@ struct ScriptedMonologueTests {
             .confront(suspect: M.vance, name: "Dr. Imogen Vance", story: "I was in the shop.", item: "gift shop till log"),
             .confront(suspect: M.vance, name: "Dr. Imogen Vance", story: nil, item: "gift shop till log"),
             .pin(suspect: M.park, name: "Theo Park", topic: "the master key"),
+            .warmUp(suspect: M.park, name: "Theo Park", approach: .warm),
+            .warmUp(suspect: M.vance, name: "Dr. Imogen Vance", approach: .pressing),
+            .warmUp(suspect: M.bell, name: "Marcus Bell", approach: .neutral),
             .accuse(suspect: M.vance, name: "Dr. Imogen Vance", cite: ["gift shop till log"]),
         ]
         for lead in leads {

@@ -133,6 +133,10 @@ room, `.ask`, `.present`, `.pin` map one to one, `.warmUp(s, approach)` gets a n
 wording "Ask S more gently" or "Press S harder", `.accuse` maps with the planner's citation. The every-case
 test (5.2) stays the acceptance.
 
+Until then `HintRoute` plans guarded memories itself (SF1): it reads each suspect's `MindSnapshot` (rapport,
+proofs shown) and adds one `HintStep.warmUp(suspect, approach, toRapport:)` per missing level, in the
+suspect's favoured approach. Answers word it as "Ask S something, more gently" / "Press S harder".
+
 ### 3.4 Budget and result
 
 `MonologueBudget.allowance(for:)` (decision 4). `remaining(for:)`, `canThink(for:)`. Every thought spends one,

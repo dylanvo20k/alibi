@@ -18,6 +18,7 @@ enum SergeantCases {
 final class SergeantDriver {
     struct Turn {
         var state: GameState
+        var minds: [SuspectID: MindSnapshot]
         var step: HintStep
     }
 
@@ -25,6 +26,7 @@ final class SergeantDriver {
     private(set) var state: GameState
     private(set) var turns: [Turn] = []
     private var interrogators: [SuspectID: any Interrogating] = [:]
+    private var minds: [SuspectID: SuspectMind] = [:]
     private let matcher: TopicMatcher
 
     init(_ caseFile: CaseFile) {
@@ -34,6 +36,7 @@ final class SergeantDriver {
         let provider = ScriptedAIProvider(reason: .forced, wordDelay: .zero)
         for suspect in caseFile.suspects {
             let mind = SuspectMind(suspect: suspect, caseFile: caseFile)
+            minds[suspect.id] = mind
             interrogators[suspect.id] = provider.makeInterrogator(for: suspect, mind: mind, in: caseFile)
         }
     }
@@ -41,9 +44,11 @@ final class SergeantDriver {
     /// Follows the route until it accuses. Returns the rules' result of that accusation.
     func play(maxTurns: Int = 80) async throws -> RulesResult {
         for _ in 0..<maxTurns {
-            let route = try #require(HintRoute.plan(caseFile: caseFile, state: state), "\(caseFile.id): no route")
+            let snapshots = await snapshots()
+            let route = try #require(HintRoute.plan(caseFile: caseFile, state: state, minds: snapshots),
+                                     "\(caseFile.id): no route")
             let step = try #require(route.first)
-            turns.append(Turn(state: state, step: step))
+            turns.append(Turn(state: state, minds: snapshots, step: step))
             switch step {
             case .search(let item):
                 #expect(state.collect(item) != nil, "\(caseFile.id): \(item.rawValue) already taken")
@@ -53,6 +58,10 @@ final class SergeantDriver {
                 #expect(entry(holding: proof) != nil, "\(caseFile.id): presenting something not in the notebook")
                 let reply = try await send(.present(proof, title: "Exhibit", comment: nil), to: suspect)
                 #expect(!reply.brokeMemories.isEmpty, "\(caseFile.id): presenting \(proof) to \(suspect.rawValue) broke nothing")
+            case .warmUp(let suspect, let approach, let level):
+                _ = try await send(.question(SolutionPlanner.warmUpQuestion), to: suspect, approach: approach)
+                let rapport = await minds[suspect]?.snapshot().rapport ?? 0
+                #expect(rapport >= level, "\(caseFile.id): warming \(suspect.rawValue) reached \(rapport), not \(level)")
             case .pin(let suspect, let claim):
                 let message = try #require(state.transcripts[suspect]?.last { $0.reply?.claims.contains(claim) == true },
                                            "\(caseFile.id): \(claim.rawValue) never served")
@@ -86,9 +95,18 @@ final class SergeantDriver {
         }
     }
 
-    private func send(_ move: PlayerMove, to suspect: SuspectID) async throws -> SuspectReply {
+    /// Every mind's snapshot, as the store keeps them.
+    func snapshots() async -> [SuspectID: MindSnapshot] {
+        var result: [SuspectID: MindSnapshot] = [:]
+        for (id, mind) in minds { result[id] = await mind.snapshot() }
+        return result
+    }
+
+    /// Sends a move as the store does: rapport moves first (neutral unless the route says otherwise).
+    private func send(_ move: PlayerMove, to suspect: SuspectID, approach: Approach = .neutral) async throws -> SuspectReply {
         #expect(state.canAsk(suspect), "\(caseFile.id): out of questions for \(suspect.rawValue)")
         let interrogator = try #require(interrogators[suspect])
+        _ = await minds[suspect]?.register(approach)
         _ = state.recordPlayerMove(move, to: suspect)
         var final: SuspectReply?
         for try await event in interrogator.ask(move) {
