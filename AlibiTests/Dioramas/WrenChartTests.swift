@@ -517,7 +517,7 @@ import Testing
         for move in entry.walkthrough.moves where move.move == "take" {
             #expect(inScene.contains(EvidenceID(rawValue: move.evidence ?? "")), "\(move.evidence ?? "") is in the diorama")
         }
-        let result = try await WalkthroughPlayer(entry).play()
+        let result = try #require(try await CatalogPlayer.play(entry, on: EngineHarness(entry.file)), "no accusation")
         #expect(result.outcome == entry.walkthrough.expected.outcome)
         #expect(result.stars == entry.walkthrough.expected.stars)
     }
