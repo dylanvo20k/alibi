@@ -63,7 +63,7 @@ struct StageHost: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if !isSplit, store.phase == .home {
+            if !isSplit, store.phase.isOutsideCase {
                 FloatingHomeCard(height: $homeCardHeight, width: $homeCardWidth, beside: homeCardBeside)
             }
         }
@@ -74,7 +74,7 @@ struct StageHost: View {
         if let blueprint, !StageLaunch.usesStub {
             SceneStageView(blueprint: blueprint, snapshot: StageLaunch.snapshot(stageSnapshot),
                            options: StageOptions(covered: coverage.covered, reduceMotion: reduceMotion,
-                                                 frozen: StageLaunch.frozen, rewind: rewindFrame,
+                                                 frozen: StageLaunch.frozen || store.isSuspended, rewind: rewindFrame,
                                                  reconstruction: reconstruction?.playback),
                            accessibility: store.sceneAccessibility,
                            onTap: { if !isRewinding, reconstruction?.isPlaying != true { onTap($0) } })
@@ -115,7 +115,7 @@ struct StageHost: View {
         if reconstruction?.isPlaying == true, captionHeight > 0 {
             occlusions.append(CGRect(x: 0, y: 0, width: full.width, height: insets.top + 8 + captionHeight))
         }
-        let showsHomeCard = !isSplit && store.phase == .home
+        let showsHomeCard = !isSplit && store.phase.isOutsideCase
         if showsHomeCard, homeCardBeside, homeCardWidth > 0 {
             let width = homeCardWidth + FloatingHomeCard.sideMargin + insets.trailing
             occlusions.append(CGRect(x: full.width - width, y: 0, width: width, height: full.height))

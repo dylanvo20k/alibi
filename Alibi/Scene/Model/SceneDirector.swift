@@ -198,8 +198,10 @@ struct SceneDirector: Sendable {
 
     // MARK: Reveal
 
+    /// After a wrong culprit the reveal holds at its first beat until the player reopens the case or asks
+    /// for the solution (PLAN-GAME 1.3, D4): the hiding place, the prize and the culprit stay unseen.
     private static func applyReveal(_ input: SceneInput, to snapshot: inout SceneSnapshot) {
-        let beat = input.revealBeat ?? .restored
+        let beat: RevealBeat = input.revealStopsAfterAccused ? .accused : (input.revealBeat ?? .restored)
         let outcome = input.state?.verdict?.rules.outcome ?? .wrongCulprit
         snapshot.focus = .reveal(beat)
         snapshot.lighting = .reveal(outcome)

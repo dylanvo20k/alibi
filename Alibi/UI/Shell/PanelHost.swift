@@ -26,7 +26,7 @@ struct PanelHost: View {
 
     @ViewBuilder private var content: some View {
         switch store.phase {
-        case .home:
+        case .title, .cabinet:
             ScrollView {
                 HomeCard().padding()
             }

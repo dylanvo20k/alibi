@@ -3,11 +3,28 @@ import Observation
 
 /// The single source of UI state. Views read it from the environment and call its methods;
 /// it owns the engine state and talks to the AI layer only through `AIProvider`.
+///
+/// Split by concern: this file holds the state, a case's moves and the turn pipeline; `+Campaign` the
+/// campaign (play, resume, results, reopen); `+Saving` autosave and resume; `+Lifecycle` the app's
+/// lifecycle and the provider upgrade; `+Scene` the bridge to the diorama.
 @MainActor @Observable
 final class GameStore {
-    enum Phase: Hashable, Sendable { case home, briefing, investigation, verdict }
+    /// Where the player is. `title` and `cabinet` are outside a case (PLAN-GAME 1.1).
+    enum Phase: Hashable, Sendable {
+        case title, cabinet, briefing, investigation, verdict
+
+        /// No case is open: the title screen or the case select.
+        var isOutsideCase: Bool { self == .title || self == .cabinet }
+    }
     enum BoardTab: Hashable, Sendable { case talk, notebook, people }
-    enum CaseError: Error, Equatable { case noDiorama(String) }
+    enum CaseError: Error, Equatable {
+        case noDiorama(String)
+        case locked(String)
+        case unknown(String)
+        /// Modifiers are for replaying a case already closed.
+        case modifiersLocked(String)
+        case noSave
+    }
 
     static let draftLimit = 200
     static let theoryLimit = 200
@@ -15,9 +32,9 @@ final class GameStore {
 
     // MARK: Published state (PLAN 8 signature)
 
-    private(set) var mode: AIMode
-    private(set) var caseFile: CaseFile?
-    private(set) var state: GameState?
+    internal(set) var mode: AIMode
+    internal(set) var caseFile: CaseFile?
+    internal(set) var state: GameState?
     /// Cumulative partial reply for `answeringSuspect`.
     private(set) var streamingText: String?
     private(set) var isAnswering = false
@@ -30,30 +47,71 @@ final class GameStore {
 
     // MARK: Additions
 
-    private(set) var phase: Phase = .home
+    /// Every change is announced once as `phaseChanged`.
+    internal(set) var phase: Phase = .title {
+        didSet { if phase != oldValue { emit(.phaseChanged) } }
+    }
     var boardTab: BoardTab = .people
     private(set) var answeringSuspect: SuspectID?
     /// The move being answered; recorded in `GameState` only when the reply completes.
     private(set) var pendingMove: PlayerMove?
     private(set) var isJudging = false
     private(set) var lastFinding: ContradictionFinding?
-    private(set) var lastAccusation: Accusation?
+    internal(set) var lastAccusation: Accusation?
     private(set) var deflectionStreak: [SuspectID: Int] = [:]
 
     /// Pressure and rapport per suspect (Features/Pressure). Changes voice and posture, never disclosure.
-    let pressure: PressureTracker
+    internal(set) var pressure: PressureTracker
 
     /// The in-flight turn. Internal so tests can await it.
     var activeTurn: Task<Void, Never>?
 
+    // MARK: Campaign (PLAN-GAME 8.2, store surface)
+
+    /// Every bundled case in campaign order, playable or not.
+    internal(set) var catalog: [CaseFile] = []
+    internal(set) var progress: ProgressState
+    /// The case the cabinet's pager shows.
+    internal(set) var browsingCaseID: String?
+    /// The result of the case closed last; the results screen reads it.
+    internal(set) var lastResult: CaseResult?
+    internal(set) var activeWing: WingID?
+    /// Containers standing open in the diorama.
+    internal(set) var opened: Set<String> = []
+    /// A wrong culprit was named and the player has not yet chosen to reopen or see the solution (D4).
+    internal(set) var pendingWrongVerdict = false
+    /// The app is inactive or in the background: the stage is frozen and nothing generates.
+    internal(set) var isSuspended = false
+    /// One line about saving trouble (a full disk), or nil.
+    internal(set) var saveNotice: String?
+    /// Reopened, modifiers, solution shown: what this game carries besides `GameState`.
+    internal(set) var record = PlayRecord()
+    /// What the save of each campaign case looks like, for the cards and Continue.
+    internal(set) var saveStatuses: [String: SaveStatus] = [:]
+    /// True while a cold case (SF5) is being played; it is never saved or counted in progress.
+    internal(set) var isGeneratedCase = false
+    /// The diorama of the cold case being played.
+    internal(set) var generatedDiorama: DioramaSpec?
+
+    var modifiers: CaseModifiers { record.modifiers }
+    /// Hints may be taken in this game (the Alone modifier turns them off).
+    var hintsAllowed: Bool { !record.modifiers.contains(.alone) }
+
+    /// Settings (PLAN-GAME 1.5), persisted by `settingsStore`.
+    var settings: GameSettings {
+        get { settingsStore.value }
+        set { settingsStore.value = newValue }
+    }
+    let settingsStore: SettingsStore
+
     // MARK: Scene state (PLAN-3D 7.1)
 
     /// The evidence whose close-up is open. Examining never collects; `take(_:)` does.
-    private(set) var examining: EvidenceID?
-    private(set) var focusedRoom: RoomID?
-    private(set) var revealBeat: RevealBeat?
+    internal(set) var examining: EvidenceID?
+    internal(set) var focusedRoom: RoomID?
+    internal(set) var revealBeat: RevealBeat?
     /// True once the last reveal beat has played (or was skipped); the verdict panel shows then.
-    private(set) var isRevealComplete = false
+    internal(set) var isRevealComplete = false
     /// The accusation sheet is open: the scene shows the lineup.
     var accusationOpen = false {
         didSet {
@@ -83,73 +141,76 @@ final class GameStore {
     /// The models of features that live beside the store (PLAN-GAME 8.2 seams). They hear `emit(_:)`.
     let features = FeatureHub()
     let revealBeatDuration: Duration
+    /// Rebuilding the minds of a resumed game. Every turn waits for it; tests await it.
+    var mindsReady: Task<Void, Never>?
 
-    // MARK: Private
+    // MARK: Internal plumbing (the extensions' state)
 
-    private let provider: any AIProvider
-    private let repository: CaseRepository
-    private(set) var minds: [SuspectID: SuspectMind] = [:]
-    private var interrogators: [SuspectID: any Interrogating] = [:]
-    private var judge: (any Judging)?
-    private var turnID = UUID()
+    @ObservationIgnored internal(set) var provider: any AIProvider
+    @ObservationIgnored let repository: CaseRepository
+    @ObservationIgnored let saves: any SaveStoring
+    @ObservationIgnored let saveWriter: SaveWriter
+    /// A provider that became available mid-case; adopted when no case is open (QA-18).
+    @ObservationIgnored var pendingProvider: (provider: any AIProvider, apply: @MainActor (GameStore) -> Void)?
+    /// The game as it stood before a wrong verdict, for reopening.
+    @ObservationIgnored var preVerdictState: GameState?
+    /// Features that live outside the hub and registered themselves (the merged features).
+    @ObservationIgnored var registeredFeatures: [any GameFeature] = []
+    @ObservationIgnored var mindsToken = UUID()
+    @ObservationIgnored var saveFailures = 0
 
-    init(provider: any AIProvider, repository: CaseRepository, revealBeatDuration: Duration = .seconds(2.6)) {
+    internal(set) var minds: [SuspectID: SuspectMind] = [:]
+    @ObservationIgnored var interrogators: [SuspectID: any Interrogating] = [:]
+    @ObservationIgnored var judge: (any Judging)?
+    @ObservationIgnored private var turnID = UUID()
+
+    init(provider: any AIProvider, repository: CaseRepository, saves: any SaveStoring = MemorySaveStore(),
+         settings: SettingsStore? = nil, revealBeatDuration: Duration = .seconds(2.6)) {
         self.provider = provider
         self.repository = repository
+        self.saves = saves
+        self.saveWriter = SaveWriter(saves: saves)
+        self.settingsStore = settings ?? SettingsStore(defaults: nil)
         self.mode = provider.mode
         self.revealBeatDuration = revealBeatDuration
         self.pressure = PressureTracker(provider: provider)
+        self.progress = saves.loadProgress()
+        self.catalog = loadCatalog()
+        refreshSaveStatuses()
     }
 
     // MARK: Case lifecycle
 
     /// Every bundled case in campaign order (`meta.order`, then ID), playable or not.
-    func catalogCases() -> [CaseFile] {
-        repository.availableCaseIDs().compactMap { try? repository.loadCase(id: $0) }
-            .sorted { ($0.meta.order, $0.id) < ($1.meta.order, $1.id) }
-    }
+    func catalogCases() -> [CaseFile] { catalog }
 
     /// Playable cases in campaign order: only those whose diorama exists, so a case never opens into another
     /// case's scene. Cases without one stay hidden until their diorama lands.
     func availableCases() -> [CaseFile] {
-        catalogCases().filter { DioramaCatalog.hasDiorama($0.id) }
+        catalog.filter { DioramaCatalog.hasDiorama($0.id) }
     }
 
+    /// Starts a playable case afresh without the unlock check, replacing any save (the debug autoplay and
+    /// the current home list). The campaign screens use `play(caseID:resume:modifiers:)`.
     func startCase(id: String) throws {
-        guard DioramaCatalog.hasDiorama(id) else { throw CaseError.noDiorama(id) }
-        start(try repository.loadCase(id: id))
+        try open(caseID: id, resume: false, modifiers: [], checkUnlock: false)
     }
 
-    /// Tells every feature what happened. CORE emits each event exactly once per cause.
+    /// Tells every feature what happened. Each event is emitted exactly once per cause.
     func emit(_ event: GameEvent) {
-        features.handle(event, store: self)
+        for feature in participants { feature.handle(event, store: self) }
     }
 
-    func start(_ caseFile: CaseFile) {
-        cancelTurn()
-        self.caseFile = caseFile
-        state = GameState(caseFile: caseFile)
-        minds = Dictionary(uniqueKeysWithValues: caseFile.suspects.map {
-            ($0.id, SuspectMind(suspect: $0, caseFile: caseFile))
-        })
-        interrogators = [:]
-        judge = provider.makeJudge(for: caseFile)
-        selectedSuspect = nil
-        draft = ""
-        boardTab = .people
-        clearScene()
-        isJudging = false
-        lastFinding = nil
-        lastAccusation = nil
-        deflectionStreak = [:]
-        overheard?.reset()
-        pressure.reset()
-        phase = .briefing
+    /// Starts a fresh game of any case file (tests and fixtures; no diorama or unlock check).
+    func start(_ caseFile: CaseFile, modifiers: CaseModifiers = []) {
+        leaveCase()
+        begin(caseFile, modifiers: modifiers)
     }
 
     func beginInvestigation() {
         guard state != nil, phase == .briefing else { return }
         phase = .investigation
+        autosave()
     }
 
     /// Returns to the briefing text without losing progress.
@@ -158,25 +219,8 @@ final class GameStore {
         phase = .briefing
     }
 
-    func restart() {
-        cancelTurn()
-        caseFile = nil
-        state = nil
-        minds = [:]
-        interrogators = [:]
-        judge = nil
-        selectedSuspect = nil
-        draft = ""
-        boardTab = .people
-        clearScene()
-        isJudging = false
-        lastFinding = nil
-        lastAccusation = nil
-        deflectionStreak = [:]
-        overheard?.reset()
-        pressure.reset()
-        phase = .home
-    }
+    /// Leaves the case for the title. An unfinished case is saved first.
+    func restart() { backToTitle() }
 
     // MARK: Selection
 
@@ -185,17 +229,18 @@ final class GameStore {
         if isAnswering, answeringSuspect != suspect { withdrawTurn() }
         selectedSuspect = suspect
         examining = nil
-        if let room = sceneLayout?.suspectRoom[suspect] { focusedRoom = room }
+        if let room = sceneLayout?.suspectRoom[suspect] { follow(room) }
         boardTab = .talk
-        let interrogator = interrogator(for: suspect)
-        Task { await interrogator?.prewarm() }
+        if let interrogator = interrogator(for: suspect) {
+            Task { await interrogator.prewarm() }
+        }
         pressure.prewarm()
     }
 
     // MARK: Moves
 
     var canSendMove: Bool {
-        guard phase == .investigation, let suspect = selectedSuspect, let state else { return false }
+        guard phase == .investigation, !isSuspended, let suspect = selectedSuspect, let state else { return false }
         return !isAnswering && !isJudging && state.verdict == nil && state.canAsk(suspect)
     }
 
@@ -216,19 +261,33 @@ final class GameStore {
             with: suspect)
     }
 
-    func pin(messageID: UUID) {
-        _ = state?.pin(messageID: messageID)
+    /// Face to Face (SF2): brings a notebook entry to `suspect`. Today it selects them and presents.
+    func confront(_ suspect: SuspectID, with entry: NotebookEntry) {
+        if selectedSuspect != suspect { select(suspect) }
+        present(entry)
     }
 
-    /// Records an inner monologue hint in the game state. Nil when none are left or the case is closed.
+    func pin(messageID: UUID) {
+        guard let entry = state?.pin(messageID: messageID) else { return }
+        if case .statement(let statement) = entry.content { emit(.statementPinned(statement)) }
+        autosave()
+    }
+
+    /// Records an inner monologue hint in the game state. Nil when none are left, the case is closed, or
+    /// the game is played Alone.
+    @discardableResult
     func takeHint(_ strength: HintStrength) -> Int? {
-        state?.takeHint(strength)
+        guard hintsAllowed, let number = state?.takeHint(strength) else { return nil }
+        emit(.hintTaken(strength))
+        autosave()
+        return number
     }
 
     /// Adds a line overheard between two suspects to the notebook. Its claims come from the engine.
     func noteOverheard(_ statement: Statement) {
-        guard state?.verdict == nil else { return }
-        _ = state?.note(statement)
+        guard state?.verdict == nil, state?.note(statement) != nil else { return }
+        emit(.statementPinned(statement))
+        autosave()
     }
 
     func compare(_ a: NotebookEntry, _ b: NotebookEntry) async {
@@ -239,11 +298,13 @@ final class GameStore {
         generations.preemptBackground()
         isJudging = true
         defer { isJudging = false }
+        let caseID = caseFile?.id
         let finding = await judge.compare(sa, sb)
-        guard state != nil else { return }
+        guard state != nil, caseFile?.id == caseID else { return }
         lastFinding = finding
         if finding.relation == .contradict, !hasContradiction(a.id, b.id) {
             state?.addContradiction(finding, a: a.id, b: b.id)
+            autosave()
         }
     }
 
@@ -266,14 +327,24 @@ final class GameStore {
         defer { isJudging = false }
         var accusation = accusation
         accusation.theory = String(accusation.theory.prefix(Self.theoryLimit))
+        emit(.accusationSubmitted(accusation))
         let rules = VerdictRules(caseFile: caseFile).evaluate(accusation)
         let verdict = await judge.verdict(for: accusation, rules: rules)
-        guard state != nil, self.caseFile?.id == caseFile.id else { return }
+        guard state != nil, self.caseFile?.id == caseFile.id, state?.verdict == nil else { return }
+        preVerdictState = state
         state?.close(with: verdict)
         lastAccusation = accusation
         accusationOpen = false
+        emit(.verdictReached(verdict))
+        let wrong = verdict.rules.outcome == .wrongCulprit
+        pendingWrongVerdict = wrong && !record.modifiers.contains(.oneShot)
         phase = .verdict
         startReveal()
+        if pendingWrongVerdict {
+            autosave()   // the pre-verdict game, marked reopened, in case the app is closed at the choice
+        } else {
+            closeCase()
+        }
     }
 
     // MARK: Scene
@@ -283,7 +354,7 @@ final class GameStore {
         guard phase == .investigation else { return }
         selectedSuspect = nil
         examining = nil
-        focusedRoom = room
+        follow(room)
     }
 
     /// Opens the close-up of a piece of evidence. Does not collect it (product decision 8.4.2).
@@ -293,19 +364,44 @@ final class GameStore {
         else { return }
         selectedSuspect = nil
         examining = evidence
-        if let room = sceneLayout?.evidenceRoom[evidence] { focusedRoom = room }
+        if let room = sceneLayout?.evidenceRoom[evidence] { follow(room) }
     }
 
     /// Adds the evidence to the notebook. A second take is a no-op.
     func take(_ evidence: EvidenceID) {
         guard phase == .investigation, state?.verdict == nil,
-              caseFile?.evidence.contains(where: { $0.id == evidence }) == true
+              caseFile?.evidence.contains(where: { $0.id == evidence }) == true,
+              state?.collect(evidence) != nil
         else { return }
-        _ = state?.collect(evidence)
+        emit(.evidenceTaken(evidence))
+        autosave()
     }
 
     func dismissExamine() {
         examining = nil
+    }
+
+    /// Shows another wing of a diorama that has several (PLAN-GAME 4.5).
+    func switchWing(_ wing: WingID) {
+        guard phase == .briefing || phase == .investigation, activeWing != wing else { return }
+        if let layout = sceneLayout, !layout.wings.isEmpty, !layout.wings.contains(wing) { return }
+        activeWing = wing
+        if let room = focusedRoom, sceneLayout?.roomWing[room] != wing {
+            focusedRoom = nil
+            examining = nil
+            selectedSuspect = nil
+        }
+        autosave()
+    }
+
+    /// Opens a container in the diorama (a drawer, a lid, a coat). Opening twice does nothing.
+    func open(container: String) {
+        guard phase == .investigation, state?.verdict == nil else { return }
+        if let layout = sceneLayout, !layout.containers.isEmpty, layout.containers[container] == nil { return }
+        guard opened.insert(container).inserted else { return }
+        if let room = sceneLayout?.containerRoom[container] { follow(room) }
+        emit(.containerOpened(container))
+        autosave()
     }
 
     /// One level out: evidence -> room, suspect -> room, room -> overview. Skips the reveal.
@@ -321,7 +417,7 @@ final class GameStore {
             } else {
                 focusedRoom = nil
             }
-        case .home, .briefing:
+        case .title, .cabinet, .briefing:
             break
         }
     }
@@ -334,20 +430,24 @@ final class GameStore {
         guard phase == .verdict, !isRevealComplete else { return }
         revealTask?.cancel()
         revealTask = nil
-        revealBeat = .restored
+        revealBeat = pendingWrongVerdict ? .accused : .restored
         isRevealComplete = true
     }
 
-    private func startReveal() {
+    /// Plays the reveal from `first`. After a wrong culprit it holds at the first beat (D4).
+    func startReveal(from first: RevealBeat = .accused) {
         revealTask?.cancel()
-        revealBeat = .accused
+        revealBeat = first
         isRevealComplete = false
         let step = revealBeatDuration
+        let beats = RevealBeat.allCases.drop { $0 != first }.dropFirst()
         revealTask = Task { [weak self] in
-            for beat in RevealBeat.allCases.dropFirst() {
-                try? await Task.sleep(for: step)
-                guard let self, !Task.isCancelled, self.phase == .verdict else { return }
-                self.revealBeat = beat
+            if self?.pendingWrongVerdict != true {
+                for beat in beats {
+                    try? await Task.sleep(for: step)
+                    guard let self, !Task.isCancelled, self.phase == .verdict, !self.pendingWrongVerdict else { return }
+                    self.revealBeat = beat
+                }
             }
             try? await Task.sleep(for: step)
             guard let self, !Task.isCancelled, self.phase == .verdict else { return }
@@ -356,7 +456,7 @@ final class GameStore {
         }
     }
 
-    private func clearScene() {
+    func clearScene() {
         revealTask?.cancel()
         revealTask = nil
         examining = nil
@@ -369,11 +469,18 @@ final class GameStore {
         accusationTheory = ""
     }
 
+    /// Focuses a room and brings its wing forward.
+    private func follow(_ room: RoomID) {
+        focusedRoom = room
+        if let wing = sceneLayout?.roomWing[room] { activeWing = wing }
+    }
+
     // MARK: Turn pipeline
 
-    private func interrogator(for suspect: SuspectID) -> (any Interrogating)? {
+    /// The suspect's interrogator, made on first use. Nil while a resumed game's minds are being rebuilt.
+    func interrogator(for suspect: SuspectID) -> (any Interrogating)? {
         if let existing = interrogators[suspect] { return existing }
-        guard let caseFile, let mind = minds[suspect],
+        guard mindsReady == nil, let caseFile, let mind = minds[suspect],
               let profile = caseFile.suspects.first(where: { $0.id == suspect })
         else { return nil }
         let made = provider.makeInterrogator(for: profile, mind: mind, in: caseFile)
@@ -382,7 +489,6 @@ final class GameStore {
     }
 
     private func run(_ move: PlayerMove, with suspect: SuspectID) {
-        guard let interrogator = interrogator(for: suspect) else { return }
         generations.preemptBackground()
         let id = UUID()
         turnID = id
@@ -391,15 +497,22 @@ final class GameStore {
         isAnswering = true
         streamingText = ""
         let pressure = pressure
+        emit(.willAsk(suspect, text: Self.text(of: move)))
         activeTurn = Task { [weak self] in
+            if let ready = self?.mindsReady { await ready.value }
+            guard let self, self.turnID == id, !Task.isCancelled else { return }
+            guard let interrogator = self.interrogator(for: suspect) else {
+                self.finishTurn(id)
+                return
+            }
             // Read the tone and set the voice first; the engine still decides what is disclosed.
             let reading = await pressure.read(move, for: suspect)
-            guard self?.turnID == id, !Task.isCancelled else { return }
+            guard self.turnID == id, !Task.isCancelled else { return }
             await pressure.begin(reading, interrogator: interrogator)
             let stream = interrogator.ask(move)
             do {
                 for try await event in stream {
-                    guard let self, self.turnID == id else { return }
+                    guard self.turnID == id else { return }
                     switch event {
                     case .partial(let text):
                         self.streamingText = text
@@ -410,12 +523,20 @@ final class GameStore {
             } catch {
                 // Cancellation or an unexpected failure: the turn is discarded and refunded.
             }
-            self?.finishTurn(id)
+            self.finishTurn(id)
+        }
+    }
+
+    /// What `willAsk` carries: the question, or a presentation's comment (its title when there is none).
+    static func text(of move: PlayerMove) -> String {
+        switch move {
+        case .question(let text): text
+        case .present(_, let title, let comment): comment ?? title
         }
     }
 
     private func complete(_ move: PlayerMove, reply: SuspectReply, from suspect: SuspectID) {
-        guard state != nil else { return }
+        guard state != nil, state?.verdict == nil else { return }
         _ = state?.recordPlayerMove(move, to: suspect)
         state?.recordReply(reply, from: suspect)
         pressure.commit(move, reply: reply, from: suspect)
@@ -428,6 +549,8 @@ final class GameStore {
         // The reply is recorded; drop the in-flight view of it immediately.
         pendingMove = nil
         streamingText = nil
+        emit(.didReply(suspect, reply, move: move))
+        autosave()
     }
 
     private func finishTurn(_ id: UUID) {
@@ -435,9 +558,10 @@ final class GameStore {
         clearTurn()
     }
 
-    /// Switching suspects mid-answer: the question was never recorded, so it is refunded; its text goes
+    /// The turn in flight is abandoned: the question was never recorded, so it is refunded; its text goes
     /// back into the field so it is not lost.
-    private func withdrawTurn() {
+    func withdrawTurn() {
+        guard isAnswering else { return }
         if case .question(let text)? = pendingMove, draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             draft = text
         } else if case .present(_, _, let comment?)? = pendingMove, draft.isEmpty {
@@ -446,7 +570,7 @@ final class GameStore {
         cancelTurn()
     }
 
-    private func cancelTurn() {
+    func cancelTurn() {
         turnID = UUID()
         activeTurn?.cancel()
         clearTurn()
@@ -461,18 +585,72 @@ final class GameStore {
         isAnswering = false
     }
 
+    /// Resets every per-case value. The case itself is set by the caller.
+    func resetCaseState() {
+        cancelTurn()
+        mindsReady?.cancel()
+        mindsReady = nil
+        mindsToken = UUID()
+        caseFile = nil
+        state = nil
+        minds = [:]
+        interrogators = [:]
+        judge = nil
+        selectedSuspect = nil
+        draft = ""
+        boardTab = .people
+        clearScene()
+        isJudging = false
+        lastFinding = nil
+        lastAccusation = nil
+        deflectionStreak = [:]
+        overheard?.reset()
+        pressure.reset()
+        preVerdictState = nil
+        pendingWrongVerdict = false
+        record = PlayRecord()
+        opened = []
+        activeWing = nil
+        isGeneratedCase = false
+        generatedDiorama = nil
+    }
+
+    /// Installs a case: its (modifier-adjusted) file, state and minds. Called by every start and resume.
+    func install(_ caseFile: CaseFile, state: GameState, record: PlayRecord) {
+        self.caseFile = caseFile
+        self.state = state
+        self.record = record
+        minds = Dictionary(caseFile.suspects.map { ($0.id, SuspectMind(suspect: $0, caseFile: caseFile)) },
+                           uniquingKeysWith: { first, _ in first })
+        judge = provider.makeJudge(for: caseFile)
+    }
+
+    /// Replaces the minds with ones rebuilt from the saved transcripts. Turns wait for it.
+    func rebuildMinds() {
+        guard let caseFile, let state else { return }
+        let token = UUID()
+        mindsToken = token
+        let suspects = caseFile.suspects
+        let transcripts = state.transcripts
+        mindsReady = Task { [weak self] in
+            var rebuilt: [SuspectID: SuspectMind] = [:]
+            for suspect in suspects {
+                rebuilt[suspect.id] = await MindArchive.restore(suspect: suspect, caseFile: caseFile,
+                                                                 transcript: transcripts[suspect.id] ?? [])
+            }
+            guard let self, self.mindsToken == token else { return }
+            self.minds = rebuilt
+            self.interrogators = [:]
+            self.mindsReady = nil
+        }
+    }
+
     // MARK: Helpers
 
     /// A statement expands to several claims; present the one this suspect's story can react to.
     private func preferredProof(from proofs: [Proof], for suspect: SuspectID) -> Proof? {
         guard let profile = caseFile?.suspects.first(where: { $0.id == suspect }) else { return proofs.first }
-        let reactive = Set(profile.memories.flatMap { memory -> [Proof] in
-            switch memory.policy {
-            case .truthful: []
-            case .lie(_, _, let brokenBy): brokenBy
-            case .withhold(_, _, let unlockedBy): unlockedBy
-            }
-        })
+        let reactive = Set(profile.memories.flatMap(\.breakingProofs))
         return proofs.first(where: reactive.contains) ?? proofs.first
     }
 
@@ -483,5 +661,17 @@ final class GameStore {
             }
             return false
         } ?? false
+    }
+
+    private func loadCatalog() -> [CaseFile] {
+        repository.availableCaseIDs().compactMap { id in
+            do {
+                return try repository.loadCase(id: id)
+            } catch {
+                assertionFailure("Bundled case \(id) failed to load: \(error)")
+                return nil
+            }
+        }
+        .sorted { ($0.meta.order, $0.id) < ($1.meta.order, $1.id) }
     }
 }

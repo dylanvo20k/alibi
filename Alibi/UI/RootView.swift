@@ -10,8 +10,8 @@ struct RootView: View {
         GameShellView()
             .environment(monologue)
             .onChange(of: store.phase) { old, new in
-                // A new game starts from home (and restart returns there): fresh hints.
-                if old == .home || new == .home { monologue.reset() }
+                // A new game starts from the title or the cabinet (and leaving returns there): fresh hints.
+                if old.isOutsideCase || new.isOutsideCase { monologue.reset() }
             }
             .modifier(ForcedLayout())
             .preferredColorScheme(.dark)

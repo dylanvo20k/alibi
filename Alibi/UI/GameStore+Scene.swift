@@ -14,7 +14,8 @@ extension GameStore {
 
     var sceneInput: SceneInput {
         let scenePhase: SceneInput.Phase = switch phase {
-        case .home: .title
+        case .title: .title
+        case .cabinet: .cabinet
         case .briefing: .briefing
         case .investigation: .investigation
         case .verdict: .verdict
@@ -34,9 +35,17 @@ extension GameStore {
             accusationOpen: accusationOpen,
             accusationCulprit: accusationCulprit,
             revealBeat: revealBeat,
-            tellsEnabled: caseFile?.meta.tellAllowed ?? true)
-        features.contribute(to: &input, store: self)
+            tellsEnabled: tellsEnabled,
+            activeWing: activeWing,
+            revealStopsAfterAccused: pendingWrongVerdict,
+            opened: opened)
+        for feature in participants { feature.contribute(to: &input, store: self) }
         return input
+    }
+
+    /// The nervous tell: allowed by the case, wanted by the player (Hints), and not played with No Tell.
+    var tellsEnabled: Bool {
+        (caseFile?.meta.tellAllowed ?? true) && settings.hints && !record.modifiers.contains(.noTell)
     }
 
     var sceneSnapshot: SceneSnapshot {
@@ -54,12 +63,17 @@ extension GameStore {
         }
         for evidence in caseFile.evidence {
             out[.evidence(evidence.id)] = .init(label: evidence.title,
-                                                value: room(of: .evidence(evidence.id))?.displayName ?? "")
+                                                value: room(of: .evidence(evidence.id)).map(roomTitle) ?? "")
         }
         for room in sceneLayout?.orderedRooms ?? [] {
-            out[.room(room)] = .init(label: sceneLayout?.roomTitles[room] ?? room.displayName, value: "")
+            out[.room(room)] = .init(label: roomTitle(room), value: "")
         }
         return out
+    }
+
+    /// A room's name as the player reads it: the layout's title, else the built-in name.
+    func roomTitle(_ room: RoomID) -> String {
+        sceneLayout?.roomTitles[room] ?? room.displayName
     }
 
     /// Evidence taken into the notebook, out of everything in the case.
@@ -75,7 +89,10 @@ extension GameStore {
 
     func handleSceneTap(_ target: SceneTarget) {
         switch phase {
-        case .home, .briefing:
+        case .title, .briefing:
+            return
+        case .cabinet:
+            if case .caseModel(let id) = target { browse(caseID: id) }
             return
         case .verdict:
             if isRevealRunning { skipReveal() }
@@ -97,8 +114,12 @@ extension GameStore {
             focusRoom(room)
         case .background:
             stepBack()
-        case .wing, .container, .caseModel, .coldCaseDrawer:
-            return   // wings, openings and the cabinet arrive with CORE and UI (PLAN-GAME-DELTA)
+        case .wing(let wing):
+            switchWing(wing)
+        case .container(let id):
+            open(container: id)
+        case .caseModel, .coldCaseDrawer:
+            return   // the cabinet's targets; the drawer belongs to Cold Cases
         }
     }
 

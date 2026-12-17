@@ -14,7 +14,8 @@ import Observation
     let voice = VoiceModel()                 // DEV
     let meta = MetaModel()                   // UI: tutorial step, seals, commendations
 
-    /// Every feature in the fixed order events are delivered and scene input is contributed.
+    /// Every feature in the fixed order events are delivered and scene input is contributed. The store adds
+    /// the merged features and registered ones after these (`GameStore.participants`).
     var all: [any GameFeature] { [faceToFace, confession, coldCases, device, voice, meta] }
 
     func handle(_ event: GameEvent, store: GameStore) {

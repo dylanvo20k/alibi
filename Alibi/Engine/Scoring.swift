@@ -1,63 +1,91 @@
 import Foundation
 
-/// The case result in stars, by the rules in PLAN-GAME 1.3. Deterministic; the model never scores.
+/// The campaign's one rating (PLAN-GAME 1.3). Deterministic; the model never scores.
 ///
 /// | Stars | Rule |
 /// |---|---|
-/// | 0 | Wrong culprit. |
+/// | 0 | Wrong culprit (reopened later or the solution shown). |
 /// | 1 | Right culprit, case not proven. |
 /// | 2 | Solved. |
-/// | 3 | Solved, every proof group cited, every genuine evidence item found, and no answer-strength hint. |
+/// | 3 | Solved, every proof group cited, every genuine item found, questions at or under par, never reopened, and no answer-strength hint. |
 ///
-/// Not yet scored: the questions par (`CaseMeta.parQuestions` is not authored) and reopening a case
-/// (there is no reopen yet, so a wrong culprit always scores 0).
+/// A reopened case scores at most 2. Questions are counted against the cap the game was started with, so
+/// the caller passes the case file the game runs on (Short Leash lowers `questionsPerSuspect`).
+enum Scoring {
+    static func result(for caseFile: CaseFile, state: GameState, record: PlayRecord) -> CaseResult? {
+        guard let verdict = state.verdict else { return nil }
+        let outcome = verdict.rules.outcome
+        let genuine = genuineEvidence(in: caseFile)
+        let found = genuine.filter(state.hasCollected).count
+        let groupsTotal = caseFile.solution.requiredProof.count
+        let groupsSatisfied = verdict.rules.satisfied.count
+        let used = questionsUsed(in: caseFile, state: state)
+        let par = caseFile.meta.parQuestions
+        let strongest = state.hints.strongest
+
+        var stars: Int = switch outcome {
+        case .wrongCulprit: 0
+        case .rightCulpritWeakCase: 1
+        case .solved: 2
+        }
+        if outcome == .solved,
+           groupsSatisfied >= groupsTotal,
+           found == genuine.count,
+           par <= 0 || used <= par,
+           !record.reopened,
+           strongest != .answer {
+            stars = 3
+        }
+        if record.reopened { stars = min(stars, 2) }
+
+        return CaseResult(caseID: caseFile.id, outcome: outcome, stars: stars,
+                          groupsSatisfied: groupsSatisfied, groupsTotal: groupsTotal,
+                          questionsUsed: used, parQuestions: par,
+                          evidenceFound: found, evidenceTotal: genuine.count,
+                          reopened: record.reopened, strongestHint: strongest, modifiers: record.modifiers)
+    }
+
+    /// Questions spent, summed over suspects, against the case file's cap.
+    static func questionsUsed(in caseFile: CaseFile, state: GameState) -> Int {
+        let cap = max(0, caseFile.questionsPerSuspect)
+        return caseFile.suspects.reduce(0) { $0 + max(0, cap - (state.questionsLeft[$1.id] ?? cap)) }
+    }
+
+    /// Evidence that counts towards "every item found": everything the content does not mark as a decoy.
+    static func genuineEvidence(in caseFile: CaseFile) -> [EvidenceID] {
+        caseFile.evidence.filter { !$0.isDecoy }.map(\.id)
+    }
+}
+
+/// The lines behind the stars for the verdict card. Built from a `CaseResult`; it never decides anything.
 struct CaseScore: Sendable, Hashable {
     static let maxStars = 3
 
-    var stars: Int
-    var outcome: Outcome
-    var provenGroups: Int
-    var totalGroups: Int
-    var evidenceFound: Int
-    var evidenceTotal: Int
+    var result: CaseResult
     var hintsUsed: Int
-    var strongestHint: HintStrength?
 
-    /// Nil until the case has a verdict.
-    static func score(caseFile: CaseFile, state: GameState) -> CaseScore? {
-        guard let verdict = state.verdict else { return nil }
-        let genuine = genuineEvidence(in: caseFile)
-        let found = genuine.filter(state.hasCollected).count
-        let groups = caseFile.solution.requiredProof.count
-        let proven = verdict.rules.satisfied.count
-        let hints = state.hints
-        let stars: Int = switch verdict.rules.outcome {
-        case .wrongCulprit: 0
-        case .rightCulpritWeakCase: 1
-        case .solved:
-            proven >= groups && found == genuine.count && hints.strongest != .answer ? 3 : 2
-        }
-        return CaseScore(stars: stars, outcome: verdict.rules.outcome, provenGroups: proven, totalGroups: groups,
-                         evidenceFound: found, evidenceTotal: genuine.count, hintsUsed: hints.used,
-                         strongestHint: hints.strongest)
+    var stars: Int { result.stars }
+    var outcome: Outcome { result.outcome }
+    var provenGroups: Int { result.groupsSatisfied }
+    var totalGroups: Int { result.groupsTotal }
+    var evidenceFound: Int { result.evidenceFound }
+    var evidenceTotal: Int { result.evidenceTotal }
+    var strongestHint: HintStrength? { result.strongestHint }
+
+    init(result: CaseResult, hintsUsed: Int) {
+        self.result = result
+        self.hintsUsed = hintsUsed
     }
 
-    /// Evidence that proves something or breaks a story. Anything else is a decoy and is not counted.
-    static func genuineEvidence(in caseFile: CaseFile) -> [EvidenceID] {
-        var useful = Set<EvidenceID>()
-        func add(_ proofs: [Proof]) {
-            for case .evidence(let id) in proofs { useful.insert(id) }
+    /// Nil until the case has a verdict. Scores as a game that was never reopened; the store's
+    /// `lastResult` carries the real record.
+    static func score(caseFile: CaseFile, state: GameState, record: PlayRecord = PlayRecord()) -> CaseScore? {
+        Scoring.result(for: caseFile, state: state, record: record).map {
+            CaseScore(result: $0, hintsUsed: state.hints.used)
         }
-        caseFile.solution.requiredProof.forEach { add($0.anyOf) }
-        for memory in caseFile.suspects.flatMap(\.memories) {
-            switch memory.policy {
-            case .truthful: break
-            case .lie(_, _, let brokenBy): add(brokenBy)
-            case .withhold(_, _, let unlockedBy): add(unlockedBy)
-            }
-        }
-        return caseFile.evidence.map(\.id).filter(useful.contains)
     }
+
+    static func genuineEvidence(in caseFile: CaseFile) -> [EvidenceID] { Scoring.genuineEvidence(in: caseFile) }
 
     var title: String {
         switch stars {
@@ -68,7 +96,24 @@ struct CaseScore: Sendable, Hashable {
         }
     }
 
+    var outcomeLine: String {
+        let base: String = switch outcome {
+        case .solved: "Outcome: solved"
+        case .rightCulpritWeakCase: "Outcome: right person, not proven"
+        case .wrongCulprit: "Outcome: wrong person"
+        }
+        return result.reopened ? base + ", after reopening the case" : base
+    }
+
     var proofLine: String { "Proof: \(provenGroups) of \(totalGroups) established" }
+
+    var questionsLine: String {
+        let used = result.questionsUsed
+        let noun = used == 1 ? "question" : "questions"
+        guard result.parQuestions > 0 else { return "Questions: \(used) \(noun) used" }
+        return "Questions: \(used) used, par \(result.parQuestions)"
+    }
+
     var evidenceLine: String { "Evidence: \(evidenceFound) of \(evidenceTotal) found" }
 
     var hintLine: String {
@@ -81,25 +126,5 @@ struct CaseScore: Sendable, Hashable {
     }
 
     /// The lines behind the stars, so the rating is never a mystery.
-    var lines: [String] { [proofLine, evidenceLine, hintLine] }
-}
-
-/// The campaign's result for a finished case (PLAN-GAME 1.3, 8.2). Owned by CORE, which folds `CaseScore` into
-/// it: the par line, reopening and the modifiers are scored here and not yet shown on the verdict screen.
-enum Scoring {
-    static func result(for caseFile: CaseFile, state: GameState, record: PlayRecord) -> CaseResult? {
-        guard let score = CaseScore.score(caseFile: caseFile, state: state) else { return nil }
-        let cap = caseFile.questionsPerSuspect
-        let used = caseFile.suspects.reduce(0) { $0 + max(0, cap - (state.questionsLeft[$1.id] ?? cap)) }
-        let par = caseFile.meta.parQuestions
-        var stars = score.stars
-        if stars == 3, par > 0, used > par { stars = 2 }
-        if record.reopened { stars = min(stars, 2) }
-        if score.outcome == .wrongCulprit { stars = 0 }
-        return CaseResult(caseID: caseFile.id, outcome: score.outcome, stars: stars,
-                          groupsSatisfied: score.provenGroups, groupsTotal: score.totalGroups,
-                          questionsUsed: used, parQuestions: par,
-                          evidenceFound: score.evidenceFound, evidenceTotal: score.evidenceTotal,
-                          reopened: record.reopened, strongestHint: score.strongestHint, modifiers: record.modifiers)
-    }
+    var lines: [String] { [proofLine, questionsLine, evidenceLine, hintLine] }
 }
