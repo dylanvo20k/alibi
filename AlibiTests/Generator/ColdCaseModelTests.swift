@@ -24,6 +24,7 @@ import Testing
         let store = makeStore()
         await model.refresh(store: store)
         #expect(model.status == .ready)
+        #expect(model.isUnlocked, "only The Halley Lens is playable, so the drawer is open")
         let today = try #require(model.today)
         #expect(today.day == ColdCaseDay(date: Self.noon))
         #expect(model.shelf.count == ColdCaseModel.shelfLength - 1)
@@ -77,14 +78,14 @@ import Testing
         let directory = GeneratorFixtures.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let model = makeModel(directory)
-        #expect(model.isUnlocked(playableCampaignCases: 1), "a short campaign keeps the drawer open")
-        #expect(!model.isUnlocked(playableCampaignCases: 5))
+        #expect(model.unlockRule(playableCampaignCases: 1), "a short campaign keeps the drawer open")
+        #expect(!model.unlockRule(playableCampaignCases: 5))
         var campaign = try CaseRepository().loadCase(id: "halley-lens")
         campaign.meta.order = 3
         model.record(CaseResult(caseID: campaign.id, outcome: .solved, stars: 2, groupsSatisfied: 2, groupsTotal: 3,
                                 questionsUsed: 15, parQuestions: 14, evidenceFound: 5, evidenceTotal: 5, reopened: false,
                                 strongestHint: nil, modifiers: []), caseFile: campaign)
-        #expect(model.isUnlocked(playableCampaignCases: 5))
+        #expect(model.unlockRule(playableCampaignCases: 5))
     }
 
     @Test func entriesAreFoundByCaseID() async throws {

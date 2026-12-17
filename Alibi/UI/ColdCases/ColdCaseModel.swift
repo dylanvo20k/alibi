@@ -35,6 +35,8 @@ import Observation
     private(set) var writingProgress: Double?
     /// The cold case being played, if any.
     private(set) var activeDay: ColdCaseDay?
+    /// Whether the drawer shows (see `unlockRule(playableCampaignCases:)`), settled on each refresh.
+    private(set) var isUnlocked = false
 
     @ObservationIgnored private let directory: URL?
     @ObservationIgnored private let now: @Sendable () -> Date
@@ -43,6 +45,8 @@ import Observation
     @ObservationIgnored private var laneToken: UUID?
     /// The case ID whose verdict was last recorded, so a verdict is counted once whichever path reports it.
     @ObservationIgnored private var recordedVerdict: String?
+    /// A refresh or writing start is already scheduled from `contribute`.
+    @ObservationIgnored private var kickScheduled = false
 
     init(directory: URL? = nil, now: @escaping @Sendable () -> Date = { Date() }) {
         self.directory = directory
@@ -63,7 +67,7 @@ import Observation
 
     /// Shown once case 3 is closed; while the campaign has fewer playable cases than that, always (so the
     /// feature can be played before the other dioramas land). `-AlibiColdCases YES/NO` overrides in DEBUG.
-    func isUnlocked(playableCampaignCases: Int) -> Bool {
+    func unlockRule(playableCampaignCases: Int) -> Bool {
         #if DEBUG
         if let value = UserDefaults.standard.string(forKey: "AlibiColdCases") { return value.uppercased() == "YES" }
         #endif
@@ -81,6 +85,7 @@ import Observation
     func refresh(store: GameStore) async {
         guard status != .loading else { return }
         status = .loading
+        isUnlocked = unlockRule(playableCampaignCases: store.availableCases().filter { $0.meta.order > 0 }.count)
         let directory = self.directory
         let day = todayDay
         let result: (entries: [Entry], log: ColdCaseLog)? = await Task.detached(priority: .utility) {
@@ -101,6 +106,14 @@ import Observation
         today = first
         shelf = Array(result.entries.dropFirst())
         status = .ready
+        #if DEBUG
+        // Screenshots and play tests: `-AlibiColdCaseOpen briefing` (or `investigation`) opens today's file.
+        if let step = UserDefaults.standard.string(forKey: "AlibiColdCaseOpen"), store.caseFile == nil {
+            open(first, in: store)
+            if step == "investigation" { store.beginInvestigation() }
+            return
+        }
+        #endif
         startWriting(store: store)
     }
 
@@ -189,6 +202,7 @@ import Observation
         }
         guard log != self.log else { return }
         self.log = log
+        if log.closedCampaignOrders.contains(Self.unlockAfterCase) { isUnlocked = true }
         if var today, let record = log.record(for: today.day) { today.record = record; self.today = today }
         shelf = shelf.map { entry in
             var entry = entry
@@ -219,13 +233,27 @@ import Observation
         }
     }
 
-    /// Until the store emits `verdictReached` (CORE), the verdict is noticed here, the one hook the store calls
-    /// on every change. Deferred out of the scene update; idempotent.
+    /// The one hook the store calls on every change, so the model uses it to stay current without a host:
+    /// it loads the shelf at the title (ready before the player looks), resumes typing whenever no case is
+    /// open, and, until the store emits `verdictReached` (CORE), notices the verdict. Everything is deferred
+    /// out of the scene update and idempotent.
     func contribute(to input: inout SceneInput, store: GameStore) {
-        guard input.phase == .verdict, store.state?.verdict != nil, let id = store.caseFile?.id, recordedVerdict != id else { return }
+        if input.phase == .verdict, store.state?.verdict != nil, let id = store.caseFile?.id, recordedVerdict != id {
+            Task { @MainActor [weak self, weak store] in
+                guard let self, let store else { return }
+                self.recordVerdict(in: store)
+            }
+        }
+        guard store.caseFile == nil, !kickScheduled else { return }
+        let needsLoad = status == .idle
+        let needsWriting = status == .ready && writingTask == nil && today?.stored.finished == false
+            && { if case .live = store.mode { true } else { false } }()
+        guard needsLoad || needsWriting else { return }
+        kickScheduled = true
         Task { @MainActor [weak self, weak store] in
             guard let self, let store else { return }
-            self.recordVerdict(in: store)
+            self.kickScheduled = false
+            if needsLoad { await self.refresh(store: store) } else { self.startWriting(store: store) }
         }
     }
 }

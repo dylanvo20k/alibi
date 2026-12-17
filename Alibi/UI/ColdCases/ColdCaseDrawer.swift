@@ -6,18 +6,25 @@ import SwiftUI
 
 struct ColdCaseDrawer: View {
     @Environment(GameStore.self) private var store
-    /// Floating over the scene on a narrow display: the card without the tagline, the strip as small tiles.
+    /// Floating over the scene on a narrow display: the card without the tagline.
     var compact = false
-    @State private var unlocked = false
 
     private var model: ColdCaseModel { store.features.coldCases }
 
+    /// The model loads itself at the title (`ColdCaseModel.contribute`); the drawer only shows what is ready.
     var body: some View {
         Group {
-            if unlocked, model.status == .ready, let today = model.today {
-                VStack(alignment: .leading, spacing: 14) {
-                    TodayCard(entry: today, compact: compact, streak: model.streak,
-                              writing: model.writingProgress) { model.open(today, in: store) }
+            if model.isUnlocked, model.status == .ready, let today = model.today {
+                VStack(alignment: .leading, spacing: compact ? 10 : 14) {
+                    if compact {
+                        CompactToday(entry: today, streak: model.streak, writing: model.writingProgress) {
+                            model.open(today, in: store)
+                        }
+                    } else {
+                        TodayCard(entry: today, streak: model.streak, writing: model.writingProgress) {
+                            model.open(today, in: store)
+                        }
+                    }
                     if !model.shelf.isEmpty {
                         PastDays(entries: model.shelf, compact: compact) { model.open($0, in: store) }
                     }
@@ -26,25 +33,73 @@ struct ColdCaseDrawer: View {
                 .transition(.opacity)
             }
         }
-        .task {
-            let campaign = store.availableCases().filter { $0.meta.order > 0 }.count
-            unlocked = model.isUnlocked(playableCampaignCases: campaign)
-            guard unlocked else { return }
-            if model.status == .idle || model.status == .unavailable {
-                await model.refresh(store: store)
-            } else {
-                model.startWriting(store: store)
-            }
-        }
         .animation(.easeOut(duration: 0.25), value: model.status)
     }
 }
 
 // MARK: - Today
 
+/// Floating over the scene on a narrow display: one row, so the diorama stays in view.
+private struct CompactToday: View {
+    let entry: ColdCaseModel.Entry
+    let streak: Int
+    let writing: Double?
+    let onOpen: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                FileLabel("Cold case · \(entry.day.shortTitle)")
+                Spacer(minLength: 8)
+                if streak > 1 {
+                    Label("\(streak)", systemImage: "flame")
+                        .font(.caption.monospaced().weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                        .accessibilityLabel("\(streak) days in a row")
+                }
+            }
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 10) { summary; button }
+            } else {
+                HStack(alignment: .center, spacing: 12) {
+                    summary.frame(maxWidth: .infinity, alignment: .leading)
+                    button.fixedSize()
+                }
+            }
+            if let writing { TypingLine(progress: writing) }
+        }
+    }
+
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(entry.caseFile.title)
+                .caseTitleStyle(.title3)
+            HStack(spacing: 8) {
+                DifficultyPips(level: entry.difficulty, size: 6)
+                Text(entry.location)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder private var button: some View {
+        if let record = entry.record {
+            Button(action: onOpen) { StarRow(stars: record.stars) }
+                .buttonStyle(.bordered)
+                .tint(Theme.accent)
+                .accessibilityLabel("Replay today's file, \(record.stars) of 3 stars")
+        } else {
+            Button("Open", systemImage: "archivebox", action: onOpen)
+                .buttonStyle(.lamp)
+                .accessibilityLabel("Open today's file")
+        }
+    }
+}
+
 private struct TodayCard: View {
     let entry: ColdCaseModel.Entry
-    let compact: Bool
     let streak: Int
     let writing: Double?
     let onOpen: () -> Void
@@ -67,11 +122,9 @@ private struct TodayCard: View {
                 .caseTitleStyle(.title2)
             Text(entry.location)
                 .font(.subheadline.weight(.medium))
-            if !compact {
-                Text(file.meta.tagline)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
+            Text(file.meta.tagline)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
             HStack(spacing: 10) {
                 DifficultyPips(level: entry.difficulty)
                 Text("\(file.suspects.count) suspects · \(file.evidence.count) clues · par \(file.meta.parQuestions)")
@@ -133,8 +186,15 @@ private struct PastDays: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            FileLabel("This week's files")
-            if typeSize.isAccessibilitySize {
+            if !compact { FileLabel("This week's files") }
+            if compact, !typeSize.isAccessibilitySize {
+                HStack(spacing: 6) {
+                    ForEach(entries) { entry in
+                        Button { onOpen(entry) } label: { DayTile(entry: entry, compact: true) }
+                            .buttonStyle(.plain)
+                    }
+                }
+            } else if typeSize.isAccessibilitySize {
                 VStack(spacing: 6) {
                     ForEach(entries) { entry in
                         Button { onOpen(entry) } label: { DayRow(entry: entry) }
@@ -155,14 +215,17 @@ private struct PastDays: View {
 
 private struct DayTile: View {
     let entry: ColdCaseModel.Entry
+    var compact = false
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: compact ? 2 : 4) {
             Text(entry.day.shortWeekday.uppercased())
                 .font(.caption2.monospaced().weight(.semibold))
                 .foregroundStyle(.secondary)
-            Text("\(entry.day.day)")
-                .font(.system(.headline, design: .serif))
+            if !compact {
+                Text("\(entry.day.day)")
+                    .font(.system(.headline, design: .serif))
+            }
             if let record = entry.record {
                 Text(String(repeating: "★", count: record.stars) + String(repeating: "☆", count: 3 - record.stars))
                     .font(.caption2)
@@ -172,7 +235,7 @@ private struct DayTile: View {
                     .padding(.vertical, 3)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 64)
+        .frame(maxWidth: .infinity, minHeight: compact ? 44 : 64)
         .background(Theme.raised.opacity(entry.record == nil ? 0.7 : 0.35), in: RoundedRectangle(cornerRadius: 10))
         .contentShape(RoundedRectangle(cornerRadius: 10))
         .accessibilityElement(children: .ignore)

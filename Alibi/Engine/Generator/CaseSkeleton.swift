@@ -417,8 +417,14 @@ private struct Draft {
     }
 
     private func eventMemory(_ me: Person) -> Memory {
-        let spot = ["right beside the \(short)", "near the back", "by the door", "close to the front"][abs(me.slot.id.hashValueStable) % 4]
-        let text = "I was in \(prizeRoom.phrase) for the \(clock(t0)) \(moment), \(spot). The \(short) was in \(theStand); I'm certain of it."
+        // Each person remembers the moment in their own words.
+        let index = people.firstIndex { $0.id == me.id } ?? 0
+        let spot = ["near the back", "right beside the \(short)", "by the door", "close to the front"][index % 4]
+        let seen = ["The \(short) was in \(theStand); I'm certain of it.",
+                    "Everyone was looking at the \(short) in \(theStand).",
+                    "The \(short) was right there in \(theStand), plain as day.",
+                    "I remember the \(short) catching the light in \(theStand)."][(index + Int(t0 / 5)) % 4]
+        let text = "I was in \(prizeRoom.phrase) for the \(clock(t0)) \(moment), \(spot). \(seen)"
         return memory(me.id, "event", about: "f-event", .truthful(text: text), truth: [at(me.id, prizeRoom.id, t0, t0 + 2)])
     }
 
@@ -438,7 +444,7 @@ private struct Draft {
         var list: [Memory] = [
             memory(c, "motive", about: "f-motive", .truthful(text: fill(motive.view))),
             memory(c, "whereabouts", about: "f-taken", .lie(
-                cover: "Right after the \(moment) I went to \(alibiRoom.phrase), \(activity). I was there until \(clock(tFound)), when I heard people calling from \(prizeRoom.phrase).",
+                cover: "Right after the \(moment) I went to \(alibiRoom.phrase) and spent my time \(activity). I was there until \(clock(tFound)), when I heard people calling from \(prizeRoom.phrase).",
                 admission: "All right, I wasn't in \(alibiRoom.phrase); it had already closed. After the \(moment) I stayed behind in \(prizeRoom.phrase) on my own for a while, and then I went to \(hidingRoom.phrase).",
                 brokenBy: alibiBreakers), cover: cover, truth: truth),
             memory(c, "alibi", about: "f-closed", .lie(
@@ -657,11 +663,6 @@ private struct Draft {
                                      prizeRoom: template.prizeRoom, hidingRoom: hiding.room, hidingContainer: hiding.container,
                                      hidingTitle: hiding.title)
     }
-}
-
-private extension String {
-    /// A hash that does not change between launches (Swift's `hashValue` is seeded per process).
-    var hashValueStable: Int { Int(truncatingIfNeeded: ColdCaseRandom.hash(self) >> 1) }
 }
 
 // MARK: - Prose helpers

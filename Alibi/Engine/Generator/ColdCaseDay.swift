@@ -81,6 +81,11 @@ struct ColdCaseDay: Hashable, Comparable, Codable, Sendable, CustomStringConvert
         "\(Self.weekdayNames[isoWeekday - 1]) \(day) \(Self.monthNames[month - 1])"
     }
 
+    /// "Wed 16 Dec".
+    var shortTitle: String {
+        "\(shortWeekday) \(day) \(Self.monthNames[month - 1].prefix(3))"
+    }
+
     /// "Wed".
     var shortWeekday: String { String(Self.weekdayNames[isoWeekday - 1].prefix(3)) }
 
