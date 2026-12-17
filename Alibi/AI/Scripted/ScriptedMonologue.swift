@@ -59,7 +59,7 @@ struct ScriptedMonologue: Monologuing {
         case .pinFrom(_, let name, let topic):
             "What \(surname(name)) told me about \(topic) is worth more than I gave it credit for. Pin it before it fades."
         case .reviewAndDecide(let items):
-            "The \(MonologuePlanner.list(items)). Lay them side by side and they tell one story. Time to read it."
+            "\(MonologuePlanner.capitalizedFirst(MonologuePlanner.theList(items))). Lay them side by side and they tell one story. Time to read it."
         case .take(let item, let room):
             if let room { "The \(item) is in the \(room). It belongs in my pocket, not on the furniture." }
             else { "The \(item) is out there somewhere. It belongs in my pocket, not on the furniture." }
@@ -74,7 +74,7 @@ struct ScriptedMonologue: Monologuing {
         case .pin(_, let name, let topic):
             "\(surname(name)) sang a different tune about \(topic). Pin that statement to the notebook, word for word."
         case .accuse(_, let name, let cite):
-            "It's \(name). Name \(surname(name)), and lay down the \(MonologuePlanner.list(cite)). That's the whole of it."
+            "It's \(name). Name \(surname(name)), and lay down \(MonologuePlanner.theList(cite)). That's the whole of it."
         }
     }
 

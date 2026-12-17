@@ -117,6 +117,7 @@ struct ThinkButton: View {
                 .padding(.vertical, 4)
             }
             .buttonStyle(.bordered)
+            .buttonBorderShape(.roundedRectangle(radius: 12))
             .tint(strength == .answer ? Theme.alarm : Theme.accent)
             .disabled(!monologue.canThink(in: store) || store.isAnswering)
             .accessibilityLabel("Think it over: \(strength.title)")

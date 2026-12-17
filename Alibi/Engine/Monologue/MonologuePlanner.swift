@@ -110,7 +110,7 @@ enum MonologueLead: Sendable, Hashable {
         case .pinFrom(_, let name, let topic):
             "What \(name) said about \(topic) belongs in the notebook. Pin it."
         case .reviewAndDecide(let items):
-            "The \(MonologuePlanner.list(items)) already tell the story. Read them together and decide."
+            "\(MonologuePlanner.capitalizedFirst(MonologuePlanner.theList(items))) already \(items.count == 1 ? "tells" : "tell") the story. Read the notebook again and decide."
         case .take(let item, let room):
             if let room { "Take the \(item) from the \(room)." } else { "Find the \(item) and take it." }
         case .ask(_, let name, let topic):
@@ -121,7 +121,7 @@ enum MonologueLead: Sendable, Hashable {
         case .pin(_, let name, let topic):
             "Pin \(name)'s statement about \(topic) to the notebook."
         case .accuse(_, let name, let cite):
-            "Accuse \(name), and cite the \(MonologuePlanner.list(cite))."
+            "Accuse \(name), and cite \(MonologuePlanner.theList(cite))."
         }
     }
 }
@@ -309,6 +309,16 @@ enum MonologuePlanner {
     static func clip(_ s: String, _ n: Int) -> String {
         let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.count <= n ? trimmed : String(trimmed.prefix(n - 1)) + "…"
+    }
+
+    /// "the a, the b and the c".
+    static func theList(_ items: [String]) -> String {
+        list(items.map { "the " + $0 })
+    }
+
+    static func capitalizedFirst(_ text: String) -> String {
+        guard let first = text.first else { return text }
+        return first.uppercased() + text.dropFirst()
     }
 
     /// "a", "a and b", "a, b and c".
