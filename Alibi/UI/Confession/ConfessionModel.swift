@@ -62,7 +62,9 @@ import Observation
     /// paper waits for this, so the two endings play one after the other.
     func holdsTheStage(in store: GameStore) -> Bool {
         guard Self.applies(to: store) else { return false }
-        return key != Self.key(for: store) || line == nil
+        // `line` is read first so a view asking this always observes it: `key` is not observed, and when it
+        // was checked first a view that asked before speaking began never saw the line arrive.
+        return line == nil || key != Self.key(for: store)
     }
 
     // MARK: Speaking
