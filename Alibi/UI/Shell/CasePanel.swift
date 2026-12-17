@@ -21,8 +21,11 @@ struct CasePanel: View {
             .padding(.horizontal)
             .padding(.bottom, 8)
             Divider()
+            // minHeight 0 and clipping let the tab content shrink below its insets (pressure meter, composer)
+            // at the 96 pt peek, so the header and tabs stay in view instead of being pushed off the top.
             content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
+                .clipped()
         }
         .background(Theme.panel)
     }
