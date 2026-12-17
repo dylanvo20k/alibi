@@ -95,3 +95,32 @@ struct ProminentLampButtonStyle: PrimitiveButtonStyle {
 extension PrimitiveButtonStyle where Self == ProminentLampButtonStyle {
     static var lamp: ProminentLampButtonStyle { ProminentLampButtonStyle() }
 }
+
+/// The second action beside a lamp button: a raised night capsule with light text, the same height.
+struct QuietLampButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        QuietBody(configuration: configuration)
+    }
+
+    private struct QuietBody: View {
+        var configuration: Configuration
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            configuration.label
+                .foregroundStyle(.primary)
+                .fontWeight(.semibold)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 10)
+                .frame(minHeight: 50)
+                .background(Theme.raised.opacity(configuration.isPressed ? 0.65 : 1), in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.07)))
+                .opacity(isEnabled ? 1 : 0.45)
+                .contentShape(Capsule())
+        }
+    }
+}
+
+extension ButtonStyle where Self == QuietLampButtonStyle {
+    static var quietLamp: QuietLampButtonStyle { QuietLampButtonStyle() }
+}

@@ -4,6 +4,7 @@ import SwiftUI
 /// scene. Compact width: the content of the one bottom sheet, which also hosts the examine card.
 struct PanelHost: View {
     @Environment(GameStore.self) private var store
+    @Environment(FrontDesk.self) private var desk
     /// Compact width shows the examine card here; regular width shows it over the scene.
     var hostsExamineCard: Bool
 
@@ -27,9 +28,7 @@ struct PanelHost: View {
     @ViewBuilder private var content: some View {
         switch store.phase {
         case .title, .cabinet:
-            ScrollView {
-                HomeCard().padding()
-            }
+            FrontOfHousePanel()
         case .briefing:
             ScrollView {
                 BriefingCard().padding()
@@ -44,7 +43,9 @@ struct PanelHost: View {
                 CasePanel()
             }
         case .verdict:
-            if store.isRevealComplete {
+            if desk.campaign.pendingWrongVerdict {
+                WrongCulpritPanel()
+            } else if store.isRevealComplete {
                 VerdictView()
             } else {
                 RevealPanel()

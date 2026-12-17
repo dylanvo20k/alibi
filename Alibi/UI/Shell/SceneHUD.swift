@@ -4,6 +4,7 @@ import SwiftUI
 /// Top-leading and inside the safe area, clear of the outer display's camera housing on the right.
 struct SceneHUD: View {
     @Environment(GameStore.self) private var store
+    @Environment(FrontDesk.self) private var desk
     @State private var overdue = false
 
     /// After this long with clues still missing, the counter starts to pulse (PLAN-3D 1.5).
@@ -11,6 +12,7 @@ struct SceneHUD: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            CoachBanner()
             if store.phase == .investigation {
                 let progress = store.evidenceProgress
                 let missing = progress.found < progress.total
@@ -18,8 +20,9 @@ struct SceneHUD: View {
                      text: "Evidence \(progress.found)/\(progress.total)",
                      emphasized: missing && overdue)
                     .accessibilityLabel("Evidence found: \(progress.found) of \(progress.total)")
-                if progress.found == 0, store.examining == nil, store.selectedSuspect == nil {
-                    Chip(systemImage: "hand.tap", text: "Tap the display case", emphasized: false)
+                if progress.found == 0, store.examining == nil, store.selectedSuspect == nil, desk.campaign.hints,
+                   store.features.meta.step(caseFile: store.caseFile) == nil {
+                    Chip(systemImage: "hand.tap", text: "Tap anything that glints", emphasized: false)
                 }
                 OverheardChip()
                 if store.isJudging {

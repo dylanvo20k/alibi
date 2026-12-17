@@ -16,6 +16,10 @@ struct StageHost: View {
     var isSplit: Bool
     var onTap: @MainActor (SceneTarget) -> Void
     @State private var homeCardHeight: CGFloat = 0
+    @State private var wordmarkHeight: CGFloat = 0
+    @State private var examineCardHeight: CGFloat = 0
+    @State private var hudHeight: CGFloat = 0
+    @Environment(FrontDesk.self) private var desk
     @Environment(RewindModel.self) private var rewind: RewindModel?
     @State private var rewindBarHeight: CGFloat = 0
 
@@ -43,6 +47,7 @@ struct StageHost: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             } else {
                 SceneHUD()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hudHeight = $0 }
                     .padding(.horizontal)
                     .padding(.top, 8)
             }
@@ -58,13 +63,15 @@ struct StageHost: View {
             if isSplit, store.phase == .investigation, let evidence = store.examining {
                 ExamineCard(evidence: evidence)
                     .frame(maxWidth: 520)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { examineCardHeight = $0 }
                     .padding()
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .overlay(alignment: .bottom) {
             if !isSplit, store.phase.isOutsideCase {
-                FloatingHomeCard(height: $homeCardHeight, width: $homeCardWidth, beside: homeCardBeside)
+                FloatingFrontOfHouse(bottomHeight: $homeCardHeight, topHeight: $wordmarkHeight,
+                                     width: $homeCardWidth, beside: homeCardBeside)
             }
         }
         .animation(reduceMotion ? nil : .snappy, value: store.examining)
@@ -74,7 +81,8 @@ struct StageHost: View {
         if let blueprint, !StageLaunch.usesStub {
             SceneStageView(blueprint: blueprint, snapshot: StageLaunch.snapshot(stageSnapshot),
                            options: StageOptions(covered: coverage.covered, reduceMotion: reduceMotion,
-                                                 frozen: StageLaunch.frozen || store.isSuspended, rewind: rewindFrame,
+                                                 frozen: StageLaunch.frozen || store.isSuspended || desk.isPauseOpen,
+                                                 rewind: rewindFrame,
                                                  reconstruction: reconstruction?.playback),
                            accessibility: store.sceneAccessibility,
                            onTap: { if !isRewinding, reconstruction?.isPlaying != true { onTap($0) } })
@@ -115,61 +123,26 @@ struct StageHost: View {
         if reconstruction?.isPlaying == true, captionHeight > 0 {
             occlusions.append(CGRect(x: 0, y: 0, width: full.width, height: insets.top + 8 + captionHeight))
         }
-        let showsHomeCard = !isSplit && store.phase.isOutsideCase
-        if showsHomeCard, homeCardBeside, homeCardWidth > 0 {
-            let width = homeCardWidth + FloatingHomeCard.sideMargin + insets.trailing
+        let home = !isSplit && store.phase.isOutsideCase
+        if home, homeCardBeside, homeCardWidth > 0 {
+            let width = homeCardWidth + FloatingFrontOfHouse.sideMargin + insets.trailing
             occlusions.append(CGRect(x: full.width - width, y: 0, width: width, height: full.height))
         }
-        let floating = showsHomeCard && !homeCardBeside ? homeCardHeight + insets.bottom : 0
+        let floating = home && !homeCardBeside ? homeCardHeight + insets.bottom : 0
+        // Split: the floating examine card sits over the bottom of the scene, so the close-up frames above it.
+        let examining = isSplit && store.phase == .investigation && store.examining != nil
+            ? examineCardHeight + 32 : 0
         // In compact width the accusation sheet opens at its medium detent over the lineup.
         let accusing = !isSplit && store.accusationOpen
             ? (store.accusationSheetHeight > 0 ? store.accusationSheetHeight + insets.bottom : full.height * 0.5) : 0
-        let panel = min(max(sheetHeight > 0 ? sheetHeight + insets.bottom : 0, floating, accusing), full.height * 0.6)
+        let panel = min(max(sheetHeight > 0 ? sheetHeight + insets.bottom : 0, floating, accusing, examining),
+                        full.height * 0.6)
         let rewindBar = isRewinding ? rewindBarHeight + 4 : 0
-        return StageCoverage.compute(size: full, topInset: insets.top + rewindBar, bottomPanel: panel, occlusions: occlusions)
-    }
-}
-
-/// Compact width: the title card floats over the bottom of the night exterior.
-private struct FloatingHomeCard: View {
-    @Binding var height: CGFloat
-    @Binding var width: CGFloat
-    var beside: Bool
-
-    static let sideMargin: CGFloat = 12
-
-    var body: some View {
-        if beside {
-            GeometryReader { proxy in
-                ScrollView { card }
-                    .scrollBounceBehavior(.basedOnSize)
-                    .background(Theme.panel.opacity(0.94), in: RoundedRectangle(cornerRadius: 24))
-                    .frame(width: min(380, proxy.size.width * 0.46))
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-                    .padding(.vertical, 8)
-                    .padding(.trailing, Self.sideMargin)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-            }
-        } else {
-            bottom
-        }
-    }
-
-    private var bottom: some View {
-        VStack {
-            Spacer(minLength: 120)
-            ViewThatFits(in: .vertical) {
-                card.fixedSize(horizontal: false, vertical: true)
-                ScrollView { card }
-            }
-            .background(Theme.panel.opacity(0.94), in: RoundedRectangle(cornerRadius: 24))
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 8)
-        }
-    }
-
-    private var card: some View {
-        HomeCard(compact: true).padding(20)
+        let wordmark = home && !homeCardBeside && desk.screen == .title ? wordmarkHeight : 0
+        // While a tutorial tip is up, shots frame below the HUD so the tip never covers the subject.
+        let coaching = !isRewinding && store.phase == .investigation && !store.accusationOpen
+            && store.features.meta.step(caseFile: store.caseFile) != nil ? hudHeight + 8 : 0
+        return StageCoverage.compute(size: full, topInset: insets.top + rewindBar + wordmark + coaching,
+                                     bottomPanel: panel, occlusions: occlusions)
     }
 }

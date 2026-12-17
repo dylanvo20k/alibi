@@ -6,6 +6,7 @@ import SwiftUI
 struct GameShellView: View {
     @Environment(GameStore.self) private var store
     @Environment(DetectiveMonologue.self) private var monologue
+    @Environment(FrontDesk.self) private var desk
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var detent: PresentationDetent = .medium
     @State private var sheetHeight: CGFloat = 0
@@ -38,6 +39,7 @@ struct GameShellView: View {
             .toolbarVisibility(store.phase.isOutsideCase ? .hidden : .automatic, for: .navigationBar)
             .toolbar { toolbar }
         }
+        .frontSheets(isActive: !showsSheet)
         .environment(reconstruction)
         .environment(morningPaper)
         .environment(rewind)
@@ -55,9 +57,11 @@ struct GameShellView: View {
                 .environment(morningPaper)
                 .environment(rewind)
                 .environment(monologue)
+                .environment(desk)
+                .frontSheets(isActive: true)
         }
         .confirmationDialog("Restart the case?", isPresented: $confirmRestart, titleVisibility: .visible) {
-            Button("Restart", role: .destructive, action: store.restart)
+            Button("Restart", role: .destructive, action: desk.restartCase)
         } message: {
             Text("Your notebook and every conversation will be cleared.")
         }
@@ -105,6 +109,7 @@ struct GameShellView: View {
             // An overheard conversation is staged in the present; the rewind takes the stage instead.
             if open, store.overheard?.isPresented == true { store.overheard?.isPresented = false }
         }
+        .onChange(of: stagedCaseID) { prepareLayout() }
         .task {
             prepareLayout()
             #if DEBUG
@@ -125,7 +130,7 @@ struct GameShellView: View {
         case .title, .cabinet: ""
         case .briefing: "Briefing"
         case .investigation: store.caseFile?.title ?? ""
-        case .verdict: "Verdict"
+        case .verdict: reconstruction.isPlaying ? "" : "Verdict"
         }
     }
 
@@ -136,10 +141,17 @@ struct GameShellView: View {
         store.handleSceneTap(target)
     }
 
-    /// Builds the diorama once (it is the same for the whole launch) and gives the store its layout, for
-    /// stepping back to a room and for the room list.
+    /// The case whose diorama is staged: the open case, else the one the front of house shows.
+    private var stagedCaseID: String? {
+        store.caseFile?.id ?? desk.stagedCaseID
+    }
+
+    /// Builds the staged case's diorama when it changes and gives the store its layout, for stepping back to
+    /// a room and for the room list. The stage swaps a blueprint with a different case behind a fade (KIT).
     private func prepareLayout() {
-        guard blueprint == nil, let caseFile = store.caseFile ?? store.availableCases().first,
+        let cases = store.availableCases()
+        guard let caseFile = store.caseFile ?? cases.first(where: { $0.id == stagedCaseID }) ?? cases.first,
+              blueprint?.caseID != caseFile.id,
               let built = DioramaCatalog.blueprint(for: caseFile) else { return }
         blueprint = built
         store.sceneLayout = built.layout
@@ -154,7 +166,7 @@ struct GameShellView: View {
         case .briefing:
             if !BriefingCard.isResuming(store) {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(action: store.restart) {
+                    Button(action: desk.closeCase) {
                         Label("Close Case", systemImage: "xmark")
                     }
                 }
@@ -200,6 +212,9 @@ struct GameShellView: View {
                 }
             }
             ToolbarOverflowMenu {
+                Button { desk.isPauseOpen = true } label: {
+                    Label("Pause", systemImage: "pause")
+                }
                 if monologue.isEnabled {
                     Button {
                         store.dismissExamine()
@@ -229,8 +244,8 @@ struct GameShellView: View {
                     }
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    Button(action: store.restart) {
-                        Label("Play Again", systemImage: "arrow.counterclockwise")
+                    Button { desk.leaveForCases(from: store.caseFile?.id) } label: {
+                        Label("Cases", systemImage: "books.vertical")
                     }
                 }
                 .visibilityPriority(.high)
