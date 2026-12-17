@@ -34,7 +34,7 @@ with another diorama author's.
 ## 3. The grid
 
 One wing, `aurora` ("The Aurora Limited"), origin `[-6.5, 0, 0]`, columns `0.6, 2.3, 2.45, 2.6, 2.5, 2.0,
-0.55` (13.0 m, the wing limit), two storeys of 1.0 m. **The rooms all sit on storey 1; storey 0 and the two
+0.54` (12.99 m, inside the 13 m wing limit), two storeys of 1.0 m. **The rooms all sit on storey 1; storey 0 and the two
 end columns are left empty on purpose.** The builder puts the plinth under the lowest floor (`origin.y`), so
 the empty storey is the metre of air under the car where the bogies, wheels and rails go, and the empty end
 columns widen the plinth for the points lamp and the drift. The car floor is at y = 1.0, its walls reach 3.8.
@@ -90,8 +90,8 @@ strings in `paper`), about 0.6 m long. Home: the violin case on the berth (`priz
 `display` sized to the case's well so the restored violin lies in it). Hidden: the bread bin
 (`hidingRoom = galley`, `hiddenIn = breadBin`). The bin is the prize's container only, so it gets no tap box.
 
-**Theme row** (`sleeper`): night `0x0C1526`, floor `0x112A2B`, wall `0x1A4445` (teal), trim `0xD2CBAE`
-(cream), plywood `0xB8915F`, walnut `0x5C3322`, velvet `0x86283B` (claret), lampWarm `0xFFB35C`, moon
+**Theme row** (`sleeper`): night `0x0C1526`, floor `0x112A2B`, wall `0x173D3F` (teal), trim `0xD2CBAE`
+(cream), plywood `0xC29C68`, walnut `0x5C3322`, velvet `0x86283B` (claret), lampWarm `0xFFB35C`, moon
 `0xB5C9F2`. Checked by test: floor < wall < trim in luminance with the same steps the observatory keeps; the
 three coats have 3:1 against the themed wall; plywood has 4:1 against it; the cream trim is far less
 saturated than brass, so trim never reads as a tap target.
