@@ -39,6 +39,9 @@ struct AppEnvironment {
             gate = .requiresIntelligence(reason)
         }
         let awaits = awaitsModel(mode: mode, forced: forced, previewing: previewing, isDebugBuild: isDebugBuild)
+        if isDebugBuild, value(after: continueArgument, in: arguments).map(isTruthy) == true {
+            try? store.continueLastGame()
+        }
         return AppEnvironment(store: store, gate: gate, awaitsModel: awaits)
     }
 
@@ -71,9 +74,11 @@ struct AppEnvironment {
 
     nonisolated static let savesArgument = "-AlibiSaves"
     nonisolated static let resetArgument = "-AlibiResetProgress"
+    nonisolated static let continueArgument = "-AlibiContinue"
 
     /// Saves live in Application Support. Debug only: `-AlibiSaves memory` keeps them in memory (UI tests,
-    /// screenshots, autoplay), and `-AlibiResetProgress YES` starts from a clean slate.
+    /// screenshots; the default with `-AlibiAutoplay` unless `-AlibiSaves file`), `-AlibiResetProgress YES`
+    /// starts from a clean slate, and `-AlibiContinue YES` opens the newest save at launch.
     static func saveStore(_ arguments: [String], isDebugBuild: Bool) -> any SaveStoring {
         guard isDebugBuild else { return FileSaveStore() }
         if usesMemorySaves(arguments) { return MemorySaveStore() }
@@ -83,7 +88,11 @@ struct AppEnvironment {
     }
 
     nonisolated static func usesMemorySaves(_ arguments: [String]) -> Bool {
-        value(after: savesArgument, in: arguments) == "memory" || arguments.contains("-AlibiAutoplay")
+        switch value(after: savesArgument, in: arguments) {
+        case "memory": true
+        case "file": false
+        default: arguments.contains("-AlibiAutoplay")
+        }
     }
 
     nonisolated private static func value(after flag: String, in arguments: [String]) -> String? {

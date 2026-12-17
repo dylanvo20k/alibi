@@ -75,9 +75,9 @@ extension GameStore {
     /// A cold case (SF5): played like any other but never saved or counted in campaign progress.
     func play(generated caseFile: CaseFile, diorama: DioramaSpec) {
         leaveCase()
-        begin(caseFile, modifiers: [])
         isGeneratedCase = true
         generatedDiorama = diorama
+        begin(caseFile, modifiers: [])
     }
 
     func open(caseID: String, resume: Bool, modifiers: CaseModifiers, checkUnlock: Bool) throws {

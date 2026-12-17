@@ -137,8 +137,11 @@ func sceneDidBecomeInactive(); func sceneDidBecomeActive(); func handleMemoryWar
 func register(_ feature: any GameFeature)     // merged features that live outside the hub
 ```
 
-Kept for the current UI until UI moves over: `availableCases()`, `startCase(id:)` (= `play(caseID:resume:false
-,modifiers:[])` without the unlock check, so the debug autoplay still runs), `restart()` (= `backToTitle()`).
+Kept for the current UI until UI moves over: `availableCases()`, `startCase(id:)` (a fresh start without the
+unlock check, replacing any save, so the debug autoplay stays deterministic), `restart()` (= `backToTitle()`).
+Also: `resumeSave(of:)` resumes any case file from its save without the campaign checks (tests, and a later
+path for generated cases), `lastScore` (the display card of the one rating, including a reopen),
+`hintsAllowed`, `tellsEnabled`, `participants`, `flushSaves()`.
 
 `send(approach:)` waits for ENG's `Approach`; INT adds the parameter at the call site of `run`.
 
@@ -211,6 +214,12 @@ the model becomes available it calls `store.adoptProvider(_:)` with a live provi
 case is in progress, otherwise at the next case start or return to the title, so a running interview never
 changes voice mid-sentence. `store.mode` follows, so the "for now" notice goes away.
 
+### Launch switches (Debug only; Release ignores them)
+
+`-AlibiSaves memory|file` (memory is the default under `-AlibiAutoplay`, so screenshots and UI tests start
+clean), `-AlibiResetProgress YES` (wipe at launch), `-AlibiContinue YES` (open the newest save at launch, for
+QA and screenshots of a resumed game until the title's Continue exists).
+
 ## 9. Scene director
 
 `revealStopsAfterAccused`: beat `accused` holds (focus `.reveal(.accused)`, prize hidden, no culprit shown)
@@ -230,6 +239,7 @@ focused room's wing (`layout.roomWing`).
   the lifecycle.
 - `LifecycleTests`: backgrounding during a stream cancels, refunds, puts the text back and saves; memory
   warning keeps the selected interrogator.
+- `AppEnvironmentTests`: the saves switches, Release always on files, who keeps waiting for the model.
 - `SaveResumeWalkthroughTests`: the five bundled walkthroughs through the store; after every move save,
   rebuild a new store from the same directory, resume, continue; compare notebook (normalised: kinds,
   evidence, claims, contradiction pairs), questions left, `recall` for every topic of every suspect, feature
@@ -245,7 +255,12 @@ focused room's wing (`layout.roomWing`).
 - SGT: `ReconstructionReplayButton`'s confirmed "Show the Solution" should call `store.showSolution()`
   (it keeps `director.requestSolution()`); the monologue should register itself with `store.register(_:)` and
   respect `store.hintsAllowed`.
-- KIT, AU: freeze the stage and duck audio while `store.isSuspended`.
+- KIT, AU: the stage now freezes while `store.isSuspended` (one-word change in `UI/Shell/StageHost.swift`,
+  `frozen: StageLaunch.frozen || store.isSuspended`); AU should duck or suspend on `suspended`/`resumed`.
+- UI: `CaseScoreCard` (in `UI/Monologue/`, SGT) should read `store.lastScore` so a reopened case shows its
+  capped stars; `CaseScore.score(caseFile:state:)` still works but scores as never reopened.
+- Integrator: UI tests launch with `-AlibiSaves memory` so a save left by one test does not change the next
+  (the shipped `startCase` path starts fresh anyway).
 - ENG: `SuspectMind.snapshot()` / `init(suspect:caseFile:restoring:)` (then `MindArchive` switches); modifiers
   on caps are applied by the store through `CaseModifiers.questionCap` and a capped `CaseFile` copy, so
   `GameState` needs no modifier parameter; `GameState.reopen` is not needed (the store keeps the pre-verdict
