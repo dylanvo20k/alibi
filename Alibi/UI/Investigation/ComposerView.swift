@@ -20,6 +20,7 @@ struct ComposerView: View {
             status(left: left, name: name, canAsk: canAsk)
             HStack(alignment: .bottom, spacing: 10) {
                 presentButton(enabled: enabled)
+                VoiceButton()
                 TextField(canAsk ? "Ask a question" : "No questions left",
                           text: $store.draft, axis: .vertical)
                     .lineLimit(1...4)

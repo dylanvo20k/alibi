@@ -73,6 +73,7 @@ struct StageHost: View {
                                                  frozen: StageLaunch.frozen, rewind: rewindFrame,
                                                  reconstruction: reconstruction?.playback),
                            onTap: { if !isRewinding, reconstruction?.isPlaying != true { onTap($0) } })
+            .stageDropTarget()
         } else if StageLaunch.usesStub {
             StageStub(caseFile: store.caseFile, snapshot: store.stagedSceneSnapshot, coverage: coverage, onTap: onTap)
         } else {

@@ -13,6 +13,7 @@ struct RootView: View {
                 // A new game starts from home (and restart returns there): fresh hints.
                 if old == .home || new == .home { monologue.reset() }
             }
+            .deviceFeatures()
             .modifier(ForcedLayout())
             .preferredColorScheme(.dark)
             .tint(Theme.accent)
