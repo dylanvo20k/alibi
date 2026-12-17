@@ -27,13 +27,15 @@ final class FullGameUITests: XCTestCase {
         XCTAssertTrue(open.waitForExistence(timeout: 10))
         sleep(2)
         snap("cases")
-        app.swipeLeft()
+        // Swipe the case card itself: on a tall phone the middle of the screen is the diorama, not the carousel.
+        let card = open.frame
+        swipeCard(above: card, left: true)
         sleep(2)
         snap("cases-locked")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'to unlock'")).firstMatch.exists
                       || app.otherElements.matching(NSPredicate(format: "label CONTAINS 'to unlock'")).firstMatch.exists,
                       "Case 2 should be locked on a fresh campaign")
-        app.swipeRight()
+        swipeCard(above: card, left: false)
         sleep(2)
         XCTAssertTrue(open.waitForExistence(timeout: 5))
         open.tap()
@@ -175,6 +177,16 @@ final class FullGameUITests: XCTestCase {
         app.launchArguments = ["-AlibiForceScripted", "YES"] + extra
         app.launch()
         XCUIDevice.shared.orientation = .portrait
+    }
+
+    /// Drags across the case card that sits just above the button frame `below` (the card's text is one
+    /// element, so the drag goes by coordinates).
+    private func swipeCard(above below: CGRect, left: Bool) {
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let y = below.minY - 140
+        let from = origin.withOffset(CGVector(dx: left ? below.maxX - 30 : below.minX + 30, dy: y))
+        let to = origin.withOffset(CGVector(dx: left ? below.minX + 30 : below.maxX - 30, dy: y))
+        from.press(forDuration: 0.05, thenDragTo: to)
     }
 
     private func snap(_ name: String) {
