@@ -130,6 +130,100 @@ import simd
     }
 }
 
+/// Shots of every diorama: close-ups that never look through the floor above (QA-8), wings, and 44 pt targets on
+/// the smallest display.
+@Suite struct ShotPlannerKitTests {
+    typealias Covered = ShotPlanner.Covered
+    /// The iPhone Duo's outer display, the smallest the game runs on (466 x 678 pt).
+    static let duoOuter = SIMD2<Float>(466, 678)
+
+    static func blueprints() throws -> [SceneBlueprint] {
+        [StageFixtures.shippedBlueprint(), try KitFixtures.blueprint()]
+    }
+
+    /// QA-8: the key-log and coat-ticket close-ups looked through the upper floor's slab. Every close-up of a
+    /// thing in a room now sees it under that room's ceiling, with or without the sheet.
+    @Test func closeUpsSeeTheirTargetUnderTheCeiling() throws {
+        for b in try Self.blueprints() {
+            let l = b.layout
+            var focuses: [CameraFocus] = l.evidence.keys.map { .evidence($0) } + l.suspects.keys.map { .suspect($0) }
+            focuses += l.containers.keys.map { .container($0) } + [.reveal(.prizeFound)]
+            for focus in focuses {
+                guard let room = ShotPlanner.room(of: focus, layout: l), let box = l.rooms[room] else { continue }
+                for covered in [Covered(), Covered(bottom: 0.45), Covered(bottom: 0.6)] {
+                    for aspect: Float in [390.0 / 844.0, 466.0 / 678.0, 440.0 / 956.0] {
+                        let shot = ShotPlanner.shot(for: focus, layout: l, aspect: aspect, covered: covered)
+                        #expect(ShotPlanner.clearsCeiling(shot, room: box), "\(b.caseID) \(focus) \(covered.bottom)")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test func theTwoQA8CloseUpsLookUnderTheSlab() {
+        let l = StageFixtures.shippedBlueprint().layout
+        for id in ["key-log", "coat-ticket"] {
+            let shot = ShotPlanner.shot(for: .evidence(EvidenceID(rawValue: id)), layout: l, aspect: 440.0 / 956.0,
+                                        covered: Covered(bottom: 0.45))
+            let camera = ShotPlanner.cameraPosition(shot)
+            let room = l.rooms[l.evidenceRoom[EvidenceID(rawValue: id)]!]!
+            let ceiling = room.center.y + room.size.y / 2
+            let front = room.center.z + room.size.z / 2
+            let t = (front - shot.target.z) / (camera.z - shot.target.z)
+            #expect(camera.z <= front || shot.target.y + (camera.y - shot.target.y) * t < ceiling - 0.1, "\(id)")
+        }
+    }
+
+    @Test func wideShotsFrameTheActiveWing() throws {
+        let l = try KitFixtures.blueprint().layout
+        for wing in l.wings {
+            for focus in [CameraFocus.overview, .title] {
+                let boxes = ShotPlanner.composition(for: focus, layout: l, wing: wing).boxes
+                #expect(boxes == [l.wingBounds[wing]!], "\(focus) \(wing.rawValue)")
+            }
+            let lineup = ShotPlanner.composition(for: .lineup, layout: l, wing: wing).boxes
+            let here = l.suspects.filter { l.roomWing[l.suspectRoom[$0.key]!] == wing }
+            #expect(Set(lineup.map(\.center.x)) == Set(here.values.map(\.center.x)))
+        }
+        // One wing: the whole model, as before.
+        let h = StageFixtures.shippedBlueprint().layout
+        #expect(ShotPlanner.composition(for: .overview, layout: h, wing: h.wings.first).boxes == [h.bounds])
+    }
+
+    /// PLAN-GAME 8.6: every tap target of every wing (suspects, evidence, containers) and every guest spot is on
+    /// screen in that wing's overview on the Duo's outer display, and the effective target is at least 44 pt.
+    @Test func everyWingsTargetsAreTappableOnTheSmallestDisplay() throws {
+        let size = Self.duoOuter, aspect = size.x / size.y
+        for b in try Self.blueprints() {
+            let l = b.layout
+            for wing in l.wings {
+                let shot = ShotPlanner.shot(for: .overview, layout: l, aspect: aspect, covered: Covered(), wing: wing)
+                func inWing(_ room: RoomID?) -> Bool { l.wings.count == 1 || room.flatMap { l.roomWing[$0] } == wing }
+                for item in BlueprintWalk.interactables(b.root) {
+                    let room: RoomID?
+                    switch item.target {
+                    case .suspect(let s): room = l.suspectRoom[s]
+                    case .evidence(let e): room = l.evidenceRoom[e]
+                    case .container(let c): room = l.containerRoom[c]
+                    default: continue
+                    }
+                    guard inWing(room) else { continue }
+                    let p = try #require(ShotPlanner.project(item.center, shot: shot, aspect: aspect))
+                    let v = ShotPlanner.viewPoint(ndc: p, viewSize: size)
+                    #expect(v.x > 0 && v.x < size.x && v.y > 0 && v.y < size.y, "\(b.caseID) \(item.target) on screen")
+                    let projected = BlueprintWalk.projectedSize(item, shot: shot, viewSize: size)
+                    let effective = max(min(projected.x, projected.y), 2 * StageCoordinator.snapRadius)
+                    #expect(effective >= 44, "\(b.caseID) \(item.target): \(projected)")
+                }
+                for (id, spot) in l.guestSpot where inWing(l.suspectRoom[id]) {
+                    let p = try #require(ShotPlanner.project(spot, shot: shot, aspect: aspect))
+                    #expect(abs(p.x) < 1 && abs(p.y) < 1, "\(b.caseID) guest spot of \(id.rawValue) on screen")
+                }
+            }
+        }
+    }
+}
+
 /// The shipped diorama, built from the shipped case (bundle first, then the source tree).
 enum StageFixtures {
     static func shippedBlueprint(filePath: String = #filePath) -> SceneBlueprint {
@@ -141,7 +235,7 @@ enum StageFixtures {
                 .deletingLastPathComponent().appendingPathComponent("Alibi/Resources/Cases/halley-lens.json")
             caseFile = try! CaseRepository.decode(Data(contentsOf: url))
         }
-        return SceneBuilder.halleyLens(caseFile: caseFile)
+        return DioramaCatalog.blueprint(for: caseFile)!
     }
 }
 
