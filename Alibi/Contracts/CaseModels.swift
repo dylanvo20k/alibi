@@ -13,6 +13,53 @@ struct CaseFile: Codable, Sendable, Identifiable {
     var contradictions: [AuthoredContradiction]
     var solution: Solution
     var questionsPerSuspect: Int         // 10 in the MVP case
+    var meta: CaseMeta = .unlisted       // campaign data (PLAN-GAME 8.2); generated cases use order 0
+}
+
+/// Campaign data for a case. The generator emits every field, so `Codable` stays synthesized.
+struct CaseMeta: Codable, Sendable, Hashable {
+    var order: Int                       // 1-based campaign position; 0 for generated or unlisted cases
+    var revision: Int                    // bump when IDs or the solution change; invalidates saves
+    var location: String
+    var tagline: String                  // at most 60 characters
+    var difficulty: Int                  // 1...5
+    var tellAllowed: Bool
+    var parQuestions: Int                // total across suspects; 0 means no par
+    var isTutorial: Bool
+    var clockStart: Int                  // minutes after midnight that `Fact.minute` counts from
+    var clockEnd: Int
+    var audio: CaseAudio
+
+    /// For hand-built fixtures that are not part of the campaign.
+    static let unlisted = CaseMeta(order: 0, revision: 0, location: "", tagline: "", difficulty: 1, tellAllowed: true,
+                                   parQuestions: 0, isTutorial: false, clockStart: 19 * 60, clockEnd: 23 * 60,
+                                   audio: CaseAudio(rooms: [:], voices: [:]))
+}
+
+/// Per-case sound, as tags the audio layer maps to instruments. The game never names an instrument.
+struct CaseAudio: Codable, Sendable, Hashable {
+    enum RoomTone: String, Codable, Sendable { case hall, study, service, machinery, stage, glass, vault, carriage, outdoors }
+    enum VoiceTag: String, Codable, Sendable { case cello, clarinet, vibraphone, oboe, horn, harp, viola, bassoon }
+    var rooms: [String: RoomTone]        // room ID (the diorama's `RoomID` raw value)
+    var voices: [String: VoiceTag]       // `SuspectID` raw value
+}
+
+/// How a suspect responds to the way they are asked (SF1). Read by the engine, never by the model.
+enum Temperament: String, Codable, Sendable { case opensToWarmth, yieldsToPressure, steady }
+
+/// Someone in a room for a span of minutes (same origin as `Fact.minute`). Spans are half-open;
+/// `from == to` is one minute long.
+struct Whereabouts: Codable, Sendable, Hashable {
+    var who: SuspectID
+    var room: String                     // the diorama's `RoomID` raw value
+    var from: Int
+    var to: Int
+}
+
+/// A memory whose truth also opens with rapport (SF1). Until the engine reads rapport, content emits the
+/// memory as a `withhold` with stand-in proofs (see `content/caselib.py`, `EMIT_GUARDED_POLICY`).
+struct GuardedMemory: Codable, Sendable, Hashable {
+    var opensAt: Int                     // rapport threshold, 1...4
 }
 
 struct Topic: Codable, Sendable, Identifiable {
@@ -27,6 +74,8 @@ struct Fact: Codable, Sendable, Identifiable {
     var place: String?
     var text: String                     // third person
     var topics: [TopicID]
+    var room: String? = nil              // the diorama room, when the fact happens in one
+    var who: [SuspectID] = []            // suspects the fact places or moves, in order of mention
 }
 
 struct Suspect: Codable, Sendable, Identifiable {
@@ -42,6 +91,7 @@ struct Persona: Codable, Sendable {
     var voice: String                    // one or two sentences for the instructions
     var demeanor: String
     var openers: [String]                // scripted path flavor, e.g. "Look, ..."
+    var temperament: Temperament = .steady
 }
 
 struct FallbackLines: Codable, Sendable {
@@ -55,6 +105,9 @@ struct Memory: Codable, Sendable, Identifiable {
     var topic: TopicID
     var about: FactID?
     var policy: LiePolicy
+    var coverPlaces: [Whereabouts] = []  // where the first-heard story puts people
+    var truthPlaces: [Whereabouts] = []  // where the truth puts them
+    var guarded: GuardedMemory? = nil
 }
 
 enum LiePolicy: Codable, Sendable {
@@ -73,6 +126,8 @@ struct Evidence: Codable, Sendable, Identifiable {
     var title: String
     var detail: String
     var availableAtStart: Bool
+    var isDecoy: Bool = false            // looks like evidence, proves and breaks nothing
+    var whereabouts: [Whereabouts] = []  // what the item itself records about who was where
 }
 
 struct AuthoredContradiction: Codable, Sendable {
@@ -88,6 +143,8 @@ struct Solution: Codable, Sendable {
     var narrative: String                // the reveal, at most 80 words
     var requiredProof: [ProofGroup]
     var groupsNeededToSolve: Int         // 2 in the MVP case
+    var confession: String = ""          // the culprit's words after a proven case, at most 60 words
+    var nonConfession: String = ""       // after a weak case
 }
 
 struct ProofGroup: Codable, Sendable, Identifiable {

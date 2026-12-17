@@ -260,9 +260,11 @@ enum EngineFixtures {
     }
 
     @Test func idsDecodeFromPlainStrings() throws {
-        let json = #"{"id":"m1","topic":"t","about":"f","policy":{"lie":{"cover":"c","admission":"a","brokenBy":[{"evidence":{"_0":"e"}},{"claim":{"_0":"x/truth"}}]}}}"#
+        let json = #"{"id":"m1","topic":"t","about":"f","policy":{"lie":{"cover":"c","admission":"a","brokenBy":[{"evidence":{"_0":"e"}},{"claim":{"_0":"x/truth"}}]}},"coverPlaces":[{"who":"s","room":"r","from":1,"to":2}],"truthPlaces":[]}"#
         let memory = try JSONDecoder().decode(Memory.self, from: Data(json.utf8))
         #expect(memory.id == MemoryID(rawValue: "m1"))
+        #expect(memory.coverPlaces.first?.who == SuspectID(rawValue: "s"))
+        #expect(memory.guarded == nil)
         #expect(memory.breakingProofs == [EngineFixtures.ev("e"), EngineFixtures.cl("x/truth")])
         let encoded = try JSONEncoder().encode(SuspectID(rawValue: "vance"))
         #expect(String(decoding: encoded, as: UTF8.self) == #""vance""#)
