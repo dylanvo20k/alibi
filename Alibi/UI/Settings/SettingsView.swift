@@ -20,13 +20,16 @@ struct SettingsView: View {
                     Label("Hints", systemImage: "lightbulb")
                 }
                 ToneSettings()
-                VoiceSettings()
             } header: {
                 Text("Play")
             } footer: {
                 Text(SettingsCopy.hintsFooter(cases: desk.campaign.cases))
             }
             .listRowBackground(Theme.cardBackground)
+
+            // A section of its own: nested in "Play", its header and footer would render as plain rows.
+            VoiceSettings()
+                .listRowBackground(Theme.cardBackground)
 
             if let tutorial = desk.campaign.cases.first(where: \.meta.isTutorial) {
                 Section {
