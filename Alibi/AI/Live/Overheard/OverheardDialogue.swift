@@ -81,7 +81,7 @@ struct OverheardDialogue: Eavesdropping {
                 }
             }
             let text = output.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !text.isEmpty, !PromptEcho.isEcho(text),
+            if !text.isEmpty, !PromptEcho.isEcho(text, speakers: speakers(beat), partnerLine: partner),
                guardrail.violations(in: text, allowed: allowed, caseEntities: caseEntities) == nil {
                 return (text, .model)
             }
@@ -89,6 +89,11 @@ struct OverheardDialogue: Eavesdropping {
         }
         partial(beat.fallback)
         return (beat.fallback, .fallback(.guardFailed))
+    }
+
+    /// The first names the line prompts use as labels.
+    private func speakers(_ beat: OverheardBeat) -> [String] {
+        [beat.speaker, beat.listener].compactMap(suspect).map { SuspectPromptBuilder.firstName(of: $0.name) }
     }
 
     private func suspect(_ id: SuspectID) -> Suspect? {
