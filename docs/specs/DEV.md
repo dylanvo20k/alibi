@@ -166,7 +166,7 @@ in that pose, so a card crosses the fold onto a figure. No DEV view draws across
 | `-AlibiHinge closed / half:<degrees> / open` | Pretends a hinge reading. |
 | `-AlibiDropDemo <suspect>` | Shows the drop ring on that figure. |
 
-## 5. Tests (`AlibiTests/Device/`, 48)
+## 5. Tests (`AlibiTests/Device/`, 47)
 
 - `VoiceDraftTests`: compose, tidy and question marks, clipping, volatile replacement, vocabulary.
 - `VoiceModelTests` (fake engine and permissions): nothing asked before turning on; prepare then ask
