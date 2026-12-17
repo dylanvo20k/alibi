@@ -1,5 +1,6 @@
 // App/MonologueFeature.swift
-// The inner monologue hint: its feature flag and the voice for the current AI mode.
+// The inner monologue hint (the Sergeant, SF4) and the confession (SF8): the feature flag and the voices for
+// the current AI mode.
 import Foundation
 
 enum MonologueFeature {
@@ -20,6 +21,14 @@ enum MonologueFeature {
         switch mode {
         case .live: LiveMonologue(caseFile: caseFile)
         case .scripted: ScriptedMonologue()
+        }
+    }
+
+    /// The culprit's voice after the verdict: live when the model plays the suspects, the authored line otherwise.
+    nonisolated static func makeConfessor(mode: AIMode, caseFile: CaseFile) -> any Confessing {
+        switch mode {
+        case .live: LiveConfession(caseFile: caseFile)
+        case .scripted: ScriptedConfession()
         }
     }
 }

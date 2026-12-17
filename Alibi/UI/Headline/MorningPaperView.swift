@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The verdict panel's way into the morning paper: a button that opens the front page in a sheet. It waits
-/// for the evening's replay to finish or be skipped, so the two endings do not compete.
+/// for the evening's replay and then the culprit's confession, so the endings come one at a time.
 struct MorningPaperButton: View {
     @Environment(GameStore.self) private var store
     @Environment(ReconstructionDirector.self) private var director: ReconstructionDirector?
@@ -12,8 +12,25 @@ struct MorningPaperButton: View {
         director?.holdsTheStage(outcome: store.state?.verdict?.rules.outcome, hasLayout: store.sceneLayout != nil) ?? false
     }
 
+    private var confession: ConfessionModel { store.features.confession }
+
     var body: some View {
         if HeadlineFeature.isEnabled, let press, store.state?.verdict != nil, !replayHoldsTheStage {
+            if confession.holdsTheStage(in: store) {
+                // The confession section starts it; starting here too keeps the paper reachable if no host
+                // shows the confession.
+                if store.isRevealComplete {
+                    Color.clear.frame(height: 0)
+                        .task(id: ConfessionModel.key(for: store)) { confession.begin(for: store) }
+                }
+            } else {
+                button(press)
+            }
+        }
+    }
+
+    private func button(_ press: MorningPaperPress) -> some View {
+        Group {
             Button { isPresented = true } label: {
                 Label("Read the Morning Paper", systemImage: "newspaper")
                     .frame(maxWidth: .infinity)
