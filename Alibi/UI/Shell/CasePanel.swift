@@ -55,15 +55,20 @@ struct CasePanel: View {
 /// The lines that stay visible at the sheet's peek: who you are talking to and what they last said.
 private struct PanelHeader: View {
     @Environment(GameStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            HStack(alignment: .firstTextBaseline) {
+            // At accessibility sizes the count moves under the title, so the title gets the full width.
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+            layout {
                 Text(title)
                     .font(.headline)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                Spacer()
+                if !typeSize.isAccessibilitySize { Spacer() }
                 Text(trailing)
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
