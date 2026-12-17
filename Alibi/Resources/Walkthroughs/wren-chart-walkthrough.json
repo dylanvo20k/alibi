@@ -21,11 +21,18 @@
       "order-book": "the drawer of the workshop bench",
       "watermark": "behind the frame's backing board"
     },
+    "containers": {
+      "deposit-receipt": "catalogueDeskDrawer",
+      "dispatch-label": "labelDrawer",
+      "order-book": "workshopBenchDrawer",
+      "watermark": "frameBacking"
+    },
     "prize": {
       "name": "The Wren Chart",
       "home": "gallery",
       "hidden": "packingRoom",
-      "container": "a map tube labelled for tomorrow's carrier"
+      "container": "a map tube labelled for tomorrow's carrier",
+      "containerID": "mapTube"
     }
   },
   "pending": [],
@@ -77,7 +84,8 @@
       "tone": "pressing",
       "expect": [
         "vane-whereabouts/cover"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "present",
@@ -91,6 +99,9 @@
       "breaks": [
         "vane-whereabouts",
         "vane-corridor"
+      ],
+      "opens": [
+        "vane-buyer"
       ]
     },
     {
@@ -105,7 +116,16 @@
       "expect": [
         "finch-post/deflection",
         "finch-reason/deflection"
-      ]
+      ],
+      "opens": []
+    },
+    {
+      "move": "ask",
+      "suspect": "finch",
+      "text": "How long have you kept the porters' lodge?",
+      "tone": "warm",
+      "expect": [],
+      "opens": []
     },
     {
       "move": "confront",
@@ -115,11 +135,12 @@
           "_0": "vane-corridor/admission"
         }
       },
-      "tone": "neutral",
+      "tone": "warm",
       "breaks": [
         "finch-post",
         "finch-reason"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "pin",
@@ -136,7 +157,8 @@
       "tone": "neutral",
       "breaks": [
         "sorel-strongroom"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "pin",
@@ -149,7 +171,8 @@
       "tone": "pressing",
       "expect": [
         "harrow-order/cover"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "present",
@@ -162,6 +185,9 @@
       "tone": "pressing",
       "breaks": [
         "harrow-order"
+      ],
+      "opens": [
+        "harrow-sighting"
       ]
     },
     {
@@ -176,7 +202,16 @@
       "expect": [
         "pike-copy/cover",
         "pike-collected/deflection"
-      ]
+      ],
+      "opens": []
+    },
+    {
+      "move": "ask",
+      "suspect": "pike",
+      "text": "Tell me about your workshop.",
+      "tone": "warm",
+      "expect": [],
+      "opens": []
     },
     {
       "move": "confront",
@@ -186,11 +221,12 @@
           "_0": "harrow-order/admission"
         }
       },
-      "tone": "neutral",
+      "tone": "warm",
       "breaks": [
         "pike-copy",
         "pike-collected"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "pin",
@@ -207,7 +243,8 @@
       "tone": "neutral",
       "breaks": [
         "sorel-facsimile"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "pin",
@@ -224,7 +261,8 @@
       "tone": "neutral",
       "breaks": [
         "sorel-buyer"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "accuse",

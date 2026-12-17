@@ -77,7 +77,8 @@ enum EngineFixtures {
     @Test func undiscoverableEvidenceMakesShippedCaseUnsolvable() throws {
         let c = try EngineFixtures.shippedHalley()
         #expect(!validator.validate(c).isEmpty)
-        #expect(!validator.validate(c, discoverable: [EvidenceID(rawValue: "display-case")]).isEmpty)
+        // The sale memo alone leaves Park's key story closed for good.
+        #expect(!validator.validate(c, discoverable: [EvidenceID(rawValue: "sale-memo")]).isEmpty)
     }
 
     @Test func shippedCaseShape() throws {
@@ -89,7 +90,7 @@ enum EngineFixtures {
         #expect(c.questionsPerSuspect == 10)
         #expect(c.solution.groupsNeededToSolve == 2)
         #expect(c.solution.culprit == SuspectID(rawValue: "vance"))
-        for suspect in c.suspects { #expect((6...8).contains(suspect.memories.count)) }
+        for suspect in c.suspects { #expect((6...9).contains(suspect.memories.count)) }
     }
 
     @Test func claimTextsAreShortFirstPersonSpeech() throws {
@@ -198,11 +199,12 @@ enum EngineFixtures {
     }
 
     @Test func costExceedingCapIsReported() throws {
-        // Only reachable through a long chain: vance-archive needs park-keys first, then vance.
+        // Both groups need their own presentation to Vance (the till log, then Park's admission), and
+        // Vance has one question.
         let c = EngineFixtures.mutate(try EngineFixtures.halley()) { c in
             c.questionsPerSuspect = 1
             c.solution.requiredProof = [
-                ProofGroup(id: .opportunity, anyOf: [EngineFixtures.cl("vance-archive/admission")]),
+                ProofGroup(id: .opportunity, anyOf: [EngineFixtures.cl("vance-whereabouts/admission")]),
                 ProofGroup(id: .means, anyOf: [EngineFixtures.cl("vance-keys/admission")]),
             ]
         }
@@ -210,8 +212,13 @@ enum EngineFixtures {
     }
 
     @Test func cheapestSolveFitsOneMovePerSuspect() throws {
-        // Reference solve: till log to Vance, key log to Park, cite the sale memo.
-        let c = EngineFixtures.mutate(try EngineFixtures.halley()) { $0.questionsPerSuspect = 1 }
+        // Reference solve: till log to Vance, key log to Park, cite the sale memo. Off the campaign, so
+        // the row and par do not apply.
+        let c = EngineFixtures.mutate(try EngineFixtures.halley()) { c in
+            c.questionsPerSuspect = 1
+            c.meta.order = 0
+            c.meta.parQuestions = 0
+        }
         #expect(validator.validate(c) == [])
     }
 

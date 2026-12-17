@@ -839,13 +839,7 @@
             "withhold": {
               "deflection": "My money's my own affair, and there's little enough of it.",
               "admission": "I owe a man in Brennick more than a year's wages, and he isn't a patient man. He said Corran Junction, tonight, or not at all.",
-              "unlockedBy": [
-                {
-                  "evidence": {
-                    "_0": "telegram"
-                  }
-                }
-              ]
+              "unlockedBy": []
             }
           },
           "coverPlaces": [],
@@ -1038,13 +1032,7 @@
             "withhold": {
               "deflection": "A hook is a hook. I can't say I've studied it.",
               "admission": "That hook hangs in plain view of the galley counter. Whoever works in there would know when my key was on it.",
-              "unlockedBy": [
-                {
-                  "evidence": {
-                    "_0": "key-hook"
-                  }
-                }
-              ]
+              "unlockedBy": []
             }
           },
           "coverPlaces": [],

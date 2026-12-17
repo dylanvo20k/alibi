@@ -1,29 +1,72 @@
 import Foundation
 
-/// The whole game in progress. Codable so save and resume is cheap later.
+/// The whole game in progress. Codable, so a save is this value plus the minds' snapshots.
 struct GameState: Codable, Sendable {
+    /// Questions `CaseModifiers.shortLeash` takes from every suspect's cap.
+    static let shortLeashPenalty = 3
+
     private(set) var notebook: [NotebookEntry]              // starts with availableAtStart evidence
     private(set) var transcripts: [SuspectID: [ChatMessage]]
     private(set) var questionsLeft: [SuspectID: Int]
     private(set) var verdict: Verdict?
     /// Inner monologue hints taken this case.
     private(set) var hints: MonologueBudget
+    /// The replay modifiers this game was started with (PLAN-GAME 1.3).
+    private(set) var modifiers: CaseModifiers
+    /// Questions each suspect started with, after modifiers.
+    private(set) var questionCap: Int
 
-    init(caseFile: CaseFile) {
+    init(caseFile: CaseFile, modifiers: CaseModifiers = []) {
+        let cap = Self.questionCap(for: caseFile, modifiers: modifiers)
         notebook = caseFile.evidence.filter(\.availableAtStart).map {
             NotebookEntry(id: UUID(), content: .evidence($0.id))
         }
         transcripts = Dictionary(caseFile.suspects.map { ($0.id, []) }, uniquingKeysWith: { first, _ in first })
-        questionsLeft = Dictionary(caseFile.suspects.map { ($0.id, max(0, caseFile.questionsPerSuspect)) },
-                                   uniquingKeysWith: { first, _ in first })
+        questionsLeft = Dictionary(caseFile.suspects.map { ($0.id, cap) }, uniquingKeysWith: { first, _ in first })
         verdict = nil
         hints = MonologueBudget()
+        self.modifiers = modifiers
+        questionCap = cap
     }
 
-    /// Records a hint the player took. Nil when none are left or the case is closed.
+    /// Questions per suspect for a case under the given modifiers. `shortLeash` takes three, never below one.
+    static func questionCap(for caseFile: CaseFile, modifiers: CaseModifiers) -> Int {
+        let base = max(0, caseFile.questionsPerSuspect)
+        guard modifiers.contains(.shortLeash), base > 0 else { return base }
+        return max(1, base - shortLeashPenalty)
+    }
+
+    /// Questions asked of one suspect so far (refunded replies excluded).
+    func questionsUsed(by suspect: SuspectID) -> Int {
+        guard let left = questionsLeft[suspect] else { return 0 }
+        return max(0, questionCap - left)
+    }
+
+    /// Questions asked across every suspect.
+    var questionsUsed: Int {
+        questionsLeft.keys.reduce(0) { $0 + questionsUsed(by: $1) }
+    }
+
+    /// Records a hint the player took. Nil when none are left, the case is closed, or the game is played
+    /// `alone` (no hints).
     mutating func takeHint(_ strength: HintStrength) -> Int? {
-        guard verdict == nil else { return nil }
+        guard verdict == nil, !modifiers.contains(.alone) else { return nil }
         return hints.spend(strength)
+    }
+
+    /// True when `reopen()` would reopen the case: the verdict named the wrong culprit and the game is not
+    /// played `oneShot`.
+    var canReopen: Bool {
+        verdict?.rules.outcome == .wrongCulprit && !modifiers.contains(.oneShot)
+    }
+
+    /// D4: after a wrong culprit, takes the verdict back so the investigation goes on. The notebook,
+    /// transcripts, questions and hints stay as they were. Returns false (and changes nothing) otherwise.
+    @discardableResult
+    mutating func reopen() -> Bool {
+        guard canReopen else { return false }
+        verdict = nil
+        return true
     }
 
     func hasCollected(_ evidence: EvidenceID) -> Bool {

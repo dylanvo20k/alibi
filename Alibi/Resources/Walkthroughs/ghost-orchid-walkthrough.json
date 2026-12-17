@@ -18,11 +18,17 @@
       "pen": "the moss of a gallery planter",
       "pot-ring": "under a sack on the potting bench"
     },
+    "containers": {
+      "share-cert": "judgesCoat",
+      "pen": "galleryPlanter",
+      "pot-ring": "pottingSack"
+    },
     "prize": {
       "name": "The ghost orchid",
       "home": "orchidRoom",
       "hidden": "pottingShed",
-      "container": "the cold frame, under a bell jar"
+      "container": "the cold frame, under a bell jar",
+      "containerID": "coldFrame"
     }
   },
   "pending": [],
@@ -66,7 +72,8 @@
       "tone": "pressing",
       "expect": [
         "osei-orchid-room/deflection"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "present",
@@ -80,6 +87,9 @@
       "breaks": [
         "osei-orchid-room",
         "osei-tube"
+      ],
+      "opens": [
+        "osei-cuff"
       ]
     },
     {
@@ -93,7 +103,18 @@
       "tone": "warm",
       "expect": [
         "webb-fernery/cover"
-      ]
+      ],
+      "opens": []
+    },
+    {
+      "move": "ask",
+      "suspect": "webb",
+      "text": "Tell me about the ferns you look after.",
+      "tone": "warm",
+      "expect": [
+        "webb-ferns/truth"
+      ],
+      "opens": []
     },
     {
       "move": "confront",
@@ -103,11 +124,12 @@
           "_0": "osei-tube/admission"
         }
       },
-      "tone": "neutral",
+      "tone": "warm",
       "breaks": [
         "webb-fernery",
         "webb-gallery"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "pin",
@@ -120,7 +142,8 @@
       "tone": "neutral",
       "expect": [
         "reyes-whereabouts/cover"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "confront",
@@ -134,7 +157,8 @@
       "breaks": [
         "reyes-whereabouts",
         "reyes-gallery"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "pin",
@@ -151,7 +175,8 @@
       "tone": "neutral",
       "breaks": [
         "reyes-cold-frame"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "ask",
@@ -160,7 +185,8 @@
       "tone": "pressing",
       "expect": [
         "quill-whereabouts/cover"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "present",
@@ -173,6 +199,9 @@
       "tone": "pressing",
       "breaks": [
         "quill-whereabouts"
+      ],
+      "opens": [
+        "quill-photo"
       ]
     },
     {
