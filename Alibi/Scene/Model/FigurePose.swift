@@ -4,9 +4,14 @@ import Foundation
 import simd
 
 /// Proportions shared by `FigureBuilder` (meshes and joint rest positions) and the pose tables (hand targets).
-/// Body space: origin at the feet, +Y up, the figure faces +Z, its left hand is at +X.
+/// Body space: origin at the feet, +Y up, the figure faces +Z, its left hand is at +X. A rig is a pure function
+/// of the figure's look (`FigureSpec(look:)`); a figure's `heightScale` is applied to the whole rig node, so
+/// rigs stay in unscaled body space.
 struct FigureRig: Hashable, Sendable {
-    enum Habit: Hashable, Sendable { case glasses, keys, bowTie }
+    /// The evasive gesture (PLAN-GAME 4.3).
+    enum Habit: String, CaseIterable, Hashable, Sendable {
+        case glasses, keys, bowTie, wringHands, checkWatch, smoothHair
+    }
 
     var height: Float
     var headRadius: Float
@@ -46,28 +51,40 @@ struct FigureRig: Hashable, Sendable {
     /// Body-space position of the head centre.
     var headCentreInBody: SIMD3<Float> { [0, neck + headCenter, 0] }
 
-    static func rig(for suspect: SuspectID) -> FigureRig {
-        switch suspect.rawValue {
-        case "vance":
-            // Tallest, narrow, long coat. Rolled chart under the left arm.
-            return FigureRig(height: 1.80, headRadius: 0.255, neck: 1.33, bodyRadius: 0.31, handRadius: 0.072,
-                             handRest: [0.27, 0.80, 0.07], propHand: .handL, propRest: [0.25, 0.95, 0.06],
-                             habit: .glasses)
-        case "park":
-            // Shortest, round. Torch in the right hand, keys at the left hip.
-            return FigureRig(height: 1.52, headRadius: 0.225, neck: 1.09, bodyRadius: 0.34, handRadius: 0.075,
-                             handRest: [0.40, 0.62, 0.06], propHand: .handR, propRest: [-0.40, 0.62, 0.06],
-                             habit: .keys)
-        case "bell":
-            // Broad shoulders tapering down. Flute in the right hand, raised.
-            return FigureRig(height: 1.66, headRadius: 0.24, neck: 1.22, bodyRadius: 0.32, handRadius: 0.074,
-                             handRest: [0.36, 0.72, 0.08], propHand: .handR, propRest: [-0.33, 0.86, 0.16],
-                             habit: .bowTie)
-        default:
-            return FigureRig(height: 1.65, headRadius: 0.24, neck: 1.22, bodyRadius: 0.30, handRadius: 0.072,
-                             handRest: [0.33, 0.72, 0.07], propHand: .handR, propRest: [-0.33, 0.72, 0.1],
-                             habit: .bowTie)
-        }
+    /// A plain mid-height rig for figures nobody registered (test cards, unknown suspects).
+    static let standard = FigureRig(height: 1.65, headRadius: 0.24, neck: 1.22, bodyRadius: 0.30, handRadius: 0.072,
+                                    handRest: [0.33, 0.72, 0.07], propHand: .handR, propRest: [-0.33, 0.72, 0.1],
+                                    habit: .bowTie)
+
+    /// The rig the builder registered for a suspect (most recent build first), else `standard`.
+    static func rig(for suspect: SuspectID, caseID: String? = nil) -> FigureRig {
+        FigureRigs.shared.rig(for: suspect, caseID: caseID) ?? .standard
+    }
+}
+
+/// The rigs of every figure the diorama builder has made, by case and suspect. The blueprint carries only the
+/// node tree, so the stage looks a figure's rig up here once, when it realizes the figure. Rigs are a pure
+/// function of the look, so registering the same figure twice writes the same value.
+final class FigureRigs: @unchecked Sendable {
+    static let shared = FigureRigs()
+
+    private let lock = NSLock()
+    private var byCase: [String: [SuspectID: FigureRig]] = [:]
+    private var latest: [SuspectID: FigureRig] = [:]
+
+    func register(_ rig: FigureRig, for suspect: SuspectID, caseID: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        byCase[caseID, default: [:]][suspect] = rig
+        latest[suspect] = rig
+    }
+
+    /// The case's rig for the suspect; without a case (or an unknown one), the most recently registered.
+    func rig(for suspect: SuspectID, caseID: String?) -> FigureRig? {
+        lock.lock()
+        defer { lock.unlock() }
+        if let caseID, let rig = byCase[caseID]?[suspect] { return rig }
+        return latest[suspect]
     }
 }
 
@@ -84,8 +101,12 @@ extension FigurePose {
 
     // MARK: Resting pose
 
+    /// The resting pose of a registered suspect (see `FigureRigs`).
     static func resting(mood: Mood, activity: Activity, suspect: SuspectID, subdued: Bool) -> FigurePose {
-        let rig = FigureRig.rig(for: suspect)
+        resting(mood: mood, activity: activity, rig: FigureRig.rig(for: suspect), subdued: subdued)
+    }
+
+    static func resting(mood: Mood, activity: Activity, rig: FigureRig, subdued: Bool) -> FigurePose {
         var p = FigurePose.identity
         let deg: Float = .pi / 180
         let free = rig.freeHand
@@ -115,6 +136,21 @@ extension FigurePose {
                 p[.head].euler = [24 * deg, 14 * deg * side, 0]
             case .bowTie:
                 handTo(free, [side * 0.05, rig.neck - 0.03, 0.19])
+            case .wringHands:
+                // Both hands knot together in front of the waist; the head drops a little.
+                let y = rig.handRest.y + 0.04
+                let z = rig.bodyRadius + rig.handRadius * 0.7
+                handTo(.handL, [0.045, y, z])
+                handTo(.handR, [-0.045, y, z])
+                p[.head].euler.x += 10 * deg
+            case .checkWatch:
+                // The free wrist comes up in front of the chest and the head turns down to it.
+                handTo(free, [side * 0.1, rig.neck - 0.28, rig.bodyRadius + 0.08])
+                p[.head].euler = [20 * deg, 12 * deg * side, 0]
+            case .smoothHair:
+                // The free hand runs over the side of the head.
+                handTo(free, headC + [side * 0.95 * r, 0.35 * r, -0.15 * r])
+                p[.head].euler.z = -8 * deg * side
             }
         case .nervous:
             p[.body].scale = [1.02, 0.96, 1.02]

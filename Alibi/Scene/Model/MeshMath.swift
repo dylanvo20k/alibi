@@ -588,3 +588,39 @@ extension SceneBlueprint {
         return s
     }
 }
+
+// MARK: - What is visible with one wing active (PLAN-GAME 4.5)
+
+extension SceneBlueprint {
+    /// Stats of what is drawn with `activeWing` shown in full: every other wing gives way to its proxy and the
+    /// active wing's proxy is hidden. With a single wing (or nil) this is `stats`.
+    func stats(activeWing: WingID?) -> Stats {
+        var s = Stats(nodes: 0, drawnMeshes: 0, triangles: 0, materials: 0, lights: 0, shadowLights: 0)
+        var materials = Set<MaterialSpec>()
+        let culling = layout.wings.count > 1
+        let active = activeWing ?? layout.wings.first
+        func visit(_ node: NodeSpec) {
+            if culling {
+                switch node.role {
+                case .wing(let id)? where id != active: return
+                case .wingProxy(let id)? where id == active: return
+                default: break
+                }
+            }
+            s.nodes += 1
+            if let shape = node.shape, let material = node.material {
+                s.drawnMeshes += 1
+                s.triangles += MeshMath.estimatedTriangles(shape)
+                materials.insert(material)
+            }
+            if let light = node.light {
+                s.lights += 1
+                if light.castsShadow { s.shadowLights += 1 }
+            }
+            for child in node.children { visit(child) }
+        }
+        visit(root)
+        s.materials = materials.count
+        return s
+    }
+}

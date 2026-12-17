@@ -24,7 +24,10 @@ struct DioramaEnvelope: Sendable {
     /// Two front panels, role `.facade(left:)`, at most 300 triangles together (SF6). Fully open is the cutaway.
     var facade: [NodeSpec] = []
     /// Per wing: shell, roof and lit windows merged into at most 3 meshes and 1,500 triangles (PLAN-GAME 4.5).
+    /// A wing without one gets a generated proxy (its outer box, a roof slab, a lit window per room).
     var proxies: [WingID: [NodeSpec]] = [:]
+    /// Bespoke geometry that belongs to one wing (its roof, its end walls): culled with the wing.
+    var wingNodes: [WingID: [NodeSpec]] = [:]
 }
 
 /// A wing: at most six rooms, at most 13 m wide, 7 m tall and 5.5 m deep.
@@ -131,6 +134,8 @@ struct EvidencePlacement: Sendable {
     var yawDegrees: Float = 0
     var concealedIn: String?              // an `OpeningSpec.id`
     var parts: Parts?                     // a bespoke prop instead of the form, when the case needs one
+    /// Scale of the prop. Default: `PropBuilder.evidenceScale` for a form, 1 for bespoke parts (built to size).
+    var scale: Float?
 }
 
 /// Every case has a prize: missing from its home, hidden in a container somewhere in the diorama.
@@ -141,4 +146,36 @@ struct PrizeSpec: Sendable {
     var home: SIMD3<Float>                // room space
     var hidingRoom: RoomID
     var hiddenIn: String                  // an `OpeningSpec.id`
+    /// Size of the display volume at `home` (`SceneLayout.prizeHome`; `home` is its centre). Default: the
+    /// prize's bounds grown by half.
+    var display: SIMD3<Float>?
+}
+
+extension WingSpec {
+    /// Column boundaries in world x, left to right (one more than there are columns).
+    var boundaries: [Float] {
+        columnWidths.reduce(into: [origin.x]) { $0.append($0.last! + $1) }
+    }
+
+    var width: Float { columnWidths.reduce(0, +) }
+    var height: Float { Float(storeys) * storeyHeight }
+
+    /// World y of a storey's floor top.
+    func floor(storey: Int) -> Float { origin.y + Float(storey) * storeyHeight }
+
+    /// The world x range of the interior of a room spanning `span` columns from `column`: a full wall inside
+    /// the outer columns, half a partition elsewhere. Room space has its origin at the range's centre.
+    func interior(column: Int, span: Int = 1) -> (x0: Float, x1: Float, width: Float) {
+        let b = boundaries, t = RoomBuilder.wallThickness
+        let last = min(column + span, columnWidths.count)
+        let x0 = b[column] + (column == 0 ? t : t / 2)
+        let x1 = b[last] - (last == columnWidths.count ? t : t / 2)
+        return (x0, x1, x1 - x0)
+    }
+
+    /// World position of a room's origin.
+    func roomOrigin(_ room: RoomSpec) -> SIMD3<Float> {
+        let i = interior(column: room.column, span: room.columnSpan)
+        return [(i.x0 + i.x1) / 2, floor(storey: room.storey), origin.z]
+    }
 }

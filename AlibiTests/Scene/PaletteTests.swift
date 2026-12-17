@@ -45,7 +45,9 @@ import Testing
     }
 
     @Test func materialTableFitsTheBudget() {
-        #expect(Palette.materials.count <= 16)
+        // Ten structural materials, three skins and eight coats; one blueprint uses at most 20 (DioramaBudgetTests).
+        #expect(Palette.materials.count == 21)
+        #expect(Palette.coatSlots.allSatisfy { Palette.materials.contains(Palette.coat($0)) })
         #expect(Set(Palette.materials).count == Palette.materials.count)
         #expect(Palette.materials.filter { $0.color == .brass }.allSatisfy { $0.finish == .metal })
         #expect(!Palette.materials.contains { $0.color == .alarm || $0.color == .night })
@@ -62,5 +64,17 @@ import Testing
 
     @Test func noSurfaceIsPureBlack() {
         for m in Palette.materials { #expect(Palette.luminance(m.color) > 0.005, "\(m)") }
+    }
+
+    @Test(arguments: PaletteTheme.allCases)
+    func themedStructuralSlotsKeepTheirRoles(_ theme: PaletteTheme) {
+        // Whatever a theme sets, an empty row falls back to the observatory, so every theme stays usable.
+        for slot in Palette.themedSlots {
+            let v = Palette.rgb(slot, theme: theme)
+            #expect(v.min() >= 0 && v.max() <= 1, "\(theme) \(slot)")
+        }
+        if Palette.row(for: theme).isEmpty {
+            for slot in Palette.themedSlots { #expect(Palette.hex(slot, theme: theme) == Palette.hex(slot)) }
+        }
     }
 }

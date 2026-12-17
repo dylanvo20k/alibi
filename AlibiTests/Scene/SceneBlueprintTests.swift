@@ -9,7 +9,7 @@ import Testing
 
     init() throws {
         caseFile = try EngineFixtures.shippedHalley()
-        blueprint = SceneBuilder.halleyLens(caseFile: caseFile)
+        blueprint = try #require(DioramaCatalog.blueprint(for: caseFile))
     }
 
     // MARK: Helpers
@@ -67,7 +67,7 @@ import Testing
             guard let shape = v.node.shape, let mesh = MeshMath.mesh(for: shape) else { return nil }
             let moving = (v.ancestors + [v.node]).contains { n in
                 switch n.role {
-                case .interactable?,  .prize?, .hidingLid?, .figure?: return true
+                case .interactable?, .prize?, .hidingLid?, .opening?, .figure?: return true
                 default: return n.light != nil
                 }
             }
@@ -129,7 +129,7 @@ import Testing
         #expect(s.nodes <= 350, "nodes \(s.nodes)")
         #expect(s.drawnMeshes <= 150, "draws \(s.drawnMeshes)")
         #expect(s.triangles <= 60_000, "triangles \(s.triangles)")
-        #expect(s.materials <= 16, "materials \(s.materials)")
+        #expect(s.materials <= 20, "materials \(s.materials)")
         #expect(s.lights <= 10, "lights \(s.lights)")
         #expect(s.shadowLights <= 2, "shadow lights \(s.shadowLights)")
     }
@@ -142,9 +142,10 @@ import Testing
         #expect(s.lights == all.filter { $0.node.light != nil }.count)
     }
 
-    @Test func buildsQuicklyAndDeterministically() {
+    @Test func buildsQuicklyAndDeterministically() throws {
+        let spec = try #require(DioramaCatalog.halleyLens())
         let start = Date()
-        let again = SceneBuilder.halleyLens(caseFile: caseFile)
+        let again = DioramaBuilder.blueprint(for: spec, caseFile: caseFile)
         let elapsed = Date().timeIntervalSince(start)
         #expect(again == blueprint)
         #expect(elapsed < 1.0, "build took \(elapsed) s")
@@ -187,8 +188,9 @@ import Testing
         #expect(Set(heights.map { Int($0 * 20) }).count == heights.count)
         let v = l.suspects[SuspectID(rawValue: "vance")]!.size.y, p = l.suspects[SuspectID(rawValue: "park")]!.size.y
         #expect(v > p + 0.2, "Vance is the tallest, Park the shortest")
-        for s in [FigureSpec.vance(), .park(), .bell()] {
-            #expect(abs(s.rig.headRadius * 2 * 3.5 - s.rig.height) < 0.25, "head about 1/3.5 of height")
+        for build in FigureLook.Build.allCases {
+            let base = FigureSpec.base(for: build)
+            #expect(abs(base.headRadius * 2 * 3.5 - base.height) < 0.25, "\(build): head about 1/3.5 of height")
         }
     }
 
@@ -196,13 +198,13 @@ import Testing
         let all = visits()
         #expect(all.filter { $0.node.role == .dioramaRoot }.count == 1)
         #expect(all.filter { $0.node.role == .prize }.count == 1)
-        #expect(all.filter { $0.node.role == .hidingLid }.count == 1)
+        #expect(all.filter { $0.node.role == .opening(blueprint.layout.hidingContainer) }.count == 1)
         #expect(all.filter { $0.node.role == .skyGlow }.count == 1)
         for r in RoomID.halleyLens {
             #expect(all.filter { $0.node.role == .roomShell(r) }.count == 1)
             #expect(all.filter { $0.node.role == .lampGlow(r) }.count == 1)
         }
-        #expect(all.contains { if case .text("PINECREST OBSERVATORY", _, _)? = $0.node.shape { true } else { false } })
+        #expect(all.contains { $0.node.name == "plinth.brass-metal" }, "the stroke-lettered title on the plinth")
         // The sky does not turn with the diorama.
         let sky = all.first { $0.node.name == "sky" }
         #expect(sky != nil && !(sky!.ancestors.contains { $0.role == .dioramaRoot }))
@@ -248,7 +250,7 @@ import Testing
             let allowed = (v.ancestors + [v.node]).contains { n in
                 switch n.role {
                 case .evidenceProp?,  .prize?: return true
-                default: return n.name.hasPrefix("building.")
+                default: return n.name.hasPrefix("building.") || n.name.hasPrefix("plinth.")
                 }
             }
             #expect(allowed, "\(v.node.name) is brass but not evidence, lens or title")
@@ -304,11 +306,12 @@ import Testing
         }
     }
 
-    @Test func emptyCaseStillBuilds() {
+    @Test func emptyCaseStillBuilds() throws {
         var c = caseFile
         c.evidence = []
         c.suspects = []
-        let b = SceneBuilder.halleyLens(caseFile: c)
+        let spec = try #require(DioramaCatalog.halleyLens())
+        let b = try #require(DioramaBuilder.blueprint(for: spec, caseFile: c))
         #expect(b.layout.evidence.isEmpty && b.layout.suspects.isEmpty)
         #expect(b.layout.rooms.count == RoomID.halleyLens.count)
     }
