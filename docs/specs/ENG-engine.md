@@ -14,7 +14,7 @@ Owner: ENG (PLAN-GAME-DELTA section 5). Binding: `docs/PLAN-GAME-DELTA.md` on to
 | `Engine/SolutionPlanner.swift` (new) | `PlanStep`, `SolutionPlanner.plan/cost/chainDepth/chainProfile/citations/question(about:)`. |
 | `Engine/PlannerModel.swift` (new) | The proof-cost and chain-depth fixpoints shared by the planner and the validator. |
 | `Engine/Timeline.swift` (new) | `TimelineSpan`, `TimelineConflict`, `TimelineMark`, `Timeline.spans/conflicts/marks/truth`. |
-| `Engine/CaseValidator.swift` | The PLAN-GAME 5.3 rules moved from `CaseCatalogTests`, waivers, `measure(_:discoverable:)`, the difficulty table. |
+| `Engine/CaseValidator.swift` | The PLAN-GAME 5.3 rules moved from `CaseCatalogTests`: `validate` (hard rules), `audit` (waivable rules and the row), `measure(_:discoverable:)`, `DifficultyRow.campaign`. |
 | `content/caselib.py`, `content/cases/*.py`, `Resources/Cases/`, `Resources/Walkthroughs/` | The guarded flip, Halley's waivers cleared, container IDs, `opens` on walkthrough moves. |
 | `AlibiTests/Engine/` (new) | `ApproachTests`, `MindSnapshotTests`, `SolutionPlannerTests`, `TimelineTests`, `CaseValidatorRuleTests`, `GameStateModifierTests`. |
 | `AlibiTests/Catalog/CaseCatalogTests.swift` | Reads the contract types (no `CaseExtras`); asks the validator; plays the walkthrough and the planner's plan. |
@@ -150,18 +150,22 @@ Pure; notebook in, spans out.
 
 ## 8. Validator (PLAN-GAME 5.3 moved in)
 
-`validate(_:discoverable:waivers: = [])`. Existing checks stay. New:
-- every non-decoy item is used by a proof or group (`unused:<id>`); decoys by none and carry no places;
-- every innocent has a lie or withhold;
+Two layers. `validate(_:discoverable:)` decides whether a case is well formed, fair and solvable; KIT's
+scene test and GEN call it. `audit(_:discoverable:waivers:)` is `validate` plus the rules an author may
+defer with a waiver (the walkthrough's `pending` keys): every non-decoy item is used by a proof or group
+(`unused:<id>`), the setting is at most 60 words (`setting-words`), and campaign cases (`meta.order`
+1...5) match their row of PLAN-GAME 2.2 (`row:<knob>`; `concealed` is diorama data and stays in
+`CaseCatalogTests`). The catalog tests and `build_cases.py` run `audit`.
+
+`validate` keeps the existing checks and adds:
+- decoys are used by no proof and carry no places; every innocent has a lie or withhold;
 - guarded: `opensAt` 1...4, only on a withhold; at difficulty 3 or less no guarded memory is required;
 - whereabouts and fact rooms: known suspect, known room (when the case declares rooms), inside the
   clock; the truth never puts one person in two rooms;
-- confession and non-confession: present, at most 60 words, vocabulary; setting at most 60 words
-  (`setting-words`), claims at most 45, tagline at most 60 characters;
-- reachability, rapport-aware; par (when set) at least 1.25 times the planner's cheapest and at most the
-  cap;
-- campaign cases (`meta.order` 1...5) match their row of PLAN-GAME 2.2 (`row:<knob>`), except
-  `concealed`, which is diorama data and stays in `CaseCatalogTests`.
+- confession and non-confession: present, at most 60 words, vocabulary; claims at most 45 words,
+  tagline at most 60 characters;
+- reachability, rapport-aware, and the caps through the planner; par (when set) at least 1.25 times the
+  planner's cheapest and at most the cap.
 
 `measure(_:discoverable:) -> CaseMeasure` returns the measured row (for `build_cases.py --report` parity,
 GEN and the tests). `CaseCatalogTests` keeps the bundle-level checks (campaign order, voices, staging) and
@@ -172,9 +176,15 @@ plays both the authored walkthrough and the planner's plan.
 - Guarded flip as in section 3. Walkthrough moves carry `opens` (guarded memories the move's approach
   opens); `breaks` lists only what the proof broke. Webb, Finch and Pike get one warm question before
   their confrontation, which is now asked warmly.
-- Halley: Park's guarded memory on the lens (opens at 2, colour), a truthful Bell memory on the archive
-  that sees Vance at 9:05 (the second free clock conflict), the display case as a second proof for
-  Park's key story, the setting trimmed to 60 words. **No waiver is left in any case.**
+- Halley: Park's guarded memory on the coat check (opens at 2; he saw Bell take a camera bag at 8:48,
+  colour for the red herring), a truthful Bell memory on the archive that sees Vance at 9:05 (the
+  second free clock conflict), the setting trimmed to 60 words. `row:guarded`, `row:freeConflicts` and
+  `setting-words` are cleared.
+- **One waiver stays, for the owner to accept: `unused:display-case` (Halley).** The display case is
+  the tutorial's first tap. Any proof use makes it a breaker, and the scene's tell then makes a suspect
+  nervous the moment it is picked up (`SceneDirectorTests.nervousOnlyWhenHoldingAnUnpresentedBreaker`
+  pins this down); a group use would let the tutorial be solved with no questions. The topics of the
+  two new memories were chosen so overheard conversations and existing scene tests stay as they were.
 - Staging: `concealed` keeps its descriptions; new `containers` maps each concealed item to a container
   ID and `prize.containerID` names the hiding place, for DIO (`EvidencePlacement.concealedIn`,
   `SceneLayout.hidingContainer`) and the planner. IDs are camelCase and unique within the case:
@@ -207,7 +217,11 @@ plays both the authored walkthrough and the planner's plan.
    every case stays solvable).
 2. CORE (`Engine/Scoring.swift`): use `GameState.questionsUsed` instead of `questionsPerSuspect -
    questionsLeft`; build `GameState(caseFile:modifiers:)`; honour `reopen()`'s result.
-3. Integrator: `docs/specs/CASE-cases.md` still describes `EMIT_GUARDED_POLICY`; this spec supersedes
-   its guarded section.
+3. Integrator: `docs/specs/CASE-cases.md` and the comment on `GuardedMemory` in
+   `Contracts/CaseModels.swift` still describe `EMIT_GUARDED_POLICY` and stand-in proofs; section 3 here
+   supersedes both (suggested comment: "Opens once rapport reaches `opensAt` and, when the memory lists
+   proofs, one of them has been shown to the suspect.").
+5. Owner: accept the `unused:display-case` waiver (section 9), or pick a proof use for the display case
+   that keeps the tutorial's opening calm.
 4. SGT: rewind and the replay read `Timeline`; monologue leads read `SolutionPlanner` with the executor
    conventions above.
