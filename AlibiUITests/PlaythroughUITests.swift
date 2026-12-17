@@ -195,6 +195,20 @@ final class PlaythroughUITests: XCTestCase {
         topmost("Cancel").tap()
     }
 
+    /// Every close-up, tapped in the scene: each prop must be in view above the sheet.
+    func testCloseUps() throws {
+        begin("closeups")
+        openCase()
+        for (key, item) in [("Evidence: display-case", "Display case"), ("Evidence: till-log", "Gift shop till log"),
+                            ("Evidence: key-log", "Key cabinet log"), ("Evidence: coat-ticket", "Coat-check ticket"),
+                            ("Evidence: sale-memo", "Board sale memo")] {
+            backOut()
+            tapScene(key)
+            snap("examine \(item) from the scene")
+            take(item)
+        }
+    }
+
     private func turn(_ name: String) {
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(3)
