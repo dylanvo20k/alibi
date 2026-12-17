@@ -8,9 +8,27 @@ struct WrongCulpritPanel: View {
     @Environment(FrontDesk.self) private var desk
     @Environment(GameStore.self) private var store
     @State private var confirmSolution = false
+    /// Off only to lay the panel out without a scroll view (tests).
+    var scrolls = true
 
     var body: some View {
-        ScrollView {
+        Group {
+            if scrolls {
+                ScrollView { content }
+            } else {
+                content
+            }
+        }
+        .background(Theme.panel)
+        .confirmationDialog("Show the solution?", isPresented: $confirmSolution, titleVisibility: .visible) {
+            Button("Show the Solution", role: .destructive, action: desk.campaign.showSolution)
+            Button("Not Yet", role: .cancel) {}
+        } message: {
+            Text("You'll see who did it. This case scores no stars and the next stays locked.")
+        }
+    }
+
+    private var content: some View {
             VStack(alignment: .leading, spacing: 18) {
                 FileLabel(store.caseFile?.title ?? "Case")
                 Stamp(text: "Not them", color: Theme.alarm)
@@ -42,14 +60,6 @@ struct WrongCulpritPanel: View {
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .background(Theme.panel)
-        .confirmationDialog("Show the solution?", isPresented: $confirmSolution, titleVisibility: .visible) {
-            Button("Show the Solution", role: .destructive, action: desk.campaign.showSolution)
-            Button("Not Yet", role: .cancel) {}
-        } message: {
-            Text("You'll see who did it. This case scores no stars and the next stays locked.")
-        }
     }
 
     private var headline: String {

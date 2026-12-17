@@ -63,7 +63,7 @@ import Testing
     @Test func linesComeFromTheCase() throws {
         let halley = try UIFixtures.halley()
         let facts = TutorialFacts(examined: true, taken: 1)
-        #expect(TutorialCoach.line(for: .lookAround, caseFile: halley, facts: facts) == "Tap the display case to look closer.")
+        #expect(TutorialCoach.line(for: .lookAround, caseFile: halley, facts: facts) == "Tap the display case.")
         #expect(TutorialCoach.line(for: .findRest, caseFile: halley, facts: facts) == "Four more things are waiting to be found.")
         #expect(TutorialCoach.line(for: .findRest, caseFile: halley, facts: TutorialFacts(taken: 4))
                 == "One more thing is waiting to be found.")

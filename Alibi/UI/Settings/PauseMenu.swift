@@ -23,6 +23,7 @@ struct PauseMenu: View {
                     .padding(.vertical, 4)
                     .accessibilityElement(children: .combine)
                     .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
 
                     Button { desk.isPauseOpen = false } label: {
                         MenuLabel(title: "Resume", systemImage: "play.fill")
@@ -62,6 +63,7 @@ struct PauseMenu: View {
                     }
                 }
                 .listRowBackground(Theme.cardBackground)
+                .tint(.primary)
             }
             .nightPanelBackground()
             .tint(Theme.accent)

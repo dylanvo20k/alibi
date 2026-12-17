@@ -130,7 +130,7 @@ struct GameShellView: View {
         case .home: ""
         case .briefing: "Briefing"
         case .investigation: store.caseFile?.title ?? ""
-        case .verdict: "Verdict"
+        case .verdict: reconstruction.isPlaying ? "" : "Verdict"
         }
     }
 

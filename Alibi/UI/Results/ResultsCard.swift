@@ -8,6 +8,7 @@ struct ResultsCard: View {
     @Environment(GameStore.self) private var store
     @Environment(DetectiveMonologue.self) private var monologue: DetectiveMonologue?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var lit = 0
 
     var body: some View {
@@ -15,13 +16,15 @@ struct ResultsCard: View {
             let summary = ResultsSummary(result: result, hasDecoys: caseFile.evidence.contains(where: \.isDecoy))
             let showsHints = monologue?.isEnabled ?? true
             VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .center) {
+                let header = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .center))
+                header {
                     VStack(alignment: .leading, spacing: 4) {
                         FileLabel("Detective rating")
                         Text(summary.title)
                             .caseTitleStyle(.title2)
                     }
-                    Spacer(minLength: 8)
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
                     StarRow(stars: summary.stars, font: .title2, lit: lit)
                 }
                 VStack(spacing: 0) {
@@ -67,8 +70,24 @@ struct ResultsCard: View {
 
 private struct ResultLineRow: View {
     var line: ResultsSummary.Line
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(line.label).font(.subheadline.weight(.semibold))
+                Text(line.value)
+                    .font(.subheadline)
+                    .foregroundStyle(line.met ? Theme.confirm : .secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 9)
+        } else {
+            row
+        }
+    }
+
+    private var row: some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline) {
                 mark

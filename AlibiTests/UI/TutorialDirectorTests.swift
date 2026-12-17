@@ -134,3 +134,15 @@ import Testing
         #expect(other.facts == TutorialFacts())
     }
 }
+
+@Suite struct RevealCaptionTests {
+    @Test func hidingRoomComesFromTheLayout() throws {
+        let layout = try #require(try DioramaCatalog.blueprint(for: UIFixtures.halley())?.layout)
+        let room = try #require(RevealPanel.hidingRoom(in: layout))
+        #expect(layout.rooms[room] != nil)
+        var named = layout
+        named.hidingRoom = layout.orderedRooms.last
+        #expect(RevealPanel.hidingRoom(in: named) == layout.orderedRooms.last)
+        #expect(RevealPanel.hidingRoom(in: nil) == nil)
+    }
+}

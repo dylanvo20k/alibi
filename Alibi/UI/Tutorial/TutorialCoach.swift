@@ -70,7 +70,7 @@ enum TutorialCoach {
         switch step {
         case .lookAround:
             guard let first = caseFile.evidence.first else { return "Tap anything that glints to look closer." }
-            return "Tap \(article(first.title)) to look closer."
+            return "Tap \(article(first.title))."
         case .take:
             return "Take it. It goes in your notebook."
         case .findRest:
