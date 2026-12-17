@@ -56,8 +56,8 @@ struct Whereabouts: Codable, Sendable, Hashable {
     var to: Int
 }
 
-/// A memory whose truth also opens with rapport (SF1). Until the engine reads rapport, content emits the
-/// memory as a `withhold` with stand-in proofs (see `content/caselib.py`, `EMIT_GUARDED_POLICY`).
+/// A memory whose truth also opens with rapport (SF1). Opens once rapport reaches `opensAt` and, when the
+/// memory lists proofs, one of them has been shown to the suspect.
 struct GuardedMemory: Codable, Sendable, Hashable {
     var opensAt: Int                     // rapport threshold, 1...4
 }
