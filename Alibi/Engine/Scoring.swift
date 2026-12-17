@@ -83,3 +83,23 @@ struct CaseScore: Sendable, Hashable {
     /// The lines behind the stars, so the rating is never a mystery.
     var lines: [String] { [proofLine, evidenceLine, hintLine] }
 }
+
+/// The campaign's result for a finished case (PLAN-GAME 1.3, 8.2). Owned by CORE, which folds `CaseScore` into
+/// it: the par line, reopening and the modifiers are scored here and not yet shown on the verdict screen.
+enum Scoring {
+    static func result(for caseFile: CaseFile, state: GameState, record: PlayRecord) -> CaseResult? {
+        guard let score = CaseScore.score(caseFile: caseFile, state: state) else { return nil }
+        let cap = caseFile.questionsPerSuspect
+        let used = caseFile.suspects.reduce(0) { $0 + max(0, cap - (state.questionsLeft[$1.id] ?? cap)) }
+        let par = caseFile.meta.parQuestions
+        var stars = score.stars
+        if stars == 3, par > 0, used > par { stars = 2 }
+        if record.reopened { stars = min(stars, 2) }
+        if score.outcome == .wrongCulprit { stars = 0 }
+        return CaseResult(caseID: caseFile.id, outcome: score.outcome, stars: stars,
+                          groupsSatisfied: score.provenGroups, groupsTotal: score.totalGroups,
+                          questionsUsed: used, parQuestions: par,
+                          evidenceFound: score.evidenceFound, evidenceTotal: score.evidenceTotal,
+                          reopened: record.reopened, strongestHint: score.strongestHint, modifiers: record.modifiers)
+    }
+}
