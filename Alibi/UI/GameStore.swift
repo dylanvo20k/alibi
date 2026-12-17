@@ -66,6 +66,8 @@ final class GameStore {
     /// so a fold, rotation or size-class change that re-hosts the sheet does not lose them.
     var accusationCited: [UUID] = []
     var accusationTheory = ""
+    /// Height of the open accusation sheet, so the lineup is framed above it.
+    var accusationSheetHeight: CGFloat = 0
     /// Where things stand in the diorama, from the scene blueprint. Used to step back to a room.
     var sceneLayout: SceneLayout?
     /// Advances the reveal beats. Internal so tests can await it.

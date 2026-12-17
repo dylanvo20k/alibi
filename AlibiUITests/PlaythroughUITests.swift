@@ -180,8 +180,15 @@ final class PlaythroughUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Accuse"].waitForExistence(timeout: 10), "The accusation sheet did not open")
         sleep(1)
         lastMatch(app.buttons, "label BEGINSWITH %@", Suspect.vance)?.tap()
-        lastMatch(app.buttons, "label BEGINSWITH %@", "Gift shop till log")?.tap()
+        let form = app.collectionViews.allElementsBoundByIndex.last ?? app.collectionViews.firstMatch
+        var row = lastMatch(app.buttons, "label BEGINSWITH %@", "Gift shop till log")
+        for _ in 0..<6 where row?.isHittable != true {
+            form.swipeUp()
+            row = lastMatch(app.buttons, "label BEGINSWITH %@", "Gift shop till log")
+        }
+        row?.tap()
         snap("accusation filled portrait")
+        XCTAssertTrue(topmost("Accuse").isEnabled, "The accusation was not filled in")
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(3)
         snap("accusation landscape")

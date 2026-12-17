@@ -72,7 +72,8 @@ struct StageHost: View {
         }
         let floating = !isSplit && store.phase == .home ? homeCardHeight + insets.bottom : 0
         // In compact width the accusation sheet opens at its medium detent over the lineup.
-        let accusing = !isSplit && store.accusationOpen ? full.height * 0.5 : 0
+        let accusing = !isSplit && store.accusationOpen
+            ? (store.accusationSheetHeight > 0 ? store.accusationSheetHeight + insets.bottom : full.height * 0.5) : 0
         let panel = min(max(sheetHeight > 0 ? sheetHeight + insets.bottom : 0, floating, accusing), full.height * 0.6)
         return StageCoverage.compute(size: full, topInset: insets.top, bottomPanel: panel, occlusions: occlusions)
     }

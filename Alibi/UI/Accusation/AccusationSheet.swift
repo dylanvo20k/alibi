@@ -3,6 +3,7 @@ import SwiftUI
 /// Name a culprit, cite 1 to 4 notebook items, optionally state a theory.
 struct AccusationSheet: View {
     @Environment(GameStore.self) private var store
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     /// Shared with the scene: tapping a figure in the lineup picks it too.
     private var culprit: SuspectID? { store.accusationCulprit }
@@ -45,7 +46,10 @@ struct AccusationSheet: View {
                 } header: {
                     Text("Who took it?")
                 } footer: {
-                    Text("You can also tap a figure in the lineup.")
+                    // In compact height the sheet covers the whole screen, so there is no lineup to tap.
+                    if verticalSizeClass != .compact {
+                        Text("You can also tap a figure in the lineup.")
+                    }
                 }
                 .listRowBackground(Theme.cardBackground)
 

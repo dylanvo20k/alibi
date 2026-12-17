@@ -15,6 +15,7 @@ struct PanelHost: View {
             // system's dismissal is ignored and the sheet comes back on the new host with its choices.
             .sheet(isPresented: Binding(get: { store.accusationOpen }, set: { _ in })) {
                 AccusationSheet()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { store.accusationSheetHeight = $0 }
                     .presentationDetents([.medium, .large])
                     .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                     .presentationBackground(Theme.panel)
