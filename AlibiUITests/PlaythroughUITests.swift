@@ -407,15 +407,30 @@ final class PlaythroughUITests: XCTestCase {
 
     // MARK: Scene
 
+    /// What VoiceOver reads for each scene target, keyed by the engine's IDs that the scenarios use.
+    private static let sceneNames: [String: String] = [
+        "Suspect: vance": "Dr. Imogen Vance", "Suspect: park": "Theo Park", "Suspect: bell": "Marcus Bell",
+        "Evidence: display-case": "Display case", "Evidence: till-log": "Gift shop till log",
+        "Evidence: key-log": "Key cabinet log", "Evidence: coat-ticket": "Coat-check ticket",
+        "Evidence: sale-memo": "Board sale memo",
+        "Room: domeRoom": "Dome Room", "Room: archive": "Archive", "Room: reception": "Reception Hall",
+        "Room: giftShop": "Gift Shop", "Room: keyNook": "Key Nook", "Room: eastStairs": "East Stairs",
+    ]
+
+    /// The diorama's accessibility element for a scene target ("Suspect: park" finds "Theo Park").
+    private func sceneElement(_ key: String) -> XCUIElement {
+        app.otherElements[Self.sceneNames[key] ?? key].firstMatch
+    }
+
     /// A coordinate tap on a scene target, found through the diorama's accessibility elements
-    /// ("Suspect: park", "Evidence: till-log", "Room: archive").
+    /// (keys like "Suspect: park", "Evidence: till-log", "Room: archive"; see `sceneNames`).
     private func tapScene(_ label: String, offset: CGVector? = nil) {
         lowerSheet()
-        var target = app.otherElements[label].firstMatch
+        var target = sceneElement(label)
         if !target.waitForExistence(timeout: 5) {
             // Out of this shot (its label then reads "…, off screen"): pull back to the overview first.
             backOut()
-            target = app.otherElements[label].firstMatch
+            target = sceneElement(label)
         }
         XCTAssertTrue(target.waitForExistence(timeout: 10), "\(label) is not in the scene")
         let frame = target.frame
@@ -438,7 +453,7 @@ final class PlaythroughUITests: XCTestCase {
             "Room: keyNook": ("Evidence: key-log", CGVector(dx: 46, dy: -16)),
         ]
         guard let (anchor, offset) = anchors[label] else { return nil }
-        let frame = app.otherElements[anchor].firstMatch.frame
+        let frame = sceneElement(anchor).frame
         return CGPoint(x: frame.midX + offset.dx, y: frame.midY + offset.dy)
     }
 

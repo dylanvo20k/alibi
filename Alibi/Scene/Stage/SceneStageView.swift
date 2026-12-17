@@ -4,6 +4,12 @@ import RealityKit
 import SwiftUI
 import simd
 
+/// What VoiceOver reads for one thing in the diorama (the realizer's default is its engine ID).
+struct StageAccessibility: Hashable, Sendable {
+    var label: String
+    var value: String
+}
+
 struct StageOptions: Hashable, Sendable {
     var covered = ShotPlanner.Covered()
     var reduceMotion = false
@@ -16,16 +22,19 @@ struct SceneStageView: View {
     let blueprint: SceneBlueprint
     let snapshot: SceneSnapshot
     let options: StageOptions
+    let accessibility: [SceneTarget: StageAccessibility]
     let onTap: @MainActor (SceneTarget) -> Void
 
     @State private var holder = StageHolder()
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
 
     init(blueprint: SceneBlueprint, snapshot: SceneSnapshot, options: StageOptions,
+         accessibility: [SceneTarget: StageAccessibility] = [:],
          onTap: @escaping @MainActor (SceneTarget) -> Void) {
         self.blueprint = blueprint
         self.snapshot = snapshot
         self.options = options
+        self.accessibility = accessibility
         self.onTap = onTap
     }
 
@@ -42,6 +51,7 @@ struct SceneStageView: View {
             let blueprint = blueprint
             let snapshot = snapshot
             let options = effectiveOptions
+            let accessibility = accessibility
             ZStack {
                 RealityView { content in
                     content.camera = .virtual
@@ -66,6 +76,7 @@ struct SceneStageView: View {
                     }
                 } update: { _ in
                     holder.update(blueprint: blueprint, snapshot: snapshot, options: options, viewSize: size)
+                    holder.coordinator?.label(accessibility)
                 } placeholder: {
                     ZStack {
                         StageMaterials.swiftUIColor(.night)

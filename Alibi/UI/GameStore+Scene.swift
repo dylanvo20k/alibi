@@ -38,6 +38,23 @@ extension GameStore {
 
     var sceneSnapshot: SceneSnapshot { SceneDirector.snapshot(from: sceneInput) }
 
+    /// What VoiceOver says for each thing in the diorama: names and short descriptions, not engine IDs.
+    var sceneAccessibility: [SceneTarget: StageAccessibility] {
+        var out: [SceneTarget: StageAccessibility] = [:]
+        guard let caseFile else { return out }
+        for suspect in caseFile.suspects {
+            out[.suspect(suspect.id)] = .init(label: suspect.name, value: suspect.role)
+        }
+        for evidence in caseFile.evidence {
+            out[.evidence(evidence.id)] = .init(label: evidence.title,
+                                                value: room(of: .evidence(evidence.id))?.displayName ?? "")
+        }
+        for room in RoomID.allCases {
+            out[.room(room)] = .init(label: room.displayName, value: "")
+        }
+        return out
+    }
+
     /// Evidence taken into the notebook, out of everything in the case.
     var evidenceProgress: (found: Int, total: Int) {
         guard let caseFile else { return (0, 0) }

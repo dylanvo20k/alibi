@@ -47,7 +47,7 @@ struct StageHost: View {
             SceneStageView(blueprint: blueprint, snapshot: StageLaunch.snapshot(store.sceneSnapshot),
                            options: StageOptions(covered: coverage.covered, reduceMotion: reduceMotion,
                                                  frozen: StageLaunch.frozen),
-                           onTap: onTap)
+                           accessibility: store.sceneAccessibility, onTap: onTap)
         } else if StageLaunch.usesStub {
             StageStub(caseFile: store.caseFile, snapshot: store.sceneSnapshot, coverage: coverage, onTap: onTap)
         } else {

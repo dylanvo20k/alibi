@@ -143,6 +143,27 @@ import simd
         return ShotPlanner.shot(for: snapshot.focus, layout: layout, aspect: aspect, covered: covered)
     }
 
+    // MARK: Accessibility
+
+    private var accessibility: [SceneTarget: StageAccessibility] = [:]
+
+    /// Names the interactable entities for VoiceOver.
+    func label(_ new: [SceneTarget: StageAccessibility]) {
+        guard new != accessibility else { return }
+        accessibility = new
+        for (target, entity) in realized.interactables {
+            guard var component = entity.components[AccessibilityComponent.self] else { continue }
+            let text = new[target]
+            component.label = LocalizedStringResource(stringLiteral: text?.label ?? Realizer.Builder.label(for: target))
+            if let value = text?.value, !value.isEmpty {
+                component.value = LocalizedStringResource(stringLiteral: value)
+            } else {
+                component.value = nil
+            }
+            entity.components.set(component)
+        }
+    }
+
     // MARK: Turntable
 
     var turntableAllowed: Bool {
