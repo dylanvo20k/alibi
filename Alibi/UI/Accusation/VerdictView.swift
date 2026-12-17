@@ -71,7 +71,6 @@ struct VerdictSummaryView: View {
                 }
                 .cardStyle()
 
-                ConfessionSection()
                 ReconstructionReplayButton()
                 MorningPaperButton()
 
