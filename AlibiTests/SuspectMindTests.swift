@@ -65,7 +65,7 @@ import Testing
     @Test func unmatchedQuestionRecallsNothing() async throws {
         let (park, _) = try mind("park")
         #expect(await park.recall(matching: "Lovely weather tonight").isEmpty)
-        #expect(await park.recall(matching: "Did you pick up a camera from the coat check?").isEmpty)
+        #expect(await park.recall(matching: "Is the antique lens valuable?").isEmpty)
     }
 
     @Test func irrelevantProofHasNoEffect() async throws {

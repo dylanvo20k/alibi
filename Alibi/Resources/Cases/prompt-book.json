@@ -1093,13 +1093,7 @@
             "withhold": {
               "deflection": "My future is my agent's affair, Detective.",
               "admission": "Mr Daley offered me a picture that starts filming in March. If this show folds early, I'm free to take it. I'd rather it ran, mind you.",
-              "unlockedBy": [
-                {
-                  "evidence": {
-                    "_0": "visitor-book"
-                  }
-                }
-              ]
+              "unlockedBy": []
             }
           },
           "coverPlaces": [],
@@ -1259,13 +1253,7 @@
             "withhold": {
               "deflection": "I don't keep track of who's in which office.",
               "admission": "The producer's office light was out at ten past seven. You can see its glass door from the gallery, and Mr Marchetti always works with it blazing.",
-              "unlockedBy": [
-                {
-                  "evidence": {
-                    "_0": "call-sheet"
-                  }
-                }
-              ]
+              "unlockedBy": []
             }
           },
           "coverPlaces": [],

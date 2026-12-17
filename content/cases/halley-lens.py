@@ -1,17 +1,19 @@
 """Case 1: The Halley Lens. Pinecrest Observatory, donor gala. The tutorial.
 
-Ported unchanged from scripts/gen_case.py; every string is as shipped. New here: meta,
-temperaments, whereabouts, fact rooms, the confession, staging and the walkthrough.
+Ported from scripts/gen_case.py. Added for the campaign: meta, temperaments, whereabouts, fact
+rooms, the confession, staging and the walkthrough, and to meet the difficulty row:
+- guarded (optional): Theo Park, asked warmly twice, admits he saw Mr. Bell collect a camera bag
+  at 8:48 (topic "coat-check", where he had no memory before). Colour for the Bell red herring; no
+  proof group uses it.
+- free clock conflicts: Bell's "reception all evening" against Park's sighting on the east stairs,
+  and Vance's "gift shop until 9:15" against Bell seeing her come up from the service corridor at
+  9:05 (a new truthful memory of Bell's on the archive topic). Vance's two gift-shop stories make
+  one mark on the clock.
+- The setting is trimmed to 60 words; it says the same.
 
-Not yet authored (listed in the walkthrough's "pending"):
-- guarded: the row asks for one optional guarded memory (Park, warmly asked, on the dark shop).
-  Adding a memory changes what Park serves on the gift-shop topic, which the shipped tutorial
-  and its playthrough tests depend on; it lands together with the engine's `guarded` policy.
-- freeConflicts: the row's two clock conflicts include "Vance in the shop" against "the shop was
-  closed at 8:20". An empty room cannot be written as `Whereabouts` (it names a person), so only
-  Bell's conflict is measurable today.
-- The display case is used by no proof or group (the new validator rule); it stays as the
-  tutorial's first item to tap.
+One waiver stays, for the owner to accept (docs/specs/ENG-engine.md): the display case is used by no
+proof. It is the tutorial's first tap and must stay inert: the scene's tell makes a suspect nervous
+while the player holds an unshown proof against them, and the tutorial's opening must be calm.
 """
 
 from caselib import *
@@ -146,6 +148,11 @@ park = suspect(
         truth("park-display", "display-case", "That display case has a proper lock, and the glass won't lift without a key. Whoever opened it tonight had a key, because there isn't a scratch on it."),
         truth("park-archive", "archive", "The archive is at the end of the service corridor downstairs. You need the master key to get in, same as for the display case."),
         truth("park-sale", "sale", "Word is the board wants to sell the lens to some private buyer. Dr. Vance was upset about it all week.", "f-sale-vote"),
+        guarded("park-coat", "coat-check",
+                "The coat check's the volunteers' patch, not mine. I couldn't tell you who came and went.",
+                "Since you ask nicely: I cut through the reception hall at 8:48 and saw Mr. Bell take a camera bag from the coat check. He went off toward the east stairs with it.",
+                2, "f-bell-camera",
+                truth_places=[at("park", "reception", 108), at("bell", "reception", 108)]),
         withhold("park-keys", "keys",
                  "Keys are my job, and I keep a close eye on them. Every one of them was back where it belongs by the end of the night.",
                  "All right, I'll own it. Dr. Vance asked me for the master key at 8:35 and I signed it out for her; she handed it back at 9:05, and I know I shouldn't have lent it.",
@@ -170,6 +177,8 @@ bell = suspect(
         truth("bell-lens", "lens", "The Halley Lens is one of only three like it in the world. I wrote to the observatory twice asking to photograph it up close, and they said no both times."),
         truth("bell-sale", "sale", "I made an offer for the lens myself, but the board chose another buyer. Disappointing, but that is how these things go.", "f-sale-vote"),
         truth("bell-keys", "keys", "I know nothing about the observatory's keys. I'm a guest here, not the staff."),
+        truth("bell-archive", "archive", "I've never been down to the archive. I did see Dr. Vance come up from the service corridor at 9:05, though, and hand Theo something at the front doors.", "f-key-returned",
+              places=[at("vance", "reception", 125), at("bell", "reception", 125)]),
         lie("bell-whereabouts", "whereabouts",
             "After the toast I went back down to the reception hall and stayed there all evening. I was by the dessert table, chatting with the other guests.",
             "Fine, I slipped up to the Dome Room at about 8:50 to photograph the lens. The case was already open and empty, so I left at once, because I knew exactly how it would look.",
@@ -230,7 +239,7 @@ walkthrough = [
     present("vance", ev("till-log"), ["vance-whereabouts", "vance-gift-shop"], tone="pressing"),
     pin("vance-whereabouts/admission"),
     ask("park", "Who has the master key tonight?", ["park-keys/deflection"], tone="warm"),
-    present("park", ev("key-log"), ["park-keys"]),
+    present("park", ev("key-log"), ["park-keys"], tone="warm", opens=["park-coat"]),
     pin("park-keys/admission"),
     accuse("vance", [cl("vance-whereabouts/admission"), cl("park-keys/admission"), ev("sale-memo")]),
 ]
@@ -238,7 +247,7 @@ walkthrough = [
 CASE = case(
     "halley-lens", "The Halley Lens",
     "Tonight Pinecrest Observatory held its donor gala, from 7 to 10 pm. The Halley Lens, an antique brass telescope lens, sat in its display case in the Dome Room during the 8:30 toast. At 9:15 a guest found the case open and the lens gone. No one was hurt and nothing was broken. Three people had the chance to take it. Question them, collect their statements, and show who took the lens and how.",
-    "Pinecrest Observatory is holding its donor gala this evening, from 7 to 10 pm. Guests mingle in the reception hall, and the toast was given in the Dome Room at 8:30, beside the Halley Lens, an antique brass telescope lens on display there. At 9:15 a guest found the display case open and the lens gone. A detective is now asking everyone about the evening.",
+    "Pinecrest Observatory is holding its donor gala tonight, from 7 to 10 pm. Guests mingle in the reception hall, and the toast was given in the Dome Room at 8:30, beside the Halley Lens, an antique brass telescope lens. At 9:15 a guest found the display case open and the lens gone. A detective is asking everyone about the evening.",
     10,
     meta(order=1, revision=1, location="Pinecrest Observatory", tagline="A brass lens vanishes during a donor gala.",
          difficulty=1, tell=True, par=14, tutorial=True, clock_start=START, clock_end=22 * 60,
@@ -248,10 +257,9 @@ CASE = case(
         {"display-case": "domeRoom", "till-log": "giftShop", "key-log": "keyNook", "coat-ticket": "reception",
          "sale-memo": "archive"},
         {},
-        dict(name="The Halley Lens", home="domeRoom", hidden="archive", container="the box of star charts")),
+        dict(name="The Halley Lens", home="domeRoom", hidden="archive", container="the box of star charts",
+             containerID="starChartBox")),
     walkthrough,
     expect("solved", ["opportunity", "means", "motive"], 3),
-    # The shipped setting is 65 words; shortening it would change every live prompt of the tutorial.
-    # The display case is scenery for the tutorial's first tap; no proof uses it.
-    lint_waivers={"setting-words", "row:guarded", "row:freeConflicts", "unused:display-case"},
+    lint_waivers={"unused:display-case"},
 )

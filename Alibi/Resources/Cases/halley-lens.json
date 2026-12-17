@@ -2,7 +2,7 @@
   "id": "halley-lens",
   "title": "The Halley Lens",
   "briefing": "Tonight Pinecrest Observatory held its donor gala, from 7 to 10 pm. The Halley Lens, an antique brass telescope lens, sat in its display case in the Dome Room during the 8:30 toast. At 9:15 a guest found the case open and the lens gone. No one was hurt and nothing was broken. Three people had the chance to take it. Question them, collect their statements, and show who took the lens and how.",
-  "setting": "Pinecrest Observatory is holding its donor gala this evening, from 7 to 10 pm. Guests mingle in the reception hall, and the toast was given in the Dome Room at 8:30, beside the Halley Lens, an antique brass telescope lens on display there. At 9:15 a guest found the display case open and the lens gone. A detective is now asking everyone about the evening.",
+  "setting": "Pinecrest Observatory is holding its donor gala tonight, from 7 to 10 pm. Guests mingle in the reception hall, and the toast was given in the Dome Room at 8:30, beside the Halley Lens, an antique brass telescope lens. At 9:15 a guest found the display case open and the lens gone. A detective is asking everyone about the evening.",
   "meta": {
     "order": 1,
     "revision": 1,
@@ -868,6 +868,36 @@
           "truthPlaces": []
         },
         {
+          "id": "park-coat",
+          "topic": "coat-check",
+          "about": "f-bell-camera",
+          "policy": {
+            "withhold": {
+              "deflection": "The coat check's the volunteers' patch, not mine. I couldn't tell you who came and went.",
+              "admission": "Since you ask nicely: I cut through the reception hall at 8:48 and saw Mr. Bell take a camera bag from the coat check. He went off toward the east stairs with it.",
+              "unlockedBy": []
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "park",
+              "room": "reception",
+              "from": 108,
+              "to": 108
+            },
+            {
+              "who": "bell",
+              "room": "reception",
+              "from": 108,
+              "to": 108
+            }
+          ],
+          "guarded": {
+            "opensAt": 2
+          }
+        },
+        {
           "id": "park-keys",
           "topic": "keys",
           "about": "f-key-lent",
@@ -984,6 +1014,44 @@
           },
           "coverPlaces": [],
           "truthPlaces": []
+        },
+        {
+          "id": "bell-archive",
+          "topic": "archive",
+          "about": "f-key-returned",
+          "policy": {
+            "truthful": {
+              "text": "I've never been down to the archive. I did see Dr. Vance come up from the service corridor at 9:05, though, and hand Theo something at the front doors."
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "vance",
+              "room": "reception",
+              "from": 125,
+              "to": 125
+            },
+            {
+              "who": "bell",
+              "room": "reception",
+              "from": 125,
+              "to": 125
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "vance",
+              "room": "reception",
+              "from": 125,
+              "to": 125
+            },
+            {
+              "who": "bell",
+              "room": "reception",
+              "from": 125,
+              "to": 125
+            }
+          ]
         },
         {
           "id": "bell-whereabouts",

@@ -1156,13 +1156,7 @@
             "withhold": {
               "deflection": "Whom I bid for is between me and my clients.",
               "admission": "A collector named Aske asked me to watch Lot 12 and not to bid. He said he had been promised the chart another way, by someone inside this house.",
-              "unlockedBy": [
-                {
-                  "evidence": {
-                    "_0": "deposit-receipt"
-                  }
-                }
-              ]
+              "unlockedBy": []
             }
           },
           "coverPlaces": [],
@@ -1446,13 +1440,7 @@
             "withhold": {
               "deflection": "I greet guests, Detective. I do not keep a register of their comings and goings.",
               "admission": "At about two minutes to eight Mina came in from the portico with rain on her coat. She told me she had been in the Library all evening.",
-              "unlockedBy": [
-                {
-                  "evidence": {
-                    "_0": "cloakroom-register"
-                  }
-                }
-              ]
+              "unlockedBy": []
             }
           },
           "coverPlaces": [],

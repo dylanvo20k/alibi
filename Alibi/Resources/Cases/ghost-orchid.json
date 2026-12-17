@@ -1146,13 +1146,7 @@
             "withhold": {
               "deflection": "I watch the plants, not the judges.",
               "admission": "When Mrs Lowther raised the alarm at ten and the judges came across, Dr. Reyes had green ink on his cuff and compost on his shoes. Judges don't go near compost.",
-              "unlockedBy": [
-                {
-                  "evidence": {
-                    "_0": "pen"
-                  }
-                }
-              ]
+              "unlockedBy": []
             }
           },
           "coverPlaces": [],
@@ -1310,13 +1304,7 @@
             "withhold": {
               "deflection": "My photographs are my own affair, and none of yours.",
               "admission": "My last frame of the ghost orchid was at 8:48. The label beside it was in black ink then. I'd swear to it, and the frame will show it.",
-              "unlockedBy": [
-                {
-                  "evidence": {
-                    "_0": "bench-label"
-                  }
-                }
-              ]
+              "unlockedBy": []
             }
           },
           "coverPlaces": [],

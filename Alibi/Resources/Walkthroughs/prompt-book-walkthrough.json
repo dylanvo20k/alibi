@@ -15,11 +15,16 @@
       "cover-letter": "a drawer of the producer's desk",
       "key-tag": "the black overcoat on the prop store hook"
     },
+    "containers": {
+      "cover-letter": "producersDeskDrawer",
+      "key-tag": "blackOvercoat"
+    },
     "prize": {
       "name": "The prompt book",
       "home": "stage",
       "hidden": "trapRoom",
-      "container": "the harp case"
+      "container": "the harp case",
+      "containerID": "harpCase"
     }
   },
   "pending": [],
@@ -59,7 +64,8 @@
       "tone": "neutral",
       "expect": [
         "marchetti-whereabouts/cover"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "ask",
@@ -68,7 +74,8 @@
       "tone": "warm",
       "expect": [
         "okafor-store/deflection"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "present",
@@ -81,7 +88,8 @@
       "tone": "warm",
       "breaks": [
         "okafor-store"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "pin",
@@ -100,7 +108,8 @@
         "marchetti-whereabouts",
         "marchetti-trap",
         "marchetti-harp"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "pin",
@@ -113,7 +122,8 @@
       "tone": "warm",
       "expect": [
         "lark-whereabouts/cover"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "present",
@@ -126,7 +136,9 @@
       "tone": "warm",
       "breaks": [
         "lark-whereabouts",
-        "lark-desk",
+        "lark-desk"
+      ],
+      "opens": [
         "lark-office"
       ]
     },
@@ -137,7 +149,8 @@
       "tone": "pressing",
       "expect": [
         "vale-whereabouts/cover"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "present",
@@ -150,7 +163,9 @@
       "tone": "pressing",
       "breaks": [
         "vale-whereabouts",
-        "vale-stage-door",
+        "vale-stage-door"
+      ],
+      "opens": [
         "vale-agent"
       ]
     },
@@ -165,7 +180,8 @@
       "tone": "neutral",
       "breaks": [
         "marchetti-sales"
-      ]
+      ],
+      "opens": []
     },
     {
       "move": "accuse",

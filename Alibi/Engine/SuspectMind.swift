@@ -5,7 +5,8 @@ enum PresentationResult: Sendable, Hashable {
     case noEffect
 }
 
-/// One suspect's memory and disclosure state. The only place disclosure changes is `present(_:)`.
+/// One suspect's memory and disclosure state. Disclosure changes in exactly two places: `present(_:)`
+/// (a proof breaks a story) and `register(_:)` (rapport opens a guarded memory, SF1).
 actor SuspectMind {
     /// Most claims a single `recall(matching:)` returns (PLAN section 4 per-turn budget).
     static let maxClaimsPerRecall = 3
@@ -18,11 +19,24 @@ actor SuspectMind {
     private let claimTitles: [ClaimID: String]
 
     private var disclosed: Set<MemoryID> = []
+    /// `disclosed` in the order it happened, for snapshots.
+    private var disclosureOrder: [MemoryID] = []
     private var servedOrder: [MemoryID] = []
     private var turn: [ClaimID] = []
     private var presentedText: [String] = []
+    /// Every proof shown to this suspect, so a guarded memory that needs one can open later (SF1).
+    private var shown: Set<Proof> = []
+    private var shownOrder: [Proof] = []
+    /// 0...4 (SF1). Changed only by `register(_:)`.
+    private(set) var rapport = 0
 
     init(suspect: Suspect, caseFile: CaseFile) {
+        self.init(suspect: suspect, caseFile: caseFile, restoring: MindSnapshot())
+    }
+
+    /// Rebuilds a mind from a saved snapshot. IDs this suspect does not have are dropped, only memories
+    /// that can change are kept as disclosed, and rapport is clamped to 0...4.
+    init(suspect: Suspect, caseFile: CaseFile, restoring snapshot: MindSnapshot) {
         self.suspect = suspect
         matcher = TopicMatcher(topics: caseFile.topics)
         setting = caseFile.setting
@@ -35,6 +49,43 @@ actor SuspectMind {
             }
         }
         claimTitles = titles
+
+        let memories = Dictionary(suspect.memories.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var order: [MemoryID] = []
+        for id in snapshot.disclosed where memories[id]?.isDisclosable == true && !order.contains(id) { order.append(id) }
+        var served: [MemoryID] = []
+        for id in snapshot.servedOrder where memories[id] != nil && !served.contains(id) { served.append(id) }
+        var proofs: [Proof] = []
+        for proof in snapshot.shown where !proofs.contains(proof) { proofs.append(proof) }
+        disclosed = Set(order)
+        disclosureOrder = order
+        servedOrder = served
+        shown = Set(proofs)
+        shownOrder = proofs
+        presentedText = snapshot.presentedText
+        rapport = Rapport.clamp(snapshot.rapport)
+    }
+
+    /// Everything a save needs to rebuild this mind. The turn in progress is not part of it.
+    func snapshot() -> MindSnapshot {
+        MindSnapshot(disclosed: disclosureOrder, servedOrder: servedOrder, presentedText: presentedText,
+                     rapport: rapport, shown: shownOrder)
+    }
+
+    /// SF1: applies the move's approach to rapport (the temperament table in `Rapport`), then opens every
+    /// guarded memory whose threshold is now met. Call once per question or presentation, before the
+    /// answer is recalled, so a memory opened by this move can be told in this move's answer.
+    func register(_ approach: Approach) -> RapportChange {
+        let before = rapport
+        rapport = Rapport.applying(approach, to: rapport, temperament: suspect.persona.temperament,
+                                   storyBroken: !disclosed.isEmpty)
+        var opened: [MemoryID] = []
+        for memory in suspect.memories
+        where !disclosed.contains(memory.id) && memory.opensThroughRapport(rapport: rapport, shown: shown) {
+            disclose(memory.id)
+            opened.append(memory.id)
+        }
+        return RapportChange(rapport: rapport, delta: rapport - before, opened: opened)
     }
 
     func beginTurn() {
@@ -61,6 +112,8 @@ actor SuspectMind {
     }
 
     /// Flips disclosure for every memory this proof breaks or unlocks. Records admissions as served.
+    /// A guarded memory opens only when rapport has reached its threshold; otherwise the proof is
+    /// remembered and `register(_:)` opens the memory once rapport gets there.
     func present(_ proof: Proof) -> PresentationResult {
         switch proof {
         case .evidence(let id):
@@ -68,10 +121,11 @@ actor SuspectMind {
         case .claim(let id):
             if let text = claimTitles[id] { presentedText.append(text) }
         }
+        if shown.insert(proof).inserted { shownOrder.append(proof) }
         var admissions: [Claim] = []
         for memory in suspect.memories
-        where memory.isDisclosable && !disclosed.contains(memory.id) && memory.breakingProofs.contains(proof) {
-            disclosed.insert(memory.id)
+        where !disclosed.contains(memory.id) && memory.opens(on: proof, rapport: rapport) {
+            disclose(memory.id)
             let claim = memory.claim(of: suspect.id, disclosed: true)
             serve(claim)
             admissions.append(claim)
@@ -113,6 +167,11 @@ actor SuspectMind {
     }
 
     // MARK: Private
+
+    private func disclose(_ memory: MemoryID) {
+        guard disclosed.insert(memory).inserted else { return }
+        disclosureOrder.append(memory)
+    }
 
     private func render(topic: TopicID) -> [Claim] {
         suspect.memories.filter { $0.topic == topic }.map { render($0) }

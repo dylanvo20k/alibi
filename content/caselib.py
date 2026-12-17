@@ -5,8 +5,8 @@ ends with `CASE = case(...)`. scripts/build_cases.py turns every module into
 Alibi/Resources/Cases/<id>.json (the CaseFile the app decodes) and
 Alibi/Resources/Walkthroughs/<id>-walkthrough.json (the reference solution).
 
-Forward-looking fields (PLAN-GAME section 8.2) are emitted next to today's fields. Synthesized
-Codable ignores keys it does not know, so today's engine still decodes every file:
+The generator emits every field of the contracts (PLAN-GAME section 8.2), so the Swift side stays on
+synthesized Codable:
 
     CaseFile.meta                Persona.temperament
     Evidence.isDecoy             Evidence.whereabouts
@@ -14,10 +14,10 @@ Codable ignores keys it does not know, so today's engine still decodes every fil
     Fact.room                    Fact.who
     Solution.confession          Solution.nonConfession
 
-Guarded memories (SF1) need `LiePolicy.guarded`, which the engine does not have yet. Until it
-does, a guarded memory is emitted as a `withhold` unlocked by its authored stand-in proofs, plus a
-`"guarded": {"opensAt": n}` key on the memory. Set EMIT_GUARDED_POLICY to True once the engine
-decodes `{"guarded": {"deflection", "admission", "opensAt"}}`.
+Guarded memories (SF1) are a `withhold` plus `"guarded": {"opensAt": n}`. One opens once the
+suspect's rapport reaches `opensAt` and, when it lists proofs, one of them has been shown to the
+suspect; with no proofs, rapport alone opens it. The engine rules (Engine/Approach.swift,
+Engine/SuspectMind.swift) are mirrored below in `rapport_delta`, `proof_costs` and `simulate`.
 """
 
 from __future__ import annotations
@@ -26,8 +26,6 @@ import itertools
 import re
 import unicodedata
 from pathlib import Path
-
-EMIT_GUARDED_POLICY = False
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -56,6 +54,22 @@ ROOM_TONES = {"hall", "study", "service", "machinery", "stage", "glass", "vault"
 VOICE_TAGS = {"cello", "clarinet", "vibraphone", "oboe", "horn", "harp", "viola", "bassoon"}
 TEMPERAMENTS = {"opensToWarmth", "yieldsToPressure", "steady"}
 APPROACHES = {"warm", "neutral", "pressing"}
+
+# SF1, mirrored from Engine/Approach.swift. Rapport runs from 0 to 4. The favoured approach gains 1,
+# the opposite one loses 1; a steady suspect gains only from a neutral question asked after one of
+# their stories broke, and never loses.
+RAPPORT_CAP = 4
+FAVOURED = {"opensToWarmth": "warm", "yieldsToPressure": "pressing", "steady": "neutral"}
+OPPOSITE = {"warm": "pressing", "pressing": "warm"}
+
+
+def rapport_delta(temperament, tone, story_broken):
+    favoured = FAVOURED[temperament]
+    if temperament == "steady":
+        return 1 if story_broken and tone == favoured else 0
+    if tone == favoured:
+        return 1
+    return -1 if tone == OPPOSITE[favoured] else 0
 
 # Word limits (PLAN-GAME 5.3).
 LIMITS = {"setting": 60, "narrative": 80, "claim": 45, "confession": 60, "tagline_chars": 60}
@@ -137,14 +151,12 @@ def withhold(mid, topic_id, deflection, admission, unlocked_by, about=None, cove
     return _memory(mid, topic_id, policy, about, cover_places, truth_places)
 
 
-def guarded(mid, topic_id, deflection, admission, opens_at, stand_in, about=None, cover_places=(),
-            truth_places=()):
-    """SF1: deflects until rapport reaches `opens_at` (1...4). `stand_in` proofs open it on
-    today's engine, which has no rapport; they are dropped once EMIT_GUARDED_POLICY is on."""
-    if EMIT_GUARDED_POLICY:
-        policy = {"guarded": {"deflection": deflection, "admission": admission, "opensAt": opens_at}}
-    else:
-        policy = {"withhold": {"deflection": deflection, "admission": admission, "unlockedBy": list(stand_in)}}
+def guarded(mid, topic_id, deflection, admission, opens_at, about=None, cover_places=(), truth_places=(),
+            needs=()):
+    """SF1: deflects until the suspect's rapport reaches `opens_at` (1...4), then admits. With
+    `needs`, one of those proofs must also have been shown to the suspect (a witness who talks only
+    to someone they trust, and only once they know what was seen)."""
+    policy = {"withhold": {"deflection": deflection, "admission": admission, "unlockedBy": list(needs)}}
     return _memory(mid, topic_id, policy, about, cover_places, truth_places, guarded={"opensAt": opens_at})
 
 
@@ -178,9 +190,16 @@ def solution(culprit, motive, method, narrative, groups, needed, confession, non
 
 
 def staging(evidence_rooms, concealed, prize):
-    """Where the diorama should put things, for the DIO authors and the walkthrough test.
-    `concealed`: {EvidenceID: container description}. `prize`: dict(name, home, hidden, container)."""
-    return {"evidenceRooms": dict(evidence_rooms), "concealed": dict(concealed), "prize": dict(prize)}
+    """Where the diorama should put things, for the DIO authors, the planner and the walkthrough test.
+    `concealed`: {EvidenceID: (containerID, description)}; a container ID names the opening that
+    hides the item (`EvidencePlacement.concealedIn`, `SceneLayout.containers`).
+    `prize`: dict(name, home, hidden, container, containerID); `containerID` is the hiding place's
+    opening (`SceneLayout.hidingContainer`). Emits `concealed` as descriptions and `containers` as
+    IDs, so readers of the descriptions are unchanged."""
+    return {"evidenceRooms": dict(evidence_rooms),
+            "concealed": {eid: desc for eid, (_, desc) in concealed.items()},
+            "containers": {eid: cid for eid, (cid, _) in concealed.items()},
+            "prize": dict(prize)}
 
 
 # ---------------------------------------------------------------------------
@@ -191,20 +210,24 @@ def take(evidence_id):
     return {"move": "take", "evidence": evidence_id}
 
 
-def ask(suspect_id, text, expect, tone="neutral"):
-    """A question. `expect`: claim IDs that must be among the served claims."""
-    return {"move": "ask", "suspect": suspect_id, "text": text, "tone": tone, "expect": list(expect)}
+def ask(suspect_id, text, expect, tone="neutral", opens=()):
+    """A question. `expect`: claim IDs that must be among the served claims. `opens`: guarded
+    memory IDs the question's approach opens (they open before the answer is recalled)."""
+    return {"move": "ask", "suspect": suspect_id, "text": text, "tone": tone, "expect": list(expect),
+            "opens": list(opens)}
 
 
-def present(suspect_id, proof, breaks=(), tone="neutral"):
-    """Show a taken item or a pinned statement. `breaks`: memory IDs that must flip."""
-    return {"move": "present", "suspect": suspect_id, "proof": proof, "tone": tone, "breaks": list(breaks)}
+def present(suspect_id, proof, breaks=(), tone="neutral", opens=()):
+    """Show a taken item or a pinned statement. `breaks`: memory IDs the proof must flip.
+    `opens`: guarded memory IDs the move's approach opens."""
+    return {"move": "present", "suspect": suspect_id, "proof": proof, "tone": tone, "breaks": list(breaks),
+            "opens": list(opens)}
 
 
-def confront(suspect_id, claim_id, breaks=()):
+def confront(suspect_id, claim_id, breaks=(), tone="neutral", opens=()):
     """SF2: present another suspect's pinned statement. Today this is `present(.claim)`."""
-    return {"move": "confront", "suspect": suspect_id, "proof": cl(claim_id), "tone": "neutral",
-            "breaks": list(breaks)}
+    return {"move": "confront", "suspect": suspect_id, "proof": cl(claim_id), "tone": tone,
+            "breaks": list(breaks), "opens": list(opens)}
 
 
 def pin(claim_id):
@@ -323,8 +346,16 @@ def proof_key(p):
     return ("claim", p["claim"]["_0"])
 
 
+def opens_at(memory):
+    """The rapport threshold of a guarded memory, else None."""
+    return memory["guarded"]["opensAt"] if "guarded" in memory else None
+
+
 def proof_costs(c, unopenable=()):
-    """CaseValidator.proofCosts with every item discoverable. Cost = {suspect: moves}."""
+    """Cheapest questions per suspect for every reachable proof, every item discoverable (the
+    additive fixpoint SolutionPlanner starts from). Cost = {suspect: questions}. A guarded admission
+    costs `opensAt` questions in the favoured approach (the last of them asks the topic); a steady
+    suspect must first have a story broken."""
     costs = {}
     for e in c["evidence"]:
         costs[("evidence", e["id"])] = {}
@@ -341,12 +372,22 @@ def proof_costs(c, unopenable=()):
                 if policy_kind(m) == "truthful" or m["id"] in unopenable:
                     continue
                 target = ("claim", f'{m["id"]}/admission')
-                options = [costs[proof_key(b)] for b in breakers(m) if proof_key(b) in costs]
+                threshold = opens_at(m)
+                # Questions to this suspect: the move that opens it, plus warm-ups for a guarded memory.
+                moves = {s["id"]: 1 if threshold is None else max(1, threshold)}
+                if threshold is not None and s["persona"]["temperament"] == "steady":
+                    breaks = [costs[("claim", f'{o["id"]}/admission')] for o in s["memories"]
+                              if o is not m and opens_at(o) is None and ("claim", f'{o["id"]}/admission') in costs]
+                    if not breaks:
+                        continue
+                    moves = _merge(min(breaks, key=total), moves)
+                if breakers(m):
+                    options = [_merge(costs[proof_key(b)], moves) for b in breakers(m) if proof_key(b) in costs]
+                else:
+                    options = [moves] if threshold is not None else []
                 if not options:
                     continue
-                best = min(options, key=total)
-                cand = dict(best)
-                cand[s["id"]] = cand.get(s["id"], 0) + 1
+                cand = min(options, key=total)
                 if target in costs and total(costs[target]) <= total(cand):
                     continue
                 costs[target] = cand
@@ -356,7 +397,8 @@ def proof_costs(c, unopenable=()):
 
 def proof_depths(c, unopenable=()):
     """Chain depth of each reachable proof: evidence and first-heard claims are 0; an admission is
-    0 when something other than an admission breaks it, else 1 + the breaking admission's depth."""
+    0 when something other than an admission breaks it, else 1 + the breaking admission's depth.
+    Rapport opens a guarded memory at depth 0 (a steady suspect's at the depth of its first break)."""
     depth = {}
     for e in c["evidence"]:
         depth[("evidence", e["id"])] = 0
@@ -376,6 +418,13 @@ def proof_depths(c, unopenable=()):
                     k = proof_key(b)
                     if k in depth:
                         options.append(depth[k] + 1 if k[0] == "claim" and k[1].endswith("/admission") else 0)
+                if opens_at(m) is not None and not breakers(m):
+                    if s["persona"]["temperament"] == "steady":
+                        options += [depth[("claim", f'{o["id"]}/admission')] for o in s["memories"]
+                                    if o is not m and opens_at(o) is None
+                                    and ("claim", f'{o["id"]}/admission') in depth]
+                    else:
+                        options.append(0)
                 if not options:
                     continue
                 best = min(options)
@@ -478,14 +527,20 @@ def free_sources(c):
 
 
 def free_conflicts(c):
-    """Pairs of free sources that put one person in two rooms at once."""
-    found = []
+    """The Evening Clock's marks that need no admission: one per person, minute and pair of rooms
+    where two free sources disagree (Engine/Timeline.swift `marks`). Two statements telling the same
+    story against one sighting make one mark. Returns [(source, source, (place, place))]."""
+    found, marks = [], set()
     sources = free_sources(c)
     for (na, wa), (nb, wb) in itertools.combinations(sources, 2):
-        hit = next(((x, y) for x in wa for y in wb
-                    if x["who"] == y["who"] and x["room"] != y["room"] and _overlap(x, y)), None)
-        if hit:
-            found.append((na, nb, hit))
+        for x in wa:
+            for y in wb:
+                if x["who"] != y["who"] or x["room"] == y["room"] or not _overlap(x, y):
+                    continue
+                mark = (x["who"], max(_span(x)[0], _span(y)[0]), frozenset((x["room"], y["room"])))
+                if mark not in marks:
+                    marks.add(mark)
+                    found.append((na, nb, (x, y)))
     return found
 
 
@@ -668,8 +723,10 @@ def lint(built):
                 err(f"memory {m['id']} has unknown fact {m['about']}")
             for b in breakers(m):
                 check_proof(b, f"memory {m['id']}")
-            if policy_kind(m) != "truthful" and not breakers(m):
+            if policy_kind(m) != "truthful" and not breakers(m) and "guarded" not in m:
                 err(f"memory {m['id']} can never be opened")
+            if "guarded" in m and policy_kind(m) == "truthful":
+                err(f"memory {m['id']} is guarded but has nothing to admit")
             for w in m["coverPlaces"] + m["truthPlaces"]:
                 check_place(w, f"memory {m['id']}")
             if "guarded" in m and not 1 <= m["guarded"]["opensAt"] <= 4:
@@ -723,6 +780,18 @@ def lint(built):
     for eid in st["concealed"]:
         if eid not in evidence:
             err(f"staging conceals unknown item {eid}")
+    ident = re.compile(r"^[a-z][A-Za-z0-9]*$")
+    containers = list(st["containers"].values()) + [st["prize"].get("containerID", "")]
+    for cid in containers:
+        if not ident.match(cid):
+            err(f"container ID '{cid}' must be a camelCase identifier")
+        if cid in rooms:
+            err(f"container ID '{cid}' is also a room ID")
+    if len(set(containers)) != len(containers):
+        err("two concealed items or the prize share a container ID")
+    for key in ("home", "hidden"):
+        if st["prize"].get(key) not in rooms:
+            err(f"prize {key} room {st['prize'].get(key)} is not a room")
 
     if errors:
         return errors
@@ -760,9 +829,28 @@ def simulate(c, walk):
     errors = []
     suspects = {s["id"]: s for s in c["suspects"]}
     disclosed = {sid: set() for sid in suspects}
+    rapport = {sid: 0 for sid in suspects}
+    shown = {sid: set() for sid in suspects}
     used = {sid: 0 for sid in suspects}
     taken, pinned, replies = set(), [], []
     cap = c["questionsPerSuspect"]
+
+    def register(where, sid, mv):
+        """SuspectMind.register: once per question, before the answer. Returns guarded memories it opened."""
+        if mv.get("tone") not in APPROACHES:
+            errors.append(f"{where}: unknown tone {mv.get('tone')}")
+            return []
+        temperament = suspects[sid]["persona"]["temperament"]
+        rapport[sid] = min(RAPPORT_CAP, max(0, rapport[sid] + rapport_delta(temperament, mv["tone"],
+                                                                            bool(disclosed[sid]))))
+        opened = [m["id"] for m in suspects[sid]["memories"]
+                  if opens_at(m) is not None and m["id"] not in disclosed[sid] and opens_at(m) <= rapport[sid]
+                  and (not breakers(m) or shown[sid] & {proof_key(b) for b in breakers(m)})]
+        disclosed[sid] |= set(opened)
+        if sorted(opened) != sorted(mv.get("opens", [])):
+            errors.append(f"{where}: the {mv['tone']} approach to {sid} opened {opened}, expected {mv.get('opens', [])}")
+        return opened
+
     for n, mv in enumerate(walk["moves"], 1):
         where = f"walkthrough move {n} ({mv['move']})"
         kind = mv["move"]
@@ -772,8 +860,7 @@ def simulate(c, walk):
             taken.add(mv["evidence"])
         elif kind == "ask":
             sid = mv["suspect"]
-            if mv["tone"] not in APPROACHES:
-                errors.append(f"{where}: unknown tone {mv['tone']}")
+            register(where, sid, mv)
             used[sid] += 1
             served = []
             for tid in match_topics(c["topics"], mv["text"]):
@@ -794,11 +881,14 @@ def simulate(c, walk):
                 errors.append(f"{where}: {k[1]} presented before it was taken")
             if k[0] == "claim" and not any(k[1] in st for st in pinned):
                 errors.append(f"{where}: {k[1]} presented before it was pinned")
+            register(where, sid, mv)
             used[sid] += 1
+            shown[sid].add(k)
             broke = []
             for m in suspects[sid]["memories"]:
                 if m["id"] not in disclosed[sid] and policy_kind(m) != "truthful" \
-                        and k in {proof_key(b) for b in breakers(m)}:
+                        and k in {proof_key(b) for b in breakers(m)} \
+                        and (opens_at(m) is None or opens_at(m) <= rapport[sid]):
                     disclosed[sid].add(m["id"])
                     broke.append(m["id"])
             if sorted(broke) != sorted(mv["breaks"]):
