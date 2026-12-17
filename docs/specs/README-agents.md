@@ -35,3 +35,13 @@ Respect the Dynamic Island and home indicator safe areas, one-handed reach for p
 ## Orientation (2026-12-16)
 
 Regular iPhones are **portrait only**. The iPhone Duo supports every orientation. `Alibi/App/OrientationPolicy.swift` decides at runtime: `UIHingeInteraction` only reports a hinge on hardware that has one, and the app delegate returns `.all` once a hinge is seen, `.portrait` otherwise. Do not add landscape layouts for regular iPhones; do keep Duo landscape (outer and inner display) working.
+
+## Phase 1 of the full game (2026-12-16)
+
+- Binding: `docs/PLAN-GAME-DELTA.md` (workstreams CORE, ENG, KIT, DIO-kestrel, DIO-prompt, DIO-orchid, DIO-wren,
+  UI, INT, SGT, GEN, DEV; their files, contracts and acceptance), on top of `docs/PLAN-GAME.md` sections 1 to 7
+  and its product decisions D1 to D14.
+- Spec first as `docs/specs/<KEY>-<name>.md`; derived data in `build/<key>`; your own simulator, created with
+  `xcrun simctl create` and deleted when done; one booted at a time.
+- `Alibi/Contracts/`, `Scene/Model/{SceneContracts,Blueprint,FeatureSceneInput}.swift`, the feature hub's member
+  list and the diorama catalog's case list are integrator-owned. Ask through your spec's contract change requests.
