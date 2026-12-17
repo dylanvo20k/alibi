@@ -134,15 +134,38 @@ final class FullGameUITests: XCTestCase {
         let paper = app.buttons["Read the Morning Paper"].firstMatch
         XCTAssertTrue(paper.waitForExistence(timeout: 90), "The Morning Paper never became available")
         snap("confession")
-        for _ in 0..<12 where !paper.isHittable {
+        for swipe in 0..<12 where !paper.isHittable {
             app.swipeUp()
             sleep(1)
+            if swipe < 2 { snap("verdict-scroll") }
         }
         snap("results")
         XCTAssertTrue(paper.isHittable, "Read the Morning Paper was not reachable")
         paper.tap()
         sleep(3)
         snap("morning-paper")
+    }
+
+    /// Orientation policy: turns the device to landscape mid-case. With `ALIBI_EXPECT_ORIENTATION=portrait`
+    /// (regular iPhones) the window must stay upright; with `landscape` (the Duo) it must turn.
+    func testOrientationPolicy() throws {
+        scenario = "orientation"
+        launch(["-AlibiAutoplay", "searchAll"])
+        XCTAssertTrue(app.buttons["Talk"].firstMatch.waitForExistence(timeout: 60), "The case never opened")
+        sleep(3)
+        snap("portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(4)
+        snap("turned")
+        let frame = app.windows.firstMatch.frame
+        switch ProcessInfo.processInfo.environment["ALIBI_EXPECT_ORIENTATION"] {
+        case "portrait": XCTAssertGreaterThan(frame.height, frame.width, "A regular iPhone turned to landscape")
+        case "landscape": XCTAssertGreaterThan(frame.width, frame.height, "The Duo did not turn to landscape")
+        default: break
+        }
+        XCUIDevice.shared.orientation = .portrait
+        sleep(3)
+        snap("upright-again")
     }
 
     // MARK: Helpers
