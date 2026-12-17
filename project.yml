@@ -33,6 +33,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(ALIBI_BUNDLE_IDENTIFIER)
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        # The game is always dark: without this the generated launch screen flashes white.
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown"
         INFOPLIST_KEY_CFBundleDisplayName: Alibi
         # Ask Out Loud (SF7, opt-in): asked only when the player turns it on in Settings.
