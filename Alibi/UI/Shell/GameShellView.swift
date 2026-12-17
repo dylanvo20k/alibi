@@ -151,7 +151,7 @@ struct GameShellView: View {
     private func prepareLayout() {
         let cases = store.availableCases()
         guard let caseFile = store.caseFile ?? cases.first(where: { $0.id == stagedCaseID }) ?? cases.first,
-              blueprint?.caseID != caseFile.id || blueprint == nil,
+              blueprint?.caseID != caseFile.id,
               let built = DioramaCatalog.blueprint(for: caseFile) else { return }
         blueprint = built
         store.sceneLayout = built.layout

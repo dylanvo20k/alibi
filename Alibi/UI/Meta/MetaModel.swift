@@ -33,9 +33,10 @@ import Observation
 
     // MARK: Tutorial
 
-    /// The coach step for the case on screen, or nil.
+    /// The coach step for the case on screen, or nil. Nothing until the model has observed this case (the coach
+    /// banner observes it on screen; CORE's events do once they are emitted), so a stale case never leaks in.
     func step(caseFile: CaseFile?) -> TutorialStep? {
-        guard !skipped, !tutorialCompleted, caseFile?.id == caseID || caseID == nil else { return nil }
+        guard !skipped, !tutorialCompleted, let caseID, caseFile?.id == caseID else { return nil }
         return TutorialCoach.step(facts: facts, caseFile: caseFile, enabled: hintsEnabled)
     }
 
