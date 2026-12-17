@@ -58,7 +58,7 @@ final class OverheardDesk {
     /// The conversation waiting to be overheard, if any.
     func cue(in store: GameStore) -> OverheardCue? {
         guard store.phase == .investigation, let state = store.state, state.verdict == nil,
-              !isListening, let planner = planner(in: store)
+              !isListening, !store.features.faceToFace.isPlaying, let planner = planner(in: store)
         else { return nil }
         return planner.nextCue(transcripts: state.transcripts, history: history, busy: store.selectedSuspect)
     }

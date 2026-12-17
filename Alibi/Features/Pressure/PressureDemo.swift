@@ -31,6 +31,7 @@ enum PressureDemo {
     }
 
     static func runIfRequested(_ store: GameStore, pause: Duration = .milliseconds(700)) async {
+        await FaceToFaceDemo.runIfRequested(store, pause: pause)
         guard let script = requestedScript(), store.phase == .investigation else { return }
         store.handleSceneTap(.suspect(SuspectID(rawValue: "vance")))
         for line in script {
@@ -39,6 +40,42 @@ enum PressureDemo {
             store.send()
             await store.activeTurn?.value
         }
+    }
+}
+
+/// Debug only: `-AlibiFaceToFaceDemo <stage>` asks Theo Park about the stairs, pins his answer and brings him
+/// face to face with Marcus Bell, then holds the scene at `<stage>` (`crossing`, `facing` or `aside`;
+/// `play` runs it through). Use with `-AlibiAutoplay overview` (or later).
+@MainActor
+enum FaceToFaceDemo {
+    static let argument = "-AlibiFaceToFaceDemo"
+
+    static func requestedStage(_ arguments: [String] = ProcessInfo.processInfo.arguments) -> String? {
+        guard let index = arguments.lastIndex(of: argument), index + 1 < arguments.count else { return nil }
+        return arguments[index + 1].lowercased()
+    }
+
+    static func runIfRequested(_ store: GameStore, pause: Duration) async {
+        guard let stage = requestedStage(), store.phase == .investigation else { return }
+        let park = SuspectID(rawValue: "park"), bell = SuspectID(rawValue: "bell")
+        store.handleSceneTap(.suspect(park))
+        try? await Task.sleep(for: pause)
+        store.draft = "Did you see anyone on the stairs?"
+        store.send()
+        await store.activeTurn?.value
+        guard let reply = store.transcript(for: park).last(where: { $0.reply?.isPinnable == true }) else { return }
+        store.pin(messageID: reply.id)
+        guard let entry = store.statementEntries.last else { return }
+        try? await Task.sleep(for: pause)
+        let model = store.features.faceToFace
+        let long = Duration.seconds(600)
+        switch stage {
+        case "crossing": model.timing.crossing = long
+        case "facing": model.timing.caughtBeat = long; model.timing.held = long
+        case "aside": model.timing.readBase = long; model.timing.readCap = long
+        default: break
+        }
+        model.confront(bell, with: entry, in: store)
     }
 }
 #endif

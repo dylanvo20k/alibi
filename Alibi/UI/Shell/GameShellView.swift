@@ -88,6 +88,11 @@ struct GameShellView: View {
             if now != nil { rewind.close() }
             if now != nil, detent == Self.peek { detent = .medium }
         }
+        .onChange(of: store.features.faceToFace.current?.id) { _, now in
+            // Face to Face plays on the stage: drop the compact sheet to its peek, raise it after.
+            guard isCompact, store.phase == .investigation else { return }
+            detent = now != nil ? Self.peek : .medium
+        }
         .onChange(of: store.examining) { _, now in
             if now != nil, detent == Self.peek { detent = .medium }
         }

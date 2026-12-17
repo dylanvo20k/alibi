@@ -111,8 +111,14 @@ struct ShotPlanner: Sendable {
             guard let box = layout.containers[id] else { return ([layout.bounds], 0, 12, 34) }
             return ([grown(box, toAtLeast: [0.9, 0.9, 0.9], keepFloor: true)], 0, 24, 30)
         case .faceToFace(let host, let visitor):
-            let boxes = [host, visitor].compactMap { layout.suspects[$0] }
-            return (boxes.isEmpty ? [layout.bounds] : boxes, 6, 6, 30)
+            // The two-shot (SF2): the host and the visitor standing at the host's guest spot.
+            guard let hostBox = layout.suspects[host] else { return ([layout.bounds], 0, 12, 34) }
+            var boxes = [hostBox]
+            if let spot = FaceToFaceStaging.guestSpot(for: host, in: layout) {
+                let size = layout.suspects[visitor]?.size ?? hostBox.size
+                boxes.append(.init(center: spot + [0, size.y / 2, 0], size: size))
+            }
+            return (boxes, 6, 6, 30)
         case .room(let room):
             return ([layout.rooms[room] ?? layout.bounds], 0, 10, 34)
         case .suspect(let id):

@@ -123,6 +123,10 @@ struct StageHost: View {
         if reconstruction?.isPlaying == true, captionHeight > 0 {
             occlusions.append(CGRect(x: 0, y: 0, width: full.width, height: insets.top + 8 + captionHeight))
         }
+        // A Face to Face banner hides the top of the scene while it plays, so the two-shot frames below it.
+        if store.features.faceToFace.isPlaying, !isRewinding, hudHeight > 0 {
+            occlusions.append(CGRect(x: 0, y: 0, width: full.width, height: insets.top + 8 + hudHeight))
+        }
         let home = !isSplit && store.phase.isOutsideCase
         if home, homeCardBeside, homeCardWidth > 0 {
             let width = homeCardWidth + FloatingFrontOfHouse.sideMargin + insets.trailing
