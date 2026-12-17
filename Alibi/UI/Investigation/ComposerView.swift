@@ -19,6 +19,7 @@ struct ComposerView: View {
             status(left: left, name: name, canAsk: canAsk)
             HStack(alignment: .bottom, spacing: 10) {
                 presentButton(enabled: enabled)
+                VoiceButton()
                 let placeholder = canAsk ? "Ask a question" : "No questions left"
                 QuestionField(text: $store.draft, placeholder: placeholder, limit: GameStore.draftLimit,
                               isEnabled: canAsk && store.state?.verdict == nil, onSend: store.send)

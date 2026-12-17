@@ -24,6 +24,7 @@ struct RootView: View {
             if old.isOutsideCase || new.isOutsideCase { monologue.reset() }
             if new.isOutsideCase { desk?.follow(isCabinet: new == .cabinet) }
         }
+        .deviceFeatures()
         .modifier(ForcedLayout())
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
