@@ -163,7 +163,7 @@ Built on the simulator test host: 212 nodes, 145 draws, about 40,400 triangles, 
 and hero shadowed). The single wing is always active, so these are also the visible-at-once figures (budget 350,
 150, 60,000, 20, 10). Draws were 154 in the first build; to fit, room statics stay within eight materials (the
 dressing-room mirrors are trim, not glass; the set's bench is walnut and trim), the openings use two materials
-each, and the envelope uses six. Builds take a few milliseconds and are deterministic. Every outline is cleaned
+each, and the envelope uses six. Builds stay under the 300 ms budget (asserted) and are deterministic. Every outline is cleaned
 of repeated points before extruding: a repeated point gave a zero-length edge, NaN normals, and a blueprint that
 never compared equal to itself.
 
