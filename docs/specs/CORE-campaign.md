@@ -239,7 +239,7 @@ focused room's wing (`layout.roomWing`).
   the lifecycle.
 - `LifecycleTests`: backgrounding during a stream cancels, refunds, puts the text back and saves; memory
   warning keeps the selected interrogator.
-- `AppEnvironmentTests`: the saves switches, Release always on files, who keeps waiting for the model.
+- `LaunchSwitchTests`: the saves switches, Release always on files, who keeps waiting for the model.
 - `SaveResumeWalkthroughTests`: the five bundled walkthroughs through the store; after every move save,
   rebuild a new store from the same directory, resume, continue; compare notebook (normalised: kinds,
   evidence, claims, contradiction pairs), questions left, `recall` for every topic of every suspect, feature

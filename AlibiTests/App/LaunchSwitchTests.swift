@@ -1,9 +1,9 @@
-// AlibiTests/App/AppEnvironmentTests.swift
+// AlibiTests/App/LaunchSwitchTests.swift
 // Launch switches for saves and the late model (QA-18). Owned by CORE.
 import Testing
 @testable import Alibi
 
-struct AppEnvironmentTests {
+struct LaunchSwitchTests {
     @Test func savesStayInMemoryOnlyWhenAsked() {
         #expect(!AppEnvironment.usesMemorySaves(["Alibi"]))
         #expect(AppEnvironment.usesMemorySaves(["Alibi", "-AlibiSaves", "memory"]))
