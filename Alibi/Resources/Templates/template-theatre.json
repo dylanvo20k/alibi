@@ -1,0 +1,343 @@
+{
+ "id": "theatre",
+ "location": "The Orpheum Theatre",
+ "theme": "theatre",
+ "stagedOn": null,
+ "clockStart": 1140,
+ "rooms": [
+  {
+   "id": "foyer",
+   "title": "Foyer",
+   "phrase": "the foyer",
+   "archetype": "gallery",
+   "tone": "hall"
+  },
+  {
+   "id": "greenRoom",
+   "title": "Green Room",
+   "phrase": "the green room",
+   "archetype": "hall",
+   "tone": "hall"
+  },
+  {
+   "id": "flyGallery",
+   "title": "Fly Gallery",
+   "phrase": "the fly gallery",
+   "archetype": "corridor",
+   "tone": "machinery"
+  },
+  {
+   "id": "propStore",
+   "title": "Prop Store",
+   "phrase": "the prop store",
+   "archetype": "store",
+   "tone": "service"
+  },
+  {
+   "id": "dressingRooms",
+   "title": "Dressing Rooms",
+   "phrase": "the dressing rooms",
+   "archetype": "cabin",
+   "tone": "hall"
+  },
+  {
+   "id": "producersOffice",
+   "title": "Producer's Office",
+   "phrase": "the producer's office",
+   "archetype": "office",
+   "tone": "study"
+  }
+ ],
+ "gatheringRoom": "greenRoom",
+ "corridorRoom": "flyGallery",
+ "prizeRoom": "foyer",
+ "stand": {
+  "id": "glass-case",
+  "title": "Foyer glass case",
+  "room": "foyer",
+  "form": "displayCase",
+  "detail": "The foyer glass case was opened with a key. Not a mark on the lock, and the plinth inside is bare."
+ },
+ "standLabel": "The glass case",
+ "standKeywords": [
+  "glass case",
+  "foyer case",
+  "plinth",
+  "display"
+ ],
+ "access": {
+  "item": "pass key",
+  "place": "the key board",
+  "label": "The pass key",
+  "keywords": [
+   "key",
+   "pass key",
+   "key board",
+   "key sheet",
+   "initials"
+  ],
+  "log": {
+   "id": "key-sheet",
+   "title": "Stage door key sheet",
+   "room": "propStore",
+   "form": "clipboard",
+   "detail": "{item} signed out at {out} and returned at {back}. Initials: {initials}"
+  }
+ },
+ "alibis": [
+  {
+   "room": "dressingRooms",
+   "label": "The dressing rooms",
+   "keywords": [
+    "dressing room",
+    "dressing rooms",
+    "mirror",
+    "wardrobe",
+    "costume"
+   ],
+   "closer": "the dresser locks the dressing rooms after the interval",
+   "dark": "the corridor lights were off and every door was locked",
+   "activities": [
+    "mending a costume",
+    "going over my lines"
+   ],
+   "record": {
+    "id": "dresser-book",
+    "title": "Dresser's book",
+    "room": "dressingRooms",
+    "form": "ledger",
+    "detail": "Dressing rooms locked by the dresser at {closed}. Keys returned to the board."
+   }
+  },
+  {
+   "room": "producersOffice",
+   "label": "The producer's office",
+   "keywords": [
+    "office",
+    "producer's office",
+    "accounts",
+    "cash sheet"
+   ],
+   "closer": "the secretary counts the takings and locks the office",
+   "dark": "the office was dark and the door was locked",
+   "activities": [
+    "going over the accounts",
+    "writing letters to the patrons"
+   ],
+   "record": {
+    "id": "cash-sheet",
+    "title": "Office cash sheet",
+    "room": "producersOffice",
+    "form": "ledger",
+    "detail": "Takings counted and the office locked at {closed}. Signed by the secretary."
+   }
+  }
+ ],
+ "movement": {
+  "place": "the stage door",
+  "label": "The stage door",
+  "keywords": [
+   "stage door",
+   "visitor book",
+   "doorkeeper"
+  ],
+  "record": {
+   "id": "visitor-book",
+   "title": "Stage door visitor book",
+   "room": "greenRoom",
+   "form": "register",
+   "detail": "Entry {number}: {herring}. {thing} collected at {time}."
+  }
+ },
+ "motiveRecord": {
+  "id": "producer-letter",
+  "title": "",
+  "room": "producersOffice",
+  "form": "envelope",
+  "detail": ""
+ },
+ "hidings": [
+  {
+   "room": "propStore",
+   "container": "propHamper",
+   "title": "a prop hamper",
+   "phrase": "in a hamper of props in the prop store",
+   "keywords": [
+    "prop hamper",
+    "hamper",
+    "props"
+   ]
+  },
+  {
+   "room": "dressingRooms",
+   "container": "costumeTrunk",
+   "title": "a costume trunk",
+   "phrase": "in a costume trunk in the dressing rooms",
+   "keywords": [
+    "costume trunk",
+    "trunk"
+   ]
+  }
+ ],
+ "secretRooms": [
+  "producersOffice",
+  "dressingRooms",
+  "propStore"
+ ],
+ "slots": [
+  {
+   "id": "stagemanager",
+   "room": "propStore",
+   "pronoun": "she",
+   "isStaff": true,
+   "isKeyholder": true,
+   "roles": [
+    "Stage manager",
+    "Company stage manager"
+   ],
+   "voice": "clarinet",
+   "walk": "checked the scenery on both sides of the stage",
+   "wait": "in the green room, keeping the company calm"
+  },
+  {
+   "id": "lead",
+   "room": "dressingRooms",
+   "pronoun": "he",
+   "isStaff": false,
+   "isKeyholder": false,
+   "roles": [
+    "Leading actor",
+    "Principal tenor"
+   ],
+   "voice": "cello",
+   "walk": "walked the corridors going over my lines",
+   "wait": "in the green room, signing programmes"
+  },
+  {
+   "id": "producer",
+   "room": "producersOffice",
+   "pronoun": "she",
+   "isStaff": true,
+   "isKeyholder": false,
+   "roles": [
+    "Producer",
+    "Theatre manager"
+   ],
+   "voice": "horn",
+   "walk": "went round to thank the crew",
+   "wait": "in the green room with the patrons"
+  },
+  {
+   "id": "critic",
+   "room": "greenRoom",
+   "pronoun": "he",
+   "isStaff": false,
+   "isKeyholder": false,
+   "roles": [
+    "Theatre critic",
+    "Patron of the company"
+   ],
+   "voice": "bassoon",
+   "walk": "went for a breath of air by the scene dock",
+   "wait": "by the buffet in the green room"
+  }
+ ],
+ "events": [
+  {
+   "name": "first-night party",
+   "moment": "toast",
+   "keywords": [
+    "toast",
+    "first night",
+    "champagne"
+   ]
+  },
+  {
+   "name": "hundredth performance",
+   "moment": "presentation",
+   "keywords": [
+    "presentation",
+    "hundredth",
+    "bouquet"
+   ]
+  },
+  {
+   "name": "benefit gala",
+   "moment": "toast",
+   "keywords": [
+    "toast",
+    "benefit",
+    "gala"
+   ]
+  }
+ ],
+ "prizes": [
+  {
+   "title": "The Garrick Mask",
+   "short": "mask",
+   "description": "a silver theatrical mask from the first night in 1871",
+   "lore": "was worn on the theatre's very first night",
+   "keywords": [
+    "mask",
+    "garrick mask",
+    "silver mask"
+   ]
+  },
+  {
+   "title": "The Siddons Fan",
+   "short": "fan",
+   "description": "an ivory fan carried by a great tragedian",
+   "lore": "was carried on this stage by a great tragedian",
+   "keywords": [
+    "fan",
+    "siddons fan",
+    "ivory fan"
+   ]
+  },
+  {
+   "title": "The Founder's Ring",
+   "short": "ring",
+   "description": "a gold ring set with a single garnet",
+   "lore": "was the founder's lucky ring on every first night",
+   "keywords": [
+    "ring",
+    "founder's ring",
+    "garnet"
+   ]
+  },
+  {
+   "title": "The Crimson Playbill",
+   "short": "playbill",
+   "description": "the first playbill ever printed for the house",
+   "lore": "was the first playbill printed for the house",
+   "keywords": [
+    "playbill",
+    "crimson playbill",
+    "poster"
+   ]
+  }
+ ],
+ "decoys": [
+  {
+   "id": "ticket-stub",
+   "title": "Torn ticket stub",
+   "room": "foyer",
+   "form": "ticket",
+   "detail": "Half a ticket for tonight's performance, seat D14."
+  },
+  {
+   "id": "greasepaint",
+   "title": "Stick of greasepaint",
+   "room": "dressingRooms",
+   "form": "tool",
+   "detail": "A stub of greasepaint, worn almost to the paper."
+  },
+  {
+   "id": "programme",
+   "title": "Signed programme",
+   "room": "greenRoom",
+   "form": "memo",
+   "detail": "Tonight's programme, signed across the cover in green ink."
+  }
+ ]
+}

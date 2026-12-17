@@ -1,0 +1,517 @@
+{
+ "names": {
+  "she": [
+   "Harriet",
+   "Edith",
+   "Mabel",
+   "Clara",
+   "Winifred",
+   "Agnes",
+   "Beatrice",
+   "Lavinia",
+   "Rosalind",
+   "Ottilie",
+   "Marguerite",
+   "Ida",
+   "Florence",
+   "Hester",
+   "Phyllis",
+   "Dorothea",
+   "Imogen",
+   "Philippa",
+   "Sylvia",
+   "Cordelia",
+   "Nora",
+   "Vera",
+   "Elspeth",
+   "Judith"
+  ],
+  "he": [
+   "Ned",
+   "Ambrose",
+   "Felix",
+   "Horace",
+   "Leopold",
+   "Rupert",
+   "Silas",
+   "Edmund",
+   "Jasper",
+   "Cyril",
+   "Bertram",
+   "Lionel",
+   "Percival",
+   "Ivor",
+   "Godfrey",
+   "Clement",
+   "Osbert",
+   "Desmond",
+   "Barnaby",
+   "Wilfred",
+   "Laurence",
+   "Neville",
+   "Toby",
+   "Gideon"
+  ],
+  "family": [
+   "Ashdown",
+   "Ellery",
+   "Quarry",
+   "Penhallow",
+   "Thistlewood",
+   "Merriman",
+   "Kettering",
+   "Brackenbury",
+   "Fairweather",
+   "Lindqvist",
+   "Okonjo",
+   "Castellane",
+   "Duvall",
+   "Hartigan",
+   "Pemberton",
+   "Ravensworth",
+   "Sallow",
+   "Treadwell",
+   "Underhill",
+   "Vasquez",
+   "Whitlock",
+   "Yardley",
+   "Abernathy",
+   "Blythe",
+   "Calloway",
+   "Danvers",
+   "Everard",
+   "Featherstone",
+   "Greaves",
+   "Holloway",
+   "Ingleby",
+   "Jessop",
+   "Kirwan",
+   "Mortimer",
+   "Nightingale",
+   "Ormsby",
+   "Prendergast",
+   "Rookwood",
+   "Stanhope",
+   "Tremayne"
+  ]
+ },
+ "personas": [
+  {
+   "voice": "Speaks crisply and precisely, like someone used to being listened to.",
+   "demeanor": "Brisk, a little impatient, proud of the place.",
+   "openers": [
+    "Let me be clear.",
+    "As I said,",
+    "Frankly,"
+   ],
+   "dontKnow": "I really couldn't say. That isn't something I would know.",
+   "deflect": "I don't see what that has to do with anything.",
+   "noEffect": "Interesting, I'm sure. It means nothing to me.",
+   "temperament": "yieldsToPressure"
+  },
+  {
+   "voice": "Warm and chatty, wanders off the point and finds the way back.",
+   "demeanor": "Friendly, eager to help, easily flustered.",
+   "openers": [
+    "Oh, well,",
+    "Now then,",
+    "Bless me,"
+   ],
+   "dontKnow": "Oh, I wouldn't know about that, I'm afraid.",
+   "deflect": "Goodness, I'd rather not get into all that just now.",
+   "noEffect": "Well, I don't know what you want me to make of that.",
+   "temperament": "opensToWarmth"
+  },
+  {
+   "voice": "Slow and careful; weighs every word before it leaves.",
+   "demeanor": "Guarded, polite, watchful.",
+   "openers": [
+    "Well.",
+    "Let me think.",
+    "If you must know,"
+   ],
+   "dontKnow": "I can't tell you what I don't know.",
+   "deflect": "I'd prefer to keep to what matters here.",
+   "noEffect": "That doesn't change anything I've told you.",
+   "temperament": "steady"
+  },
+  {
+   "voice": "Quick and witty, never says one word where three will do.",
+   "demeanor": "Charming, theatrical, enjoying the fuss.",
+   "openers": [
+    "Darling,",
+    "Oh, absolutely,",
+    "Well, really,"
+   ],
+   "dontKnow": "Not the faintest idea, I'm afraid.",
+   "deflect": "Must we? It's a dreadfully dull subject.",
+   "noEffect": "How very dramatic. It tells me nothing.",
+   "temperament": "opensToWarmth"
+  },
+  {
+   "voice": "Plain and blunt, a working voice with no patience for fuss.",
+   "demeanor": "Gruff, honest about small things, prickly about big ones.",
+   "openers": [
+    "Look,",
+    "Right,",
+    "I'll tell you straight,"
+   ],
+   "dontKnow": "Don't know. Never asked.",
+   "deflect": "That's my business, not yours.",
+   "noEffect": "So? That's nothing to do with me.",
+   "temperament": "yieldsToPressure"
+  },
+  {
+   "voice": "Soft-spoken and formal, with old-fashioned manners.",
+   "demeanor": "Courteous, anxious to be thought correct.",
+   "openers": [
+    "If I may,",
+    "I do beg your pardon,",
+    "Forgive me,"
+   ],
+   "dontKnow": "I am afraid I have no knowledge of that.",
+   "deflect": "I would rather not speak of it, if you don't mind.",
+   "noEffect": "I am sorry, but that means nothing to me.",
+   "temperament": "opensToWarmth"
+  },
+  {
+   "voice": "Dry and sardonic; finds the whole evening faintly ridiculous.",
+   "demeanor": "Cool, amused, hard to rattle.",
+   "openers": [
+    "Naturally,",
+    "Of course,",
+    "How shall I put it,"
+   ],
+   "dontKnow": "I haven't the slightest idea, and I'm not sure I care.",
+   "deflect": "I don't think I'll answer that.",
+   "noEffect": "Very nice. And?",
+   "temperament": "steady"
+  },
+  {
+   "voice": "Nervous and fast, apologising halfway through sentences.",
+   "demeanor": "Jumpy, keen to please, quick to worry.",
+   "openers": [
+    "Sorry, um,",
+    "Right, yes,",
+    "I mean,"
+   ],
+   "dontKnow": "I don't know, honestly, I'm sorry.",
+   "deflect": "Can we talk about something else? Please?",
+   "noEffect": "I don't, um, I don't see what that shows.",
+   "temperament": "yieldsToPressure"
+  },
+  {
+   "voice": "Grand and booming, as if addressing a full hall.",
+   "demeanor": "Pompous, generous, fond of an audience.",
+   "openers": [
+    "My dear detective,",
+    "Ha!",
+    "Now listen,"
+   ],
+   "dontKnow": "That, I confess, is beyond me.",
+   "deflect": "Ah, a question for another day, I think.",
+   "noEffect": "A fine exhibit, I'm sure, but it moves me not at all.",
+   "temperament": "opensToWarmth"
+  },
+  {
+   "voice": "Measured and exact; quotes times and names without being asked.",
+   "demeanor": "Meticulous, humourless, easily offended.",
+   "openers": [
+    "To be precise,",
+    "For the record,",
+    "Correctly speaking,"
+   ],
+   "dontKnow": "I keep no record of that, so I cannot say.",
+   "deflect": "That is not a proper question.",
+   "noEffect": "That has no bearing on anything I said.",
+   "temperament": "steady"
+  },
+  {
+   "voice": "Breezy and casual, treats everything as a bit of a lark.",
+   "demeanor": "Easy-going, careless, quick to laugh.",
+   "openers": [
+    "Ha, well,",
+    "Honestly,",
+    "Funny you ask,"
+   ],
+   "dontKnow": "No idea, sorry. Not my department.",
+   "deflect": "Ah, let's not spoil the evening with that.",
+   "noEffect": "Cute. Doesn't ring any bells.",
+   "temperament": "yieldsToPressure"
+  },
+  {
+   "voice": "Gentle and thoughtful; pauses as if listening to something far off.",
+   "demeanor": "Dreamy, kind, distracted.",
+   "openers": [
+    "Hmm,",
+    "You know,",
+    "I suppose,"
+   ],
+   "dontKnow": "I couldn't tell you. I wasn't paying attention to that.",
+   "deflect": "I'd rather not, if it's all the same.",
+   "noEffect": "Oh. I'm not sure what that has to do with me.",
+   "temperament": "opensToWarmth"
+  }
+ ],
+ "motives": [
+  {
+   "label": "The planned sale",
+   "keywords": [
+    "sale",
+    "sell",
+    "selling",
+    "sold",
+    "buyer",
+    "offer",
+    "trustees"
+   ],
+   "fact": "The trustees of {location} have agreed in private to sell {prize}; {culprit} learned of it this week and objected.",
+   "recordTitle": "Trustees' memo",
+   "recordDetail": "Private. The trustees accept an offer for {prize}. Collection on Monday. Staff are not to be told before the sale is signed.",
+   "reason": "{call} wanted to stop the trustees selling {prize}.",
+   "view": "The trustees mean to sell {prize}. I told them it would be a disgrace, and I would tell them again.",
+   "rumor": "Everyone knows {call} was furious about the sale. I heard about it over dinner.",
+   "purpose": "to keep it from being sold",
+   "closing": "Nobody can sell what they cannot find."
+  },
+  {
+   "label": "The loan abroad",
+   "keywords": [
+    "loan",
+    "abroad",
+    "overseas",
+    "shipping",
+    "shipped",
+    "crate",
+    "crated",
+    "tour"
+   ],
+   "fact": "{Prize} is to be crated and shipped abroad on a long loan next week; {culprit} believes the journey will ruin it.",
+   "recordTitle": "Loan agreement",
+   "recordDetail": "{Prize} to travel abroad for two years. Crating begins on Monday. Signed by the trustees.",
+   "reason": "{call} did not want {prize} shipped abroad.",
+   "view": "They are crating {prize} on Monday and shipping it overseas. It will come back damaged, if it comes back at all.",
+   "rumor": "{call} has been saying for weeks that the loan abroad would be the end of {prize}.",
+   "purpose": "to stop it being shipped abroad",
+   "closing": "It was never going on that ship."
+  },
+  {
+   "label": "The bank vault",
+   "keywords": [
+    "bank",
+    "vault",
+    "insurance",
+    "insurer",
+    "insurers",
+    "locked away"
+   ],
+   "fact": "The insurers have ordered {prize} into a bank vault after tonight, where nobody will see it; {culprit} cannot bear it.",
+   "recordTitle": "Insurer's letter",
+   "recordDetail": "After this evening {prize} must be kept in a bank vault. No further display is covered.",
+   "reason": "{call} wanted {prize} kept on show, not locked in a bank vault.",
+   "view": "After tonight the insurers want {prize} in a bank vault for good. Nobody will ever see it again.",
+   "rumor": "{call} argued with the insurers about the bank vault. Loudly, I'm told.",
+   "purpose": "to keep it out of the bank vault",
+   "closing": "Better here than in a bank vault."
+  },
+  {
+   "label": "The rival's study",
+   "keywords": [
+    "rival",
+    "research",
+    "publish",
+    "credit",
+    "permission"
+   ],
+   "fact": "A rival has been given sole permission to study {prize} next month; {culprit} has waited years for the same chance.",
+   "recordTitle": "Letter of permission",
+   "recordDetail": "Sole permission to study {prize} is granted to a visiting scholar for one year, from next month.",
+   "reason": "{call} wanted the first look at {prize} before a rival took it away.",
+   "view": "They gave a rival permission to study {prize}. Years of my asking, and they hand it to a stranger.",
+   "rumor": "{call} was bitter about the rival getting {prize}. Who wouldn't be?",
+   "purpose": "to keep it from a rival",
+   "closing": "Nobody else was going to study it before me."
+  },
+  {
+   "label": "The replica",
+   "keywords": [
+    "replica",
+    "copy",
+    "copied",
+    "fake",
+    "original"
+   ],
+   "fact": "The owners plan to put a replica on show and keep {prize} in storage; {culprit} thinks visitors are being cheated.",
+   "recordTitle": "Workshop order",
+   "recordDetail": "One replica of {prize}, to go on show from next month. The original goes into storage.",
+   "reason": "{call} would not let a replica take the place of {prize}.",
+   "view": "From next month a replica stands in for {prize}. Visitors will pay to look at a copy.",
+   "rumor": "{call} called the replica plan an insult. Said so to anyone who would listen.",
+   "purpose": "to stop a replica taking its place",
+   "closing": "Let them try showing a replica now."
+  },
+  {
+   "label": "The pledge",
+   "keywords": [
+    "pledge",
+    "pledged",
+    "creditor",
+    "debt",
+    "owed",
+    "collected on friday"
+   ],
+   "fact": "{Prize} has been pledged against the owners' debts and a creditor collects it on Friday; {culprit} thinks it a betrayal.",
+   "recordTitle": "Creditor's notice",
+   "recordDetail": "{Prize} is pledged against the debt and will be collected on Friday unless the sum is paid.",
+   "reason": "{call} wanted to keep {prize} from the creditor.",
+   "view": "{Prize} has been pledged to pay the owners' debts. It goes on Friday, as if it were furniture.",
+   "rumor": "{call} said the owners had no right to pledge {prize} against their debts.",
+   "purpose": "to keep it from the creditor",
+   "closing": "The creditor can wait."
+  }
+ ],
+ "errands": [
+  {
+   "verb": "sketch",
+   "thing": "sketchbook",
+   "why": "for a drawing I'm making"
+  },
+  {
+   "verb": "photograph",
+   "thing": "camera",
+   "why": "for my own album"
+  },
+  {
+   "verb": "measure",
+   "thing": "tape measure",
+   "why": "for a model I'm building"
+  },
+  {
+   "verb": "look at",
+   "thing": "opera glasses",
+   "why": "properly, without a crowd"
+  },
+  {
+   "verb": "copy the marks on",
+   "thing": "notebook",
+   "why": "for a letter to my brother"
+  },
+  {
+   "verb": "examine",
+   "thing": "magnifying glass",
+   "why": "for an article I'm writing"
+  },
+  {
+   "verb": "hold",
+   "thing": "cotton gloves",
+   "why": "just once, with gloves on"
+  }
+ ],
+ "secrets": [
+  {
+   "label": "A private telephone call",
+   "keywords": [
+    "telephone",
+    "phone",
+    "rang",
+    "ringing"
+   ],
+   "activity": "making a private telephone call",
+   "deflection": "I made no calls tonight. Why would I, at a party?",
+   "admission": "Very well. At {time} I was in {room}, telephoning a bookmaker I owe. It's private, and it has nothing to do with this.",
+   "sighting": "{name} on the telephone in {room}"
+  },
+  {
+   "label": "A letter about a new post",
+   "keywords": [
+    "letter",
+    "new post",
+    "position",
+    "interview"
+   ],
+   "activity": "writing a letter about another post",
+   "deflection": "I've been far too busy tonight to write anything.",
+   "admission": "All right. At {time} I was in {room}, writing to accept a post somewhere else. Nobody here knows I'm leaving yet.",
+   "sighting": "{name} writing a letter in {room}"
+  },
+  {
+   "label": "A quiet cigarette",
+   "keywords": [
+    "cigarette",
+    "smoke",
+    "smoking",
+    "smoked"
+   ],
+   "activity": "smoking at an open window",
+   "deflection": "I don't smoke. Not tonight, anyway.",
+   "admission": "Fine. At {time} I was in {room} with the window open, having a cigarette I promised I'd given up.",
+   "sighting": "{name} smoking by a window in {room}"
+  },
+  {
+   "label": "A note from a sweetheart",
+   "keywords": [
+    "sweetheart",
+    "note",
+    "admirer",
+    "romance"
+   ],
+   "activity": "reading a note from a sweetheart",
+   "deflection": "I was with everyone else. There's nothing to tell.",
+   "admission": "If you must know, at {time} I slipped into {room} to read a note from someone I'm fond of. It's nobody's business.",
+   "sighting": "{name} reading a note in {room}"
+  },
+  {
+   "label": "The staff trifle",
+   "keywords": [
+    "trifle",
+    "pudding",
+    "dessert",
+    "spoon"
+   ],
+   "activity": "eating the trifle saved for the staff",
+   "deflection": "I haven't eaten a thing all evening.",
+   "admission": "Oh, very well. At {time} I was in {room} with the staff's trifle and a spoon. I'd have owned up tomorrow.",
+   "sighting": "{name} with a bowl of trifle in {room}"
+  },
+  {
+   "label": "A wager",
+   "keywords": [
+    "wager",
+    "bet",
+    "betting",
+    "odds"
+   ],
+   "activity": "paying off a wager",
+   "deflection": "I'm not the betting sort.",
+   "admission": "All right. At {time} I was in {room}, counting out the money for a wager I lost last week. I'd rather that stayed quiet.",
+   "sighting": "{name} counting coins in {room}"
+  },
+  {
+   "label": "A rehearsed farewell",
+   "keywords": [
+    "farewell",
+    "rehearse",
+    "rehearsing",
+    "retirement"
+   ],
+   "activity": "rehearsing a farewell",
+   "deflection": "Farewells? Not me. I'm going nowhere.",
+   "admission": "If you must know, at {time} I was in {room}, rehearsing a farewell for my retirement. I wanted it to be a surprise.",
+   "sighting": "{name} talking to nobody in {room}"
+  },
+  {
+   "label": "A nap",
+   "keywords": [
+    "nap",
+    "asleep",
+    "dozed",
+    "dozing",
+    "sleep"
+   ],
+   "activity": "asleep in an armchair",
+   "deflection": "I was on my feet all evening.",
+   "admission": "Fine. At {time} I fell asleep in an armchair in {room}. I'm not proud of it.",
+   "sighting": "{name} asleep in an armchair in {room}"
+  }
+ ]
+}

@@ -42,7 +42,7 @@ struct CaseSelectView: View {
             if let notice = desk.notice {
                 Text(notice).font(.footnote).foregroundStyle(Theme.alarm)
             }
-            ColdCaseDrawer()
+            ColdCaseDrawer(compact: floating)
         }
         .onAppear {
             if desk.browsedCaseID == nil { desk.browsedCaseID = desk.browsedCard?.id }

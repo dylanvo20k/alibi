@@ -1,0 +1,346 @@
+{
+ "id": "glasshouse",
+ "location": "Thornfield Botanic Garden",
+ "theme": "glasshouse",
+ "stagedOn": null,
+ "clockStart": 1140,
+ "rooms": [
+  {
+   "id": "orchidRoom",
+   "title": "Orchid Room",
+   "phrase": "the orchid room",
+   "archetype": "gallery",
+   "tone": "glass"
+  },
+  {
+   "id": "palmHouse",
+   "title": "Palm House",
+   "phrase": "the palm house",
+   "archetype": "hall",
+   "tone": "glass"
+  },
+  {
+   "id": "fernery",
+   "title": "Fernery",
+   "phrase": "the fernery",
+   "archetype": "corridor",
+   "tone": "glass"
+  },
+  {
+   "id": "boilerRoom",
+   "title": "Boiler Room",
+   "phrase": "the boiler room",
+   "archetype": "workshop",
+   "tone": "machinery"
+  },
+  {
+   "id": "pottingShed",
+   "title": "Potting Shed",
+   "phrase": "the potting shed",
+   "archetype": "store",
+   "tone": "service"
+  },
+  {
+   "id": "seedOffice",
+   "title": "Seed Office",
+   "phrase": "the seed office",
+   "archetype": "office",
+   "tone": "study"
+  }
+ ],
+ "gatheringRoom": "palmHouse",
+ "corridorRoom": "fernery",
+ "prizeRoom": "orchidRoom",
+ "stand": {
+  "id": "show-case",
+  "title": "Show case",
+  "room": "orchidRoom",
+  "form": "displayCase",
+  "detail": "The orchid room's show case was opened with a key. The lock is clean and the velvet stand is empty."
+ },
+ "standLabel": "The show case",
+ "standKeywords": [
+  "show case",
+  "velvet",
+  "stand",
+  "display"
+ ],
+ "access": {
+  "item": "glasshouse key",
+  "place": "the key board",
+  "label": "The glasshouse key",
+  "keywords": [
+   "key",
+   "glasshouse key",
+   "key board",
+   "key register",
+   "initials"
+  ],
+  "log": {
+   "id": "key-register",
+   "title": "Glasshouse key register",
+   "room": "seedOffice",
+   "form": "register",
+   "detail": "{item} signed out at {out} and returned at {back}. Initials: {initials}"
+  }
+ },
+ "alibis": [
+  {
+   "room": "boilerRoom",
+   "label": "The boiler room",
+   "keywords": [
+    "boiler",
+    "boiler room",
+    "furnace",
+    "boiler log",
+    "stoking"
+   ],
+   "closer": "the night stoker banks the boiler and locks the boiler room",
+   "dark": "the furnace door was shut and the lamp was out",
+   "activities": [
+    "checking the heat for the orchids",
+    "seeing to the boiler"
+   ],
+   "record": {
+    "id": "boiler-log",
+    "title": "Boiler log",
+    "room": "boilerRoom",
+    "form": "ledger",
+    "detail": "Boiler banked and the room locked at {closed}. Next entry at six in the morning."
+   }
+  },
+  {
+   "room": "pottingShed",
+   "label": "The potting shed",
+   "keywords": [
+    "potting shed",
+    "shed",
+    "pots",
+    "compost",
+    "potting bench"
+   ],
+   "closer": "the apprentice sweeps out and padlocks the potting shed",
+   "dark": "the shed was padlocked and dark",
+   "activities": [
+    "repotting seedlings for the show",
+    "labelling cuttings"
+   ],
+   "record": {
+    "id": "shed-book",
+    "title": "Potting shed book",
+    "room": "pottingShed",
+    "form": "ledger",
+    "detail": "Shed swept and padlocked at {closed}. Signed by the apprentice."
+   }
+  }
+ ],
+ "movement": {
+  "place": "the gate lodge",
+  "label": "The gate lodge",
+  "keywords": [
+   "gate lodge",
+   "gate",
+   "visitor pass",
+   "pass stub"
+  ],
+  "record": {
+   "id": "visitor-pass",
+   "title": "Visitor pass stub",
+   "room": "palmHouse",
+   "form": "ticket",
+   "detail": "Pass {number}, {herring}. {thing} collected from the gate lodge at {time}."
+  }
+ },
+ "motiveRecord": {
+  "id": "society-letter",
+  "title": "",
+  "room": "seedOffice",
+  "form": "envelope",
+  "detail": ""
+ },
+ "hidings": [
+  {
+   "room": "pottingShed",
+   "container": "seedChest",
+   "title": "a seed chest",
+   "phrase": "in a seed chest in the potting shed",
+   "keywords": [
+    "seed chest",
+    "chest"
+   ]
+  },
+  {
+   "room": "boilerRoom",
+   "container": "coalBox",
+   "title": "the coal box",
+   "phrase": "in the coal box in the boiler room",
+   "keywords": [
+    "coal box",
+    "coal"
+   ]
+  }
+ ],
+ "secretRooms": [
+  "pottingShed",
+  "boilerRoom",
+  "seedOffice"
+ ],
+ "slots": [
+  {
+   "id": "gardener",
+   "room": "seedOffice",
+   "pronoun": "he",
+   "isStaff": true,
+   "isKeyholder": true,
+   "roles": [
+    "Head gardener",
+    "Keeper of the glasshouses"
+   ],
+   "voice": "bassoon",
+   "walk": "walked the glasshouses checking the vents",
+   "wait": "in the palm house, showing guests the cycads"
+  },
+  {
+   "id": "judge",
+   "room": "orchidRoom",
+   "pronoun": "she",
+   "isStaff": false,
+   "isKeyholder": false,
+   "roles": [
+    "Judge of the winter show",
+    "Visiting botanist"
+   ],
+   "voice": "viola",
+   "walk": "went to read the labels along the fernery",
+   "wait": "in the palm house, talking with the exhibitors",
+   "honorific": "Dr."
+  },
+  {
+   "id": "apprentice",
+   "room": "pottingShed",
+   "pronoun": "she",
+   "isStaff": true,
+   "isKeyholder": false,
+   "roles": [
+    "Apprentice gardener",
+    "Under-gardener"
+   ],
+   "voice": "harp",
+   "walk": "carried the watering cans back to the shed",
+   "wait": "in the palm house, handing round the punch"
+  },
+  {
+   "id": "exhibitor",
+   "room": "palmHouse",
+   "pronoun": "he",
+   "isStaff": false,
+   "isKeyholder": false,
+   "roles": [
+    "Rival exhibitor",
+    "Orchid collector"
+   ],
+   "voice": "oboe",
+   "walk": "stepped out for some air by the fernery",
+   "wait": "by the punch bowl in the palm house"
+  }
+ ],
+ "events": [
+  {
+   "name": "winter orchid show",
+   "moment": "presentation",
+   "keywords": [
+    "presentation",
+    "prize-giving",
+    "rosette"
+   ]
+  },
+  {
+   "name": "moonlight opening",
+   "moment": "toast",
+   "keywords": [
+    "toast",
+    "moonlight",
+    "opening"
+   ]
+  },
+  {
+   "name": "midwinter supper",
+   "moment": "toast",
+   "keywords": [
+    "toast",
+    "supper",
+    "midwinter"
+   ]
+  }
+ ],
+ "prizes": [
+  {
+   "title": "The Thornfield Cup",
+   "short": "cup",
+   "description": "a silver cup awarded to the best orchid of the year",
+   "lore": "has gone to the best orchid every winter since 1890",
+   "keywords": [
+    "cup",
+    "thornfield cup",
+    "silver cup",
+    "trophy"
+   ]
+  },
+  {
+   "title": "The Glass Orchid",
+   "short": "orchid",
+   "description": "an orchid blown in green glass by a Venetian master",
+   "lore": "was blown in Venice for the garden's founder",
+   "keywords": [
+    "glass orchid",
+    "venetian",
+    "green glass"
+   ]
+  },
+  {
+   "title": "The Botanist's Vasculum",
+   "short": "vasculum",
+   "description": "a brass plant-collecting tin carried round the world",
+   "lore": "went round the world twice with the garden's founder",
+   "keywords": [
+    "vasculum",
+    "collecting tin",
+    "tin"
+   ]
+  },
+  {
+   "title": "The Golden Trowel",
+   "short": "trowel",
+   "description": "a gilded trowel used to plant the first palm",
+   "lore": "planted the first palm in the palm house",
+   "keywords": [
+    "trowel",
+    "golden trowel",
+    "gilded trowel"
+   ]
+  }
+ ],
+ "decoys": [
+  {
+   "id": "seed-packet",
+   "title": "Seed packet",
+   "room": "pottingShed",
+   "form": "envelope",
+   "detail": "An empty packet of sweet pea seed, folded twice."
+  },
+  {
+   "id": "green-pen",
+   "title": "Green-ink pen",
+   "room": "seedOffice",
+   "form": "tool",
+   "detail": "A fountain pen with green ink, its cap missing."
+  },
+  {
+   "id": "plant-label",
+   "title": "Plant label",
+   "room": "fernery",
+   "form": "label",
+   "detail": "A wooden plant label with a pencilled name half rubbed out."
+  }
+ ]
+}
