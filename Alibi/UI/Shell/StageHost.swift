@@ -5,6 +5,7 @@ import SwiftUI
 struct StageHost: View {
     @Environment(GameStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     /// The diorama, built once per launch by the shell. Nil until it is ready.
     var blueprint: SceneBlueprint?
     /// Height of the compact panel sheet over the bottom edge; 0 when there is none.
@@ -14,6 +15,9 @@ struct StageHost: View {
     var isSplit: Bool
     var onTap: @MainActor (SceneTarget) -> Void
     @State private var homeCardHeight: CGFloat = 0
+    @State private var homeCardWidth: CGFloat = 0
+    /// Compact height (a phone on its side): the title card sits beside the scene, not over its bottom.
+    private var homeCardBeside: Bool { verticalSizeClass == .compact }
 
     var body: some View {
         GeometryReader { proxy in
@@ -36,7 +40,7 @@ struct StageHost: View {
         }
         .overlay(alignment: .bottom) {
             if !isSplit, store.phase == .home {
-                FloatingHomeCard(height: $homeCardHeight)
+                FloatingHomeCard(height: $homeCardHeight, width: $homeCardWidth, beside: homeCardBeside)
             }
         }
         .animation(reduceMotion ? nil : .snappy, value: store.examining)
@@ -70,7 +74,12 @@ struct StageHost: View {
         if insets.trailing > 0 {
             occlusions.append(CGRect(x: full.width - insets.trailing, y: 0, width: insets.trailing, height: full.height))
         }
-        let floating = !isSplit && store.phase == .home ? homeCardHeight + insets.bottom : 0
+        let showsHomeCard = !isSplit && store.phase == .home
+        if showsHomeCard, homeCardBeside, homeCardWidth > 0 {
+            let width = homeCardWidth + FloatingHomeCard.sideMargin + insets.trailing
+            occlusions.append(CGRect(x: full.width - width, y: 0, width: width, height: full.height))
+        }
+        let floating = showsHomeCard && !homeCardBeside ? homeCardHeight + insets.bottom : 0
         // In compact width the accusation sheet opens at its medium detent over the lineup.
         let accusing = !isSplit && store.accusationOpen
             ? (store.accusationSheetHeight > 0 ? store.accusationSheetHeight + insets.bottom : full.height * 0.5) : 0
@@ -82,8 +91,29 @@ struct StageHost: View {
 /// Compact width: the title card floats over the bottom of the night exterior.
 private struct FloatingHomeCard: View {
     @Binding var height: CGFloat
+    @Binding var width: CGFloat
+    var beside: Bool
+
+    static let sideMargin: CGFloat = 12
 
     var body: some View {
+        if beside {
+            GeometryReader { proxy in
+                ScrollView { card }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .background(Theme.panel.opacity(0.94), in: RoundedRectangle(cornerRadius: 24))
+                    .frame(width: min(380, proxy.size.width * 0.46))
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+                    .padding(.vertical, 8)
+                    .padding(.trailing, Self.sideMargin)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+            }
+        } else {
+            bottom
+        }
+    }
+
+    private var bottom: some View {
         VStack {
             Spacer(minLength: 120)
             ViewThatFits(in: .vertical) {
