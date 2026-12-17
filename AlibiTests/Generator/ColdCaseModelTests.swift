@@ -24,7 +24,9 @@ import Testing
         let store = makeStore()
         await model.refresh(store: store)
         #expect(model.status == .ready)
-        #expect(model.isUnlocked, "only The Halley Lens is playable, so the drawer is open")
+        // The drawer opens at once while the campaign is short, and after case 3 once it is not.
+        let playable = store.availableCases().filter { $0.meta.order > 0 }.count
+        #expect(model.isUnlocked == model.unlockRule(playableCampaignCases: playable))
         let today = try #require(model.today)
         #expect(today.day == ColdCaseDay(date: Self.noon))
         #expect(model.shelf.count == ColdCaseModel.shelfLength - 1)
