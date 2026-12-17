@@ -134,6 +134,7 @@ struct CaseSelectView: View {
 struct CaseCardView: View {
     var card: CaseCard
     var compact: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? 8 : 10) {
@@ -157,7 +158,7 @@ struct CaseCardView: View {
             if !card.tagline.isEmpty {
                 Text(card.tagline)
                     .font(.callout)
-                    .lineLimit(compact ? 2 : nil)
+                    .lineLimit(compact && !typeSize.isAccessibilitySize ? 2 : nil)
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: 4) {
@@ -197,13 +198,14 @@ struct CaseCardView: View {
 /// Five pips, `level` of them lit.
 struct DifficultyPips: View {
     var level: Int
+    @ScaledMetric(relativeTo: .caption) private var size: CGFloat = 6
 
     var body: some View {
         HStack(spacing: 3) {
             ForEach(1...5, id: \.self) { index in
                 Circle()
                     .fill(index <= level ? Theme.accent : Color.secondary.opacity(0.35))
-                    .frame(width: 6, height: 6)
+                    .frame(width: size, height: size)
             }
         }
         .accessibilityElement(children: .ignore)

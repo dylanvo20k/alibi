@@ -24,6 +24,8 @@ struct Wordmark: View {
                     .foregroundStyle(Theme.accent)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.center)
+                    // A decorative line: it grows with the text size, but not past the first accessibility size.
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 Rule()
             }
         }

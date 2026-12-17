@@ -17,6 +17,7 @@ struct StageHost: View {
     @State private var homeCardHeight: CGFloat = 0
     @State private var wordmarkHeight: CGFloat = 0
     @State private var examineCardHeight: CGFloat = 0
+    @State private var hudHeight: CGFloat = 0
     @Environment(FrontDesk.self) private var desk
     @Environment(RewindModel.self) private var rewind: RewindModel?
     @State private var rewindBarHeight: CGFloat = 0
@@ -42,6 +43,7 @@ struct StageHost: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             } else {
                 SceneHUD()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hudHeight = $0 }
                     .padding(.horizontal)
                     .padding(.top, 8)
             }
@@ -125,7 +127,10 @@ struct StageHost: View {
                         full.height * 0.6)
         let rewindBar = isRewinding ? rewindBarHeight + 4 : 0
         let wordmark = home && desk.screen == .title ? wordmarkHeight : 0
-        return StageCoverage.compute(size: full, topInset: insets.top + rewindBar + wordmark, bottomPanel: panel,
-                                     occlusions: occlusions)
+        // While a tutorial tip is up, shots frame below the HUD so the tip never covers the subject.
+        let coaching = !isRewinding && store.phase == .investigation && !store.accusationOpen
+            && store.features.meta.step(caseFile: store.caseFile) != nil ? hudHeight + 8 : 0
+        return StageCoverage.compute(size: full, topInset: insets.top + rewindBar + wordmark + coaching,
+                                     bottomPanel: panel, occlusions: occlusions)
     }
 }
