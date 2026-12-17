@@ -27,7 +27,11 @@ Read first: docs/PLAN.md (whole thing; section 8 is binding). Product decisions 
 ## Required devices (2026-12-16)
 
 Regular iPhones are first-class, not a fallback. The owner plays on an **iPhone 16 Pro Max** (6.9", 440 x 956 pt, Dynamic Island, A18 Pro, Apple Intelligence capable). Every UI/scene change must be checked on:
-- iPhone 16 Pro Max (portrait and landscape): the shared simulator "iPhone 16 Pro Max (Alibi)", or create your own from `com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro-Max`.
+- iPhone 16 Pro Max (portrait only: regular iPhones are locked upright, see below): the shared simulator "iPhone 16 Pro Max (Alibi)", or create your own from `com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro-Max`.
 - iPhone Duo (outer display, and `-AlibiForceLayout split`).
 - One small phone (iPhone 16e / 17e) for compact-height layouts.
 Respect the Dynamic Island and home indicator safe areas, one-handed reach for primary actions on large phones, and landscape (regular-width on Pro Max landscape can trigger split layout: it must look right).
+
+## Orientation (2026-12-16)
+
+Regular iPhones are **portrait only**. The iPhone Duo supports every orientation. `Alibi/App/OrientationPolicy.swift` decides at runtime: `UIHingeInteraction` only reports a hinge on hardware that has one, and the app delegate returns `.all` once a hinge is seen, `.portrait` otherwise. Do not add landscape layouts for regular iPhones; do keep Duo landscape (outer and inner display) working.

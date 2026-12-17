@@ -14,9 +14,10 @@ struct AppEnvironment {
     let gate: AppGate
 
     static func make(arguments: [String] = ProcessInfo.processInfo.arguments) -> AppEnvironment {
-        let forced = isForcedScripted(arguments)
+        let forced = forcesScripted(arguments, isDebugBuild: isDebugBuild)
         var mode = ModelAvailability.currentMode(forceScripted: forced)
         if forced { mode = .scripted(.forced) }
+        if let preview = previewedGate(arguments, isDebugBuild: isDebugBuild) { mode = .scripted(preview) }
 
         let provider: any AIProvider
         switch mode {
@@ -32,7 +33,30 @@ struct AppEnvironment {
                 isLive ? LiveOverheard.dialogue(for: caseFile) : ScriptedOverheard()
             }
         }
-        return AppEnvironment(store: store, gate: gate(for: mode, isDebugBuild: isDebugBuild))
+        var gate = gate(for: mode, isDebugBuild: isDebugBuild)
+        if case .scripted(let reason) = mode, previewedGate(arguments, isDebugBuild: isDebugBuild) != nil {
+            gate = .requiresIntelligence(reason)
+        }
+        return AppEnvironment(store: store, gate: gate)
+    }
+
+    /// `-AlibiForceScripted` is a debug and test switch. Release builds ignore it, so the scripted edition
+    /// can never be reached in a shipped build (product decision D1).
+    nonisolated static func forcesScripted(_ arguments: [String], isDebugBuild: Bool) -> Bool {
+        isDebugBuild && isForcedScripted(arguments)
+    }
+
+    nonisolated static let previewGateArgument = "-AlibiGate"
+
+    /// Debug only: `-AlibiGate <reason>` shows the Apple Intelligence gate for that reason
+    /// (`deviceNotEligible`, `intelligenceOff`, `modelDownloading`, `unsupportedLanguage`), so its copy and
+    /// layout can be reviewed and captured on a simulator that has the model. Release builds return nil.
+    nonisolated static func previewedGate(_ arguments: [String], isDebugBuild: Bool) -> ScriptedReason? {
+        guard isDebugBuild, let index = arguments.lastIndex(of: previewGateArgument),
+              index + 1 < arguments.count,
+              let reason = ScriptedReason(rawValue: arguments[index + 1]), reason != .forced
+        else { return nil }
+        return reason
     }
 
     nonisolated static let forceScriptedArgument = "-AlibiForceScripted"
