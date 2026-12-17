@@ -1,0 +1,130 @@
+{
+  "caseID": "halley-lens",
+  "staging": {
+    "evidenceRooms": {
+      "display-case": "domeRoom",
+      "till-log": "giftShop",
+      "key-log": "keyNook",
+      "coat-ticket": "reception",
+      "sale-memo": "archive"
+    },
+    "concealed": {},
+    "prize": {
+      "name": "The Halley Lens",
+      "home": "domeRoom",
+      "hidden": "archive",
+      "container": "the box of star charts"
+    }
+  },
+  "pending": [
+    "row:freeConflicts",
+    "row:guarded",
+    "setting-words",
+    "unused:display-case"
+  ],
+  "moves": [
+    {
+      "move": "take",
+      "evidence": "display-case"
+    },
+    {
+      "move": "take",
+      "evidence": "till-log"
+    },
+    {
+      "move": "take",
+      "evidence": "key-log"
+    },
+    {
+      "move": "take",
+      "evidence": "coat-ticket"
+    },
+    {
+      "move": "take",
+      "evidence": "sale-memo"
+    },
+    {
+      "move": "ask",
+      "suspect": "vance",
+      "text": "Where were you after the toast?",
+      "tone": "neutral",
+      "expect": [
+        "vance-whereabouts/cover"
+      ]
+    },
+    {
+      "move": "present",
+      "suspect": "vance",
+      "proof": {
+        "evidence": {
+          "_0": "till-log"
+        }
+      },
+      "tone": "pressing",
+      "breaks": [
+        "vance-whereabouts",
+        "vance-gift-shop"
+      ]
+    },
+    {
+      "move": "pin",
+      "claim": "vance-whereabouts/admission"
+    },
+    {
+      "move": "ask",
+      "suspect": "park",
+      "text": "Who has the master key tonight?",
+      "tone": "warm",
+      "expect": [
+        "park-keys/deflection"
+      ]
+    },
+    {
+      "move": "present",
+      "suspect": "park",
+      "proof": {
+        "evidence": {
+          "_0": "key-log"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "park-keys"
+      ]
+    },
+    {
+      "move": "pin",
+      "claim": "park-keys/admission"
+    },
+    {
+      "move": "accuse",
+      "culprit": "vance",
+      "cite": [
+        {
+          "claim": {
+            "_0": "vance-whereabouts/admission"
+          }
+        },
+        {
+          "claim": {
+            "_0": "park-keys/admission"
+          }
+        },
+        {
+          "evidence": {
+            "_0": "sale-memo"
+          }
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "outcome": "solved",
+    "groups": [
+      "means",
+      "motive",
+      "opportunity"
+    ],
+    "stars": 3
+  }
+}

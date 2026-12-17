@@ -1,0 +1,1731 @@
+{
+  "id": "wren-chart",
+  "title": "The Wren Chart",
+  "briefing": "Harrowgate Hall held its preview evening tonight, from 6 to 9 pm, before tomorrow's sale. The star lot, the Wren Chart, a sea chart drawn in 1677, hung in the Gallery and spent part of the evening in the strongroom. At nine the insurer's closing check found a facsimile in its frame. No one was hurt and nothing was broken, and the original must still be in the building. Five people had the chance to make the switch. Question them, collect their statements, and show who took the chart and how.",
+  "setting": "Harrowgate Hall auction rooms are holding the preview evening before tomorrow's sale. The star lot is the Wren Chart, a sea chart of 1677. At nine o'clock, at the closing check, the insurer found that the chart in its Gallery frame is a facsimile. A detective is asking everyone about the evening.",
+  "meta": {
+    "order": 5,
+    "revision": 1,
+    "location": "Harrowgate Hall",
+    "tagline": "The star lot of an auction turns out to be a copy.",
+    "difficulty": 5,
+    "tellAllowed": false,
+    "parQuestions": 24,
+    "isTutorial": false,
+    "clockStart": 1080,
+    "clockEnd": 1290,
+    "audio": {
+      "rooms": {
+        "saleroom": "hall",
+        "entranceHall": "hall",
+        "library": "study",
+        "gallery": "hall",
+        "auctioneersOffice": "study",
+        "strongroom": "vault",
+        "strongroomCorridor": "service",
+        "conservationWorkshop": "machinery",
+        "portersLodge": "service",
+        "packingRoom": "service"
+      },
+      "voices": {
+        "sorel": "viola",
+        "finch": "clarinet",
+        "vane": "horn",
+        "pike": "bassoon",
+        "harrow": "cello"
+      }
+    }
+  },
+  "topics": [
+    {
+      "id": "whereabouts",
+      "label": "Where they were",
+      "keywords": [
+        "where were you",
+        "where did you go",
+        "what were you doing",
+        "whereabouts",
+        "alibi",
+        "where",
+        "were you",
+        "all evening",
+        "all night",
+        "the whole time",
+        "between",
+        "went",
+        "go",
+        "leave",
+        "left",
+        "stay",
+        "stayed",
+        "doing",
+        "movements",
+        "this evening",
+        "half past seven",
+        "7:40",
+        "7:45"
+      ]
+    },
+    {
+      "id": "chart",
+      "label": "The Wren Chart",
+      "keywords": [
+        "wren chart",
+        "wren",
+        "chart",
+        "sea chart",
+        "map",
+        "lot 12",
+        "original",
+        "missing",
+        "gone",
+        "switched",
+        "swapped",
+        "switch",
+        "swap",
+        "stole",
+        "steal",
+        "stolen",
+        "thief",
+        "theft",
+        "took",
+        "take",
+        "taken",
+        "who did it",
+        "who took",
+        "culprit",
+        "1677",
+        "found",
+        "discovered",
+        "where is it",
+        "closing check",
+        "insurer",
+        "gale",
+        "9:00"
+      ]
+    },
+    {
+      "id": "facsimile",
+      "label": "The facsimile",
+      "keywords": [
+        "facsimile",
+        "copy",
+        "copies",
+        "copied",
+        "fake",
+        "forgery",
+        "forged",
+        "replica",
+        "reproduction",
+        "made",
+        "make",
+        "watermark",
+        "paper",
+        "mill",
+        "corder",
+        "aged paper"
+      ]
+    },
+    {
+      "id": "strongroom",
+      "label": "The strongroom",
+      "keywords": [
+        "strongroom",
+        "strong room",
+        "vault",
+        "safe",
+        "door",
+        "open",
+        "opened",
+        "locked",
+        "lock",
+        "let in",
+        "let her in",
+        "lot number",
+        "inside",
+        "register",
+        "strongroom register",
+        "7:30",
+        "went in",
+        "goes in"
+      ]
+    },
+    {
+      "id": "lodge",
+      "label": "The porter's lodge",
+      "keywords": [
+        "lodge",
+        "porter",
+        "porters",
+        "post",
+        "duty",
+        "errand",
+        "fetch",
+        "sent",
+        "away",
+        "left your post",
+        "catalogue proof",
+        "proof",
+        "empty lodge",
+        "ada"
+      ]
+    },
+    {
+      "id": "corridor",
+      "label": "The strongroom corridor",
+      "keywords": [
+        "corridor",
+        "strongroom corridor",
+        "service wing",
+        "downstairs",
+        "paddle",
+        "paddle 27",
+        "early look",
+        "private viewing",
+        "viewing",
+        "peek",
+        "see anyone",
+        "saw anyone",
+        "someone",
+        "anyone",
+        "heard",
+        "noise",
+        "see",
+        "saw"
+      ]
+    },
+    {
+      "id": "workshop",
+      "label": "The workshop and its orders",
+      "keywords": [
+        "workshop",
+        "conservation",
+        "conservator",
+        "order book",
+        "order",
+        "orders",
+        "ordered",
+        "signed",
+        "signature",
+        "sign",
+        "handwriting",
+        "initials",
+        "c harrow",
+        "bench",
+        "job",
+        "114",
+        "collected",
+        "collect"
+      ]
+    },
+    {
+      "id": "frame",
+      "label": "The frame",
+      "keywords": [
+        "frame",
+        "framed",
+        "screws",
+        "screw",
+        "backing",
+        "glass",
+        "driver",
+        "frame driver",
+        "gallery",
+        "wall",
+        "hung",
+        "hang",
+        "spare key",
+        "frame key",
+        "key",
+        "tool marks"
+      ]
+    },
+    {
+      "id": "library",
+      "label": "The Library and the catalogue",
+      "keywords": [
+        "library",
+        "catalogue",
+        "cataloguing",
+        "catalogued",
+        "cataloguer",
+        "desk",
+        "desk diary",
+        "diary",
+        "entries",
+        "notes",
+        "condition notes",
+        "mina",
+        "sorel"
+      ]
+    },
+    {
+      "id": "buyer",
+      "label": "Private buyers",
+      "keywords": [
+        "buyer",
+        "buyers",
+        "collector",
+        "private",
+        "private buyer",
+        "deposit",
+        "receipt",
+        "aske",
+        "client",
+        "clients",
+        "bid for",
+        "promised",
+        "sold",
+        "sell",
+        "selling",
+        "abroad",
+        "m s"
+      ]
+    },
+    {
+      "id": "debt",
+      "label": "The house's money",
+      "keywords": [
+        "debt",
+        "debts",
+        "bank",
+        "bank letter",
+        "loan",
+        "owe",
+        "owes",
+        "owed",
+        "money",
+        "finances",
+        "creditors",
+        "lean",
+        "wages",
+        "motive",
+        "afford",
+        "quarter",
+        "trouble"
+      ]
+    },
+    {
+      "id": "packing",
+      "label": "The Packing Room",
+      "keywords": [
+        "packing",
+        "packing room",
+        "tube",
+        "map tube",
+        "carrier",
+        "dispatch",
+        "label",
+        "parcel",
+        "shipped",
+        "shipping",
+        "tissue",
+        "rolled",
+        "hide",
+        "hid",
+        "hidden",
+        "hiding",
+        "where is the chart now"
+      ]
+    },
+    {
+      "id": "cloakroom",
+      "label": "The cloakroom and the portico",
+      "keywords": [
+        "cloakroom",
+        "coat",
+        "coats",
+        "rain",
+        "wet",
+        "umbrella",
+        "portico",
+        "entrance hall",
+        "late guests",
+        "greet",
+        "greeting",
+        "came in",
+        "7:58"
+      ]
+    },
+    {
+      "id": "sale",
+      "label": "Tomorrow's sale",
+      "keywords": [
+        "sale",
+        "auction",
+        "tomorrow",
+        "bid",
+        "bidding",
+        "bids",
+        "estimate",
+        "reserve",
+        "rostrum",
+        "preview",
+        "record price",
+        "price",
+        "eleven",
+        "lucien",
+        "vane"
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "id": "f-preview",
+      "minute": 0,
+      "place": "Gallery",
+      "text": "The preview evening opens. Lot 12, the Wren Chart, hangs in its frame in the Gallery.",
+      "topics": [
+        "chart",
+        "sale"
+      ],
+      "room": "gallery",
+      "who": [
+        "harrow"
+      ]
+    },
+    {
+      "id": "f-order",
+      "minute": null,
+      "place": null,
+      "text": "Three weeks ago Mina Sorel left a written order in the workshop for a facsimile of the Wren Chart, signed in Cecily Harrow's name.",
+      "topics": [
+        "workshop",
+        "facsimile"
+      ],
+      "room": null,
+      "who": []
+    },
+    {
+      "id": "f-collected",
+      "minute": null,
+      "place": null,
+      "text": "Last Thursday Mina Sorel collected the finished facsimile from Jonas Pike.",
+      "topics": [
+        "facsimile",
+        "workshop"
+      ],
+      "room": null,
+      "who": []
+    },
+    {
+      "id": "f-deposit",
+      "minute": null,
+      "place": null,
+      "text": "A private collector has paid Mina Sorel a deposit on the Wren Chart.",
+      "topics": [
+        "buyer"
+      ],
+      "room": null,
+      "who": []
+    },
+    {
+      "id": "f-strongroom-in",
+      "minute": 90,
+      "place": "Strongroom",
+      "text": "Ada Finch carries Lot 12 down to the strongroom and signs it in.",
+      "topics": [
+        "strongroom"
+      ],
+      "room": "strongroom",
+      "who": [
+        "finch"
+      ]
+    },
+    {
+      "id": "f-diary",
+      "minute": 95,
+      "place": "Library",
+      "text": "Mina Sorel makes her last desk diary entry before leaving the Library.",
+      "topics": [
+        "library"
+      ],
+      "room": "library",
+      "who": [
+        "sorel"
+      ]
+    },
+    {
+      "id": "f-coat",
+      "minute": 96,
+      "place": "Entrance hall",
+      "text": "Mina Sorel takes her coat from the cloakroom and crosses the portico to the service wing.",
+      "topics": [
+        "cloakroom"
+      ],
+      "room": "entranceHall",
+      "who": [
+        "sorel"
+      ]
+    },
+    {
+      "id": "f-let-in",
+      "minute": 100,
+      "place": "Strongroom",
+      "text": "Ada Finch lets Mina Sorel into the strongroom to check a lot number.",
+      "topics": [
+        "strongroom",
+        "lodge"
+      ],
+      "room": "strongroom",
+      "who": [
+        "finch",
+        "sorel"
+      ]
+    },
+    {
+      "id": "f-errand",
+      "minute": 102,
+      "place": "Library",
+      "text": "Ada Finch goes up to the Library for a catalogue proof, leaving Mina Sorel alone in the strongroom.",
+      "topics": [
+        "lodge"
+      ],
+      "room": "library",
+      "who": [
+        "finch"
+      ]
+    },
+    {
+      "id": "f-switch",
+      "minute": 104,
+      "place": "Strongroom",
+      "text": "Mina Sorel takes the Wren Chart out of its frame and puts the facsimile in its place.",
+      "topics": [
+        "chart",
+        "facsimile",
+        "frame"
+      ],
+      "room": "strongroom",
+      "who": [
+        "sorel"
+      ]
+    },
+    {
+      "id": "f-vane-corridor",
+      "minute": 105,
+      "place": "Strongroom corridor",
+      "text": "Lucien Vane comes down the strongroom corridor, sees the door open and the lodge empty, and drops his paddle as he hurries away.",
+      "topics": [
+        "corridor"
+      ],
+      "room": "strongroomCorridor",
+      "who": [
+        "vane"
+      ]
+    },
+    {
+      "id": "f-packed",
+      "minute": 113,
+      "place": "Packing Room",
+      "text": "Mina Sorel rolls the original in tissue and puts it in a map tube in the Packing Room.",
+      "topics": [
+        "packing"
+      ],
+      "room": "packingRoom",
+      "who": [
+        "sorel"
+      ]
+    },
+    {
+      "id": "f-label",
+      "minute": 115,
+      "place": "Packing Room",
+      "text": "Mina Sorel books the map tube onto tomorrow's carrier on the house account.",
+      "topics": [
+        "packing"
+      ],
+      "room": "packingRoom",
+      "who": [
+        "sorel"
+      ]
+    },
+    {
+      "id": "f-back",
+      "minute": 118,
+      "place": "Entrance hall",
+      "text": "Mina Sorel comes in from the portico with rain on her coat and passes Cecily Harrow in the Entrance Hall.",
+      "topics": [
+        "cloakroom"
+      ],
+      "room": "entranceHall",
+      "who": [
+        "sorel",
+        "harrow"
+      ]
+    },
+    {
+      "id": "f-frame-up",
+      "minute": 167,
+      "place": "Gallery",
+      "text": "Ada Finch carries the frame back up to the Gallery for the closing check.",
+      "topics": [
+        "frame"
+      ],
+      "room": "gallery",
+      "who": [
+        "finch"
+      ]
+    },
+    {
+      "id": "f-discovered",
+      "minute": 180,
+      "place": "Gallery",
+      "text": "At the closing check the insurer, Mr Gale, finds a modern watermark in the paper and declares the chart a facsimile.",
+      "topics": [
+        "chart",
+        "facsimile"
+      ],
+      "room": "gallery",
+      "who": []
+    },
+    {
+      "id": "f-bank",
+      "minute": null,
+      "place": null,
+      "text": "The house's bank loan falls due at the end of the quarter.",
+      "topics": [
+        "debt"
+      ],
+      "room": null,
+      "who": []
+    }
+  ],
+  "suspects": [
+    {
+      "id": "sorel",
+      "name": "Mina Sorel",
+      "role": "Cataloguer at Harrowgate Hall",
+      "persona": {
+        "voice": "Soft-spoken and exact, she describes every object by its date, its maker and its condition, as if dictating a catalogue entry.",
+        "demeanor": "Patient and courteous, with an archivist's calm.",
+        "openers": [
+          "Detective,",
+          "To be exact,",
+          "Let me see,",
+          "Quite simply,"
+        ],
+        "temperament": "steady"
+      },
+      "memories": [
+        {
+          "id": "sorel-chart",
+          "topic": "chart",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "The Wren Chart was drawn in 1677, the coast from the Lizard to the Forelands, every sounding in a fine brown ink. It is the best sea chart this house has ever offered."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "sorel-sale",
+          "topic": "sale",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Lot 12 opens tomorrow at eleven. The estimate is the highest in the house's history, and every dealer here tonight knows it."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "sorel-whereabouts",
+          "topic": "whereabouts",
+          "about": "f-coat",
+          "policy": {
+            "lie": {
+              "cover": "From seven until half past eight I was in the Library, cataloguing tomorrow's minor lots. I never left my desk.",
+              "admission": "I left the Library at 7:35. I fetched my coat and crossed the portico to the service wing, and I was back at my desk by eight.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "desk-diary"
+                  }
+                },
+                {
+                  "evidence": {
+                    "_0": "cloakroom-register"
+                  }
+                },
+                {
+                  "evidence": {
+                    "_0": "dispatch-label"
+                  }
+                },
+                {
+                  "claim": {
+                    "_0": "harrow-sighting/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "sorel",
+              "room": "library",
+              "from": 60,
+              "to": 150
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "sorel",
+              "room": "library",
+              "from": 60,
+              "to": 96
+            },
+            {
+              "who": "sorel",
+              "room": "entranceHall",
+              "from": 96,
+              "to": 96
+            },
+            {
+              "who": "sorel",
+              "room": "library",
+              "from": 120,
+              "to": 150
+            }
+          ]
+        },
+        {
+          "id": "sorel-strongroom",
+          "topic": "strongroom",
+          "about": "f-let-in",
+          "policy": {
+            "lie": {
+              "cover": "I haven't set foot in the strongroom tonight. That is Ada's domain, and she keeps it like a dragon.",
+              "admission": "Ada let me into the strongroom at 7:40 to check a lot number, and I sent her up for a catalogue proof. I was alone with the Wren Chart for ten minutes.",
+              "brokenBy": [
+                {
+                  "claim": {
+                    "_0": "finch-reason/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "sorel",
+              "room": "strongroom",
+              "from": 100,
+              "to": 110
+            }
+          ]
+        },
+        {
+          "id": "sorel-facsimile",
+          "topic": "facsimile",
+          "about": "f-switch",
+          "policy": {
+            "lie": {
+              "cover": "A facsimile? I catalogue originals, Detective. Copies are the workshop's business, not mine.",
+              "admission": "I ordered the facsimile in Cecily's name and collected it from Jonas myself. In the strongroom I took the original out of its frame and put his copy in its place.",
+              "brokenBy": [
+                {
+                  "claim": {
+                    "_0": "pike-collected/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "sorel",
+              "room": "strongroom",
+              "from": 104,
+              "to": 104
+            }
+          ]
+        },
+        {
+          "id": "sorel-buyer",
+          "topic": "buyer",
+          "about": "f-deposit",
+          "policy": {
+            "lie": {
+              "cover": "I have no dealings with private buyers. The house forbids it, and rightly.",
+              "admission": "That receipt is mine. A collector paid me a deposit on the Wren Chart, the rest to follow when it reaches him.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "deposit-receipt"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "sorel-packing",
+          "topic": "packing",
+          "about": "f-packed",
+          "policy": {
+            "withhold": {
+              "deflection": "The Packing Room is the porters' concern. I only send them lists.",
+              "admission": "The original is in a map tube in the Packing Room, labelled for tomorrow's carrier. It is rolled in tissue and quite unharmed.",
+              "unlockedBy": [
+                {
+                  "claim": {
+                    "_0": "sorel-strongroom/admission"
+                  }
+                },
+                {
+                  "claim": {
+                    "_0": "sorel-facsimile/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "sorel",
+              "room": "packingRoom",
+              "from": 111,
+              "to": 116
+            }
+          ]
+        },
+        {
+          "id": "sorel-cecily",
+          "topic": "debt",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Cecily has carried this house through three hard winters. If anyone needs the Wren Chart to fetch a record price tomorrow, it is she."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "sorel-pike",
+          "topic": "workshop",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Jonas is the finest conservator in the county. He can make a torn page whole so that you would never find the seam."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "I have no note of that, and I would rather not guess.",
+        "deflect": "Perhaps we could keep to the evening itself, Detective.",
+        "noEffect": "I'm afraid that tells me nothing."
+      }
+    },
+    {
+      "id": "finch",
+      "name": "Ada Finch",
+      "role": "Head porter",
+      "persona": {
+        "voice": "Broad and plain-spoken, a head porter of thirty years who calls every lot by its number and every dealer by his surname.",
+        "demeanor": "Gruff at first and fiercely loyal to the house.",
+        "openers": [
+          "Look here,",
+          "Right,",
+          "I'll tell you,",
+          "Well now,"
+        ],
+        "temperament": "opensToWarmth"
+      },
+      "memories": [
+        {
+          "id": "finch-chart",
+          "topic": "chart",
+          "about": "f-strongroom-in",
+          "policy": {
+            "truthful": {
+              "text": "I carried Lot 12 down from the Gallery to the strongroom at 7:30 and back up at 8:45, same as every star lot. I carry frames; I don't study them."
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "finch",
+              "room": "strongroom",
+              "from": 90,
+              "to": 90
+            },
+            {
+              "who": "finch",
+              "room": "gallery",
+              "from": 167,
+              "to": 167
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "finch",
+              "room": "strongroom",
+              "from": 90,
+              "to": 90
+            },
+            {
+              "who": "finch",
+              "room": "gallery",
+              "from": 167,
+              "to": 167
+            }
+          ]
+        },
+        {
+          "id": "finch-post",
+          "topic": "lodge",
+          "about": "f-errand",
+          "policy": {
+            "withhold": {
+              "deflection": "Nobody goes into that strongroom without me. That's the rule in this house, and I keep it.",
+              "admission": "All right. I wasn't at my lodge at 7:45. I'd been sent off on an errand, and I left the strongroom with somebody still inside it.",
+              "unlockedBy": [
+                {
+                  "claim": {
+                    "_0": "vane-corridor/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "finch-reason",
+          "topic": "strongroom",
+          "about": "f-let-in",
+          "policy": {
+            "withhold": {
+              "deflection": "Ask me what you like about the lots. Who comes and goes is between me and the house.",
+              "admission": "Miss Sorel asked me to let her into the strongroom at 7:40 to check a lot number. Then she sent me up to the Library for a catalogue proof, and I left her alone in there ten minutes.",
+              "unlockedBy": [
+                {
+                  "claim": {
+                    "_0": "vane-corridor/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "finch",
+              "room": "strongroom",
+              "from": 100,
+              "to": 100
+            },
+            {
+              "who": "sorel",
+              "room": "strongroom",
+              "from": 100,
+              "to": 100
+            },
+            {
+              "who": "finch",
+              "room": "library",
+              "from": 102,
+              "to": 108
+            }
+          ],
+          "guarded": {
+            "opensAt": 3
+          }
+        },
+        {
+          "id": "finch-vane",
+          "topic": "corridor",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Mr Vane asked me for a private look at Lot 12 at a quarter to seven. I told him what I tell them all: tomorrow, with everyone else."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "finch-insurer",
+          "topic": "chart",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Mr Gale from the insurers put his lamp to the chart at nine and went white. He said the watermark was younger than I am."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "finch-frame",
+          "topic": "frame",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Those Gallery frames close with four brass screws at the back. You want a proper frame driver, and there's one on every bench in the workshop."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "finch-key",
+          "topic": "frame",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Spare keys? There's a box of them in my lodge. They fit half the display cases in the county and not one picture frame."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "finch-debt",
+          "topic": "debt",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "There's talk below stairs that the house owes the bank. Mrs Harrow has kept every one of us on, mind, and paid us every Friday."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "finch-packing",
+          "topic": "packing",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Anything for tomorrow's carrier goes in the Packing Room with a label on it. I don't open sealed tubes, and nor do my porters."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "Couldn't tell you. That's not my end of the house.",
+        "deflect": "Let's stick to tonight and the lots, shall we?",
+        "noEffect": "That's nothing to do with me or my porters."
+      }
+    },
+    {
+      "id": "vane",
+      "name": "Lucien Vane",
+      "role": "Dealer in maps and charts",
+      "persona": {
+        "voice": "Silky and amused, a dealer who prices everything he looks at and likes to say the figure aloud.",
+        "demeanor": "Relaxed and theatrical, fond of a long pause before a short answer.",
+        "openers": [
+          "My dear Detective,",
+          "Well,",
+          "Between ourselves,",
+          "Candidly,"
+        ],
+        "temperament": "yieldsToPressure"
+      },
+      "memories": [
+        {
+          "id": "vane-whereabouts",
+          "topic": "whereabouts",
+          "about": "f-vane-corridor",
+          "policy": {
+            "lie": {
+              "cover": "I was in the Saleroom all evening, from the moment the doors opened. Ask anyone; I am hard to miss.",
+              "admission": "I wasn't in the Saleroom the whole evening. At 7:43 I slipped down the strongroom corridor for an early look at Lot 12, and I was back upstairs by 7:48.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "paddle"
+                  }
+                },
+                {
+                  "evidence": {
+                    "_0": "strongroom-register"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "vane",
+              "room": "saleroom",
+              "from": 0,
+              "to": 180
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "vane",
+              "room": "saleroom",
+              "from": 0,
+              "to": 103
+            },
+            {
+              "who": "vane",
+              "room": "strongroomCorridor",
+              "from": 103,
+              "to": 108
+            },
+            {
+              "who": "vane",
+              "room": "saleroom",
+              "from": 108,
+              "to": 180
+            }
+          ]
+        },
+        {
+          "id": "vane-corridor",
+          "topic": "corridor",
+          "about": "f-vane-corridor",
+          "policy": {
+            "lie": {
+              "cover": "The service wing? I've never set foot in it. Dealers stay on the carpet, Detective.",
+              "admission": "At 7:45 the strongroom door stood open and the porter's lodge was empty. I heard someone moving about inside, and I went back upstairs rather quickly.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "paddle"
+                  }
+                },
+                {
+                  "evidence": {
+                    "_0": "strongroom-register"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "vane",
+              "room": "strongroomCorridor",
+              "from": 105,
+              "to": 105
+            }
+          ]
+        },
+        {
+          "id": "vane-chart",
+          "topic": "chart",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "The Wren Chart is the best thing to come up in twenty years. I would have bid to the ceiling for it, and so would half the room."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "vane-sale",
+          "topic": "sale",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Tomorrow at eleven, Lot 12. I hold paddle 27 and I fully intended to use it."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "vane-buyer",
+          "topic": "buyer",
+          "about": null,
+          "policy": {
+            "withhold": {
+              "deflection": "Whom I bid for is between me and my clients.",
+              "admission": "A collector named Aske asked me to watch Lot 12 and not to bid. He said he had been promised the chart another way, by someone inside this house.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "deposit-receipt"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [],
+          "guarded": {
+            "opensAt": 2
+          }
+        },
+        {
+          "id": "vane-harrow",
+          "topic": "debt",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Everyone knows the Harrows owe the bank. Cecily needs a record price tomorrow far more than I need the chart."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "vane-pike",
+          "topic": "workshop",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Jonas Pike mounted a map for me once. The finest hand with a brush I know, and the worst salesman."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "I couldn't say. I wasn't watching for that.",
+        "deflect": "Let's not wander, Detective. Ask me about the lots.",
+        "noEffect": "Charming, but it means nothing to me."
+      }
+    },
+    {
+      "id": "pike",
+      "name": "Jonas Pike",
+      "role": "Conservator",
+      "persona": {
+        "voice": "Slow and gentle, a craftsman who talks about paper and paste the way other men talk about their gardens.",
+        "demeanor": "Shy and courteous, happiest with his hands busy.",
+        "openers": [
+          "Well,",
+          "Now,",
+          "Ah, yes,",
+          "Let me think,"
+        ],
+        "temperament": "opensToWarmth"
+      },
+      "memories": [
+        {
+          "id": "pike-whereabouts",
+          "topic": "whereabouts",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "I was in my workshop all evening, from six until the closing bell. Previews aren't for the likes of me."
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "pike",
+              "room": "conservationWorkshop",
+              "from": 0,
+              "to": 180
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "pike",
+              "room": "conservationWorkshop",
+              "from": 0,
+              "to": 180
+            }
+          ]
+        },
+        {
+          "id": "pike-copy",
+          "topic": "facsimile",
+          "about": "f-order",
+          "policy": {
+            "lie": {
+              "cover": "I've made no copy of anything, Detective. I clean and I mount; that's all I do here.",
+              "admission": "That's my facsimile in the frame. I made it on a written order signed C. Harrow, three weeks of evenings, and I believed the order was hers.",
+              "brokenBy": [
+                {
+                  "claim": {
+                    "_0": "harrow-order/admission"
+                  }
+                },
+                {
+                  "evidence": {
+                    "_0": "frame"
+                  }
+                },
+                {
+                  "evidence": {
+                    "_0": "watermark"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "pike-collected",
+          "topic": "facsimile",
+          "about": "f-collected",
+          "policy": {
+            "withhold": {
+              "deflection": "Once a piece leaves my bench, it isn't mine to talk about.",
+              "admission": "Miss Sorel came for the facsimile last Thursday. She said Mrs Harrow wanted it kept quiet, so the insurers wouldn't fuss.",
+              "unlockedBy": [
+                {
+                  "claim": {
+                    "_0": "harrow-order/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [],
+          "guarded": {
+            "opensAt": 3
+          }
+        },
+        {
+          "id": "pike-order",
+          "topic": "workshop",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Every job I take goes in the workshop order book, with who asked and who signed. That's been the rule since before my time."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "pike-frame",
+          "topic": "frame",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Those Gallery frames close with four brass screws at the back. Any frame driver will turn them, if you're patient and don't mind the noise."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "pike-chart",
+          "topic": "chart",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "I cleaned the Wren Chart in the spring. Linen-backed paper, a little foxing off the Lizard. A beautiful thing."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "pike-paper",
+          "topic": "facsimile",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Old paper is hard to come by. A copy always gives itself away under a lamp, if you know where to look for the watermark."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "pike-sorel",
+          "topic": "library",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Miss Sorel sends me the condition notes for every lot. A careful hand, never a word wasted."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "I couldn't say. I don't get out of the workshop much.",
+        "deflect": "I'd rather keep to my own work, if you don't mind.",
+        "noEffect": "I don't follow, I'm afraid. That's nothing I know about."
+      }
+    },
+    {
+      "id": "harrow",
+      "name": "Cecily Harrow",
+      "role": "Auctioneer and owner of Harrowgate Hall",
+      "persona": {
+        "voice": "Grand and brisk, an auctioneer who speaks in round numbers and finishes other people's sentences.",
+        "demeanor": "Commanding and hospitable, every inch the lady of the house.",
+        "openers": [
+          "Detective,",
+          "Now,",
+          "Let us be clear,",
+          "My dear,"
+        ],
+        "temperament": "yieldsToPressure"
+      },
+      "memories": [
+        {
+          "id": "harrow-whereabouts",
+          "topic": "whereabouts",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "From seven I was on the rostrum in the Saleroom, showing the lots. At ten to eight I went out to greet late guests in the Entrance Hall."
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "harrow",
+              "room": "saleroom",
+              "from": 60,
+              "to": 110
+            },
+            {
+              "who": "harrow",
+              "room": "entranceHall",
+              "from": 110,
+              "to": 125
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "harrow",
+              "room": "saleroom",
+              "from": 60,
+              "to": 110
+            },
+            {
+              "who": "harrow",
+              "room": "entranceHall",
+              "from": 110,
+              "to": 125
+            }
+          ]
+        },
+        {
+          "id": "harrow-order",
+          "topic": "facsimile",
+          "about": "f-order",
+          "policy": {
+            "lie": {
+              "cover": "There is no facsimile of the Wren Chart. This house does not deal in copies, and I would know.",
+              "admission": "That order is not mine. Someone has made a fair try at my signature, but I signed no order for a facsimile, and I never would.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "order-book"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "harrow-sighting",
+          "topic": "cloakroom",
+          "about": "f-back",
+          "policy": {
+            "withhold": {
+              "deflection": "I greet guests, Detective. I do not keep a register of their comings and goings.",
+              "admission": "At about two minutes to eight Mina came in from the portico with rain on her coat. She told me she had been in the Library all evening.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "cloakroom-register"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "harrow",
+              "room": "entranceHall",
+              "from": 118,
+              "to": 118
+            },
+            {
+              "who": "sorel",
+              "room": "entranceHall",
+              "from": 118,
+              "to": 118
+            }
+          ],
+          "guarded": {
+            "opensAt": 2
+          }
+        },
+        {
+          "id": "harrow-debt",
+          "topic": "debt",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "The house has had lean years, and the bank has written more than once. I won't pretend otherwise. I would sooner sell this hall than sell a forged lot."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "harrow-chart",
+          "topic": "chart",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Lot 12 is the making of tomorrow. I examined it myself when we hung it at six, and it was right then."
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "harrow",
+              "room": "gallery",
+              "from": 0,
+              "to": 0
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "harrow",
+              "room": "gallery",
+              "from": 0,
+              "to": 0
+            }
+          ]
+        },
+        {
+          "id": "harrow-sorel",
+          "topic": "library",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Mina keeps the catalogue as if it were scripture. I would trust her with the keys to the house."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "harrow-vane",
+          "topic": "sale",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Lucien Vane has wanted that chart since the day it came in. He asked twice for a private viewing, and twice I refused him."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "I couldn't tell you. I had a room full of guests to attend to.",
+        "deflect": "Let us keep to this evening, Detective. I have a sale in the morning.",
+        "noEffect": "I fail to see what that has to do with me."
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "id": "frame",
+      "title": "The Wren Chart in its frame",
+      "detail": "Lot 12, back on the Gallery wall. The four brass screws on the backing show fresh tool marks, and under a lamp the paper is too white at the edges for 1677.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "paddle",
+      "title": "Bidder's paddle 27",
+      "detail": "Paddle 27, registered to L. Vane, found on the floor of the strongroom corridor.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "order-book",
+      "title": "Workshop order book",
+      "detail": "Order 114, three weeks ago: one facsimile of Lot 12 on aged paper, for display while the original stays in the strongroom. Signed C. Harrow. To be collected by hand.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "deposit-receipt",
+      "title": "Buyer's deposit receipt",
+      "detail": "Received with thanks from a private collector: a deposit on the Wren, the balance due on delivery. Made out to M.S.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "strongroom-register",
+      "title": "Strongroom register",
+      "detail": "Lot 12 in at 7:30, A.F. Lot 12 out to the Gallery at 8:45, A.F. No other entry tonight. In the margin: L. Vane asked to view Lot 12 privately at 6:45; refused.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "watermark",
+      "title": "The fresh watermark",
+      "detail": "Behind the frame's backing board the chart's paper shows the watermark of the Corder mill, founded in 1891. A faint pencil mark in the margin reads 114.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "dispatch-label",
+      "title": "Carrier's dispatch label",
+      "detail": "A label for tomorrow's carrier: one map tube to a forwarding agent abroad, booked on the house account at 7:55 and initialled M.S.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "desk-diary",
+      "title": "Library desk diary",
+      "detail": "Mina Sorel's cataloguing diary for tonight. Entries every quarter hour from 7:00 to 7:35, then nothing until 8:05.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": [
+        {
+          "who": "sorel",
+          "room": "library",
+          "from": 95,
+          "to": 95
+        }
+      ]
+    },
+    {
+      "id": "cloakroom-register",
+      "title": "Cloakroom register",
+      "detail": "Coat 9, M. Sorel: out at 7:36, back at 7:58. Coat 31, L. Vane: in at 6:05 and not collected.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "bank-letter",
+      "title": "Bank letter to the house",
+      "detail": "From the house's bank to Mrs C. Harrow: the loan falls due at the end of the quarter, and the bank expects tomorrow's sale to meet it.",
+      "availableAtStart": false,
+      "isDecoy": true,
+      "whereabouts": []
+    },
+    {
+      "id": "second-paddle",
+      "title": "Bidder's paddle 31",
+      "detail": "A second paddle, number 31, never registered to anyone, left on a chair in the Entrance Hall.",
+      "availableAtStart": false,
+      "isDecoy": true,
+      "whereabouts": []
+    },
+    {
+      "id": "spare-frame-key",
+      "title": "Spare frame key",
+      "detail": "A small brass key from the lodge's spare box, found on the Gallery windowsill. It fits display cases, not picture frames.",
+      "availableAtStart": false,
+      "isDecoy": true,
+      "whereabouts": []
+    }
+  ],
+  "contradictions": [
+    {
+      "a": "finch-post/deflection",
+      "b": "vane-corridor/admission",
+      "explanation": "Ada Finch says nobody goes into the strongroom without her, but Lucien Vane found the strongroom door open and her lodge empty at 7:45."
+    },
+    {
+      "a": "sorel-strongroom/cover",
+      "b": "finch-reason/admission",
+      "explanation": "Mina Sorel says she never set foot in the strongroom, but Ada Finch let her in at 7:40 and left her alone there."
+    },
+    {
+      "a": "sorel-whereabouts/cover",
+      "b": "harrow-sighting/admission",
+      "explanation": "Mina Sorel says she never left the Library desk, but Cecily Harrow saw her come in from the portico with rain on her coat at 7:58."
+    },
+    {
+      "a": "harrow-order/cover",
+      "b": "pike-copy/admission",
+      "explanation": "Cecily Harrow says there is no facsimile of the Wren Chart, but Jonas Pike made one on an order signed with her name."
+    },
+    {
+      "a": "sorel-facsimile/cover",
+      "b": "pike-collected/admission",
+      "explanation": "Mina Sorel says copies are none of her business, but Jonas Pike says she collected the facsimile from him herself."
+    },
+    {
+      "a": "vane-whereabouts/cover",
+      "b": "vane-corridor/admission",
+      "explanation": "Lucien Vane says he spent the whole evening in the Saleroom, but he also says he stood in the strongroom corridor at 7:45."
+    }
+  ],
+  "solution": {
+    "culprit": "sorel",
+    "motive": "Mina Sorel had promised the Wren Chart to a private collector and taken his deposit.",
+    "method": "She ordered a facsimile from Jonas Pike in Cecily Harrow's name, had Ada Finch let her into the strongroom at 7:40, put the copy in the frame while Ada ran an errand, and packed the original in a map tube for tomorrow's carrier.",
+    "narrative": "Mina Sorel took the Wren Chart. She ordered a facsimile from Jonas Pike over Cecily Harrow's signature and collected it herself. At 7:40 Ada Finch let her into the strongroom, and while Ada fetched a proof she put the copy in the frame. The original waits in a map tube in the Packing Room, labelled for tomorrow's carrier. Lucien Vane saw the open door, and a collector's deposit explains the rest.",
+    "requiredProof": [
+      {
+        "id": "opportunity",
+        "anyOf": [
+          {
+            "claim": {
+              "_0": "sorel-strongroom/admission"
+            }
+          }
+        ]
+      },
+      {
+        "id": "means",
+        "anyOf": [
+          {
+            "claim": {
+              "_0": "sorel-facsimile/admission"
+            }
+          }
+        ]
+      },
+      {
+        "id": "motive",
+        "anyOf": [
+          {
+            "evidence": {
+              "_0": "deposit-receipt"
+            }
+          },
+          {
+            "claim": {
+              "_0": "sorel-buyer/admission"
+            }
+          }
+        ]
+      }
+    ],
+    "groupsNeededToSolve": 3,
+    "confession": "Yes. A collector offered more than this house will ever pay me, and the chart deserved better than a creditor's sale. I signed Cecily's name, Jonas made the copy, and Ada let me in. The original is rolled in tissue in a map tube. I took great care of it.",
+    "nonConfession": "You have named me correctly, Detective. But a name is not a case, and I will not finish yours for you."
+  },
+  "questionsPerSuspect": 7
+}

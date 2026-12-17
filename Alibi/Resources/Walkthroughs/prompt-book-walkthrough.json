@@ -1,0 +1,196 @@
+{
+  "caseID": "prompt-book",
+  "staging": {
+    "evidenceRooms": {
+      "prompt-desk": "stage",
+      "cover-letter": "producersOffice",
+      "sign-out-sheet": "propStore",
+      "key-tag": "propStore",
+      "visitor-book": "dressingRooms",
+      "call-sheet": "flyGallery",
+      "cash-sheet": "producersOffice",
+      "ticket-stub": "stage"
+    },
+    "concealed": {
+      "cover-letter": "a drawer of the producer's desk",
+      "key-tag": "the black overcoat on the prop store hook"
+    },
+    "prize": {
+      "name": "The prompt book",
+      "home": "stage",
+      "hidden": "trapRoom",
+      "container": "the harp case"
+    }
+  },
+  "pending": [],
+  "moves": [
+    {
+      "move": "take",
+      "evidence": "prompt-desk"
+    },
+    {
+      "move": "take",
+      "evidence": "cover-letter"
+    },
+    {
+      "move": "take",
+      "evidence": "sign-out-sheet"
+    },
+    {
+      "move": "take",
+      "evidence": "key-tag"
+    },
+    {
+      "move": "take",
+      "evidence": "visitor-book"
+    },
+    {
+      "move": "take",
+      "evidence": "call-sheet"
+    },
+    {
+      "move": "take",
+      "evidence": "cash-sheet"
+    },
+    {
+      "move": "ask",
+      "suspect": "marchetti",
+      "text": "Where were you between seven and the alarm?",
+      "tone": "neutral",
+      "expect": [
+        "marchetti-whereabouts/cover"
+      ]
+    },
+    {
+      "move": "ask",
+      "suspect": "okafor",
+      "text": "Did anyone come through the prop store tonight?",
+      "tone": "warm",
+      "expect": [
+        "okafor-store/deflection"
+      ]
+    },
+    {
+      "move": "present",
+      "suspect": "okafor",
+      "proof": {
+        "evidence": {
+          "_0": "sign-out-sheet"
+        }
+      },
+      "tone": "warm",
+      "breaks": [
+        "okafor-store"
+      ]
+    },
+    {
+      "move": "pin",
+      "claim": "okafor-store/admission"
+    },
+    {
+      "move": "confront",
+      "suspect": "marchetti",
+      "proof": {
+        "claim": {
+          "_0": "okafor-store/admission"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "marchetti-whereabouts",
+        "marchetti-trap",
+        "marchetti-harp"
+      ]
+    },
+    {
+      "move": "pin",
+      "claim": "marchetti-whereabouts/admission"
+    },
+    {
+      "move": "ask",
+      "suspect": "lark",
+      "text": "Where were you before curtain?",
+      "tone": "warm",
+      "expect": [
+        "lark-whereabouts/cover"
+      ]
+    },
+    {
+      "move": "present",
+      "suspect": "lark",
+      "proof": {
+        "evidence": {
+          "_0": "call-sheet"
+        }
+      },
+      "tone": "warm",
+      "breaks": [
+        "lark-whereabouts",
+        "lark-desk",
+        "lark-office"
+      ]
+    },
+    {
+      "move": "ask",
+      "suspect": "vale",
+      "text": "Where were you after a quarter to seven?",
+      "tone": "pressing",
+      "expect": [
+        "vale-whereabouts/cover"
+      ]
+    },
+    {
+      "move": "present",
+      "suspect": "vale",
+      "proof": {
+        "evidence": {
+          "_0": "visitor-book"
+        }
+      },
+      "tone": "pressing",
+      "breaks": [
+        "vale-whereabouts",
+        "vale-stage-door",
+        "vale-agent"
+      ]
+    },
+    {
+      "move": "present",
+      "suspect": "marchetti",
+      "proof": {
+        "evidence": {
+          "_0": "cash-sheet"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "marchetti-sales"
+      ]
+    },
+    {
+      "move": "accuse",
+      "culprit": "marchetti",
+      "cite": [
+        {
+          "claim": {
+            "_0": "marchetti-whereabouts/admission"
+          }
+        },
+        {
+          "evidence": {
+            "_0": "cover-letter"
+          }
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "outcome": "solved",
+    "groups": [
+      "means",
+      "motive",
+      "opportunity"
+    ],
+    "stars": 3
+  }
+}

@@ -1,0 +1,216 @@
+{
+  "caseID": "kestrel-violin",
+  "staging": {
+    "evidenceRooms": {
+      "violin-case": "compartments",
+      "order-slips": "galley",
+      "punch-card": "conductorCabin",
+      "tag-book": "luggageVan",
+      "telegram": "galley",
+      "key-hook": "galley",
+      "glove": "compartments"
+    },
+    "concealed": {
+      "telegram": "the steward's locker in the galley"
+    },
+    "prize": {
+      "name": "The Kestrel Violin",
+      "home": "compartments",
+      "hidden": "galley",
+      "container": "the bread bin"
+    }
+  },
+  "pending": [],
+  "moves": [
+    {
+      "move": "take",
+      "evidence": "violin-case"
+    },
+    {
+      "move": "take",
+      "evidence": "order-slips"
+    },
+    {
+      "move": "take",
+      "evidence": "key-hook"
+    },
+    {
+      "move": "take",
+      "evidence": "telegram"
+    },
+    {
+      "move": "take",
+      "evidence": "punch-card"
+    },
+    {
+      "move": "take",
+      "evidence": "tag-book"
+    },
+    {
+      "move": "ask",
+      "suspect": "hale",
+      "text": "Where were you between eleven and midnight?",
+      "tone": "warm",
+      "expect": [
+        "hale-whereabouts/cover"
+      ]
+    },
+    {
+      "move": "present",
+      "suspect": "hale",
+      "proof": {
+        "evidence": {
+          "_0": "order-slips"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "hale-whereabouts",
+        "hale-galley"
+      ]
+    },
+    {
+      "move": "pin",
+      "claim": "hale-whereabouts/admission"
+    },
+    {
+      "move": "ask",
+      "suspect": "brandt",
+      "text": "Does the carriage key ever leave your chain?",
+      "tone": "pressing",
+      "expect": [
+        "brandt-keys/deflection"
+      ]
+    },
+    {
+      "move": "present",
+      "suspect": "brandt",
+      "proof": {
+        "evidence": {
+          "_0": "punch-card"
+        }
+      },
+      "tone": "pressing",
+      "breaks": [
+        "brandt-rounds",
+        "brandt-keys",
+        "brandt-galley"
+      ]
+    },
+    {
+      "move": "pin",
+      "claim": "brandt-keys/admission"
+    },
+    {
+      "move": "confront",
+      "suspect": "hale",
+      "proof": {
+        "claim": {
+          "_0": "brandt-keys/admission"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "hale-keys"
+      ]
+    },
+    {
+      "move": "pin",
+      "claim": "hale-keys/admission"
+    },
+    {
+      "move": "present",
+      "suspect": "hale",
+      "proof": {
+        "claim": {
+          "_0": "hale-keys/admission"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "hale-bread-bin"
+      ]
+    },
+    {
+      "move": "ask",
+      "suspect": "fenn",
+      "text": "Were you asleep after the recital?",
+      "tone": "neutral",
+      "expect": [
+        "fenn-whereabouts/cover"
+      ]
+    },
+    {
+      "move": "present",
+      "suspect": "fenn",
+      "proof": {
+        "evidence": {
+          "_0": "tag-book"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "fenn-whereabouts",
+        "fenn-luggage",
+        "fenn-letter"
+      ]
+    },
+    {
+      "move": "ask",
+      "suspect": "hale",
+      "text": "Who wrote the telegram draft to Corran Junction?",
+      "tone": "warm",
+      "expect": [
+        "hale-telegram/cover"
+      ]
+    },
+    {
+      "move": "present",
+      "suspect": "hale",
+      "proof": {
+        "evidence": {
+          "_0": "telegram"
+        }
+      },
+      "tone": "warm",
+      "breaks": [
+        "hale-telegram",
+        "hale-debt"
+      ]
+    },
+    {
+      "move": "pin",
+      "claim": "hale-telegram/admission"
+    },
+    {
+      "move": "accuse",
+      "culprit": "hale",
+      "cite": [
+        {
+          "claim": {
+            "_0": "hale-whereabouts/admission"
+          }
+        },
+        {
+          "claim": {
+            "_0": "brandt-keys/admission"
+          }
+        },
+        {
+          "evidence": {
+            "_0": "telegram"
+          }
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "outcome": "solved",
+    "groups": [
+      "means",
+      "motive",
+      "opportunity"
+    ],
+    "stars": 3
+  }
+}

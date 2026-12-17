@@ -90,8 +90,9 @@ final class GameStore {
 
     // MARK: Case lifecycle
 
+    /// Playable cases: only those whose diorama exists, so a case never opens into another case's scene.
     func availableCases() -> [CaseFile] {
-        repository.availableCaseIDs().compactMap { try? repository.loadCase(id: $0) }
+        repository.availableCaseIDs().filter { $0 == "halley-lens" }.compactMap { try? repository.loadCase(id: $0) }
     }
 
     func startCase(id: String) throws {

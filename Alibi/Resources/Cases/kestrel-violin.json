@@ -1,0 +1,1531 @@
+{
+  "id": "kestrel-violin",
+  "title": "The Kestrel Violin",
+  "briefing": "The Aurora Limited is snowed in for the night at Halvard Pass. At 11 pm the touring soloist Lidia Moraes put the Kestrel Violin, named for the bird carved on its scroll, in its case in Compartment 3 and locked the door. At midnight she found the door still locked, the case open and the violin gone. No one was hurt and nothing was broken, and nobody has left the train. Three people had the chance to take it. Question them, collect their statements, and show who took the violin and how.",
+  "setting": "The Aurora Limited sleeper is stopped for the night by snow at Halvard Pass. After supper the soloist Lidia Moraes gave a recital in the dining saloon. At 11 pm she locked her violin, the Kestrel, in Compartment 3. At midnight its case lay open and the violin was gone. A detective is asking everyone about the night.",
+  "meta": {
+    "order": 2,
+    "revision": 1,
+    "location": "The Aurora Limited, Halvard Pass",
+    "tagline": "A soloist's violin vanishes from a snowbound sleeper.",
+    "difficulty": 2,
+    "tellAllowed": true,
+    "parQuestions": 15,
+    "isTutorial": false,
+    "clockStart": 1320,
+    "clockEnd": 1500,
+    "audio": {
+      "rooms": {
+        "luggageVan": "carriage",
+        "galley": "service",
+        "diningSaloon": "hall",
+        "compartments": "carriage",
+        "conductorCabin": "study"
+      },
+      "voices": {
+        "hale": "bassoon",
+        "brandt": "horn",
+        "fenn": "oboe"
+      }
+    }
+  },
+  "topics": [
+    {
+      "id": "whereabouts",
+      "label": "Where they were",
+      "keywords": [
+        "where were you",
+        "where did you go",
+        "what were you doing",
+        "whereabouts",
+        "alibi",
+        "where",
+        "were you",
+        "all night",
+        "all evening",
+        "the whole time",
+        "between",
+        "went",
+        "go",
+        "leave",
+        "left",
+        "stay",
+        "stayed",
+        "doing",
+        "movements",
+        "after the recital",
+        "asleep",
+        "sleep",
+        "slept",
+        "sleeping",
+        "bed",
+        "awake",
+        "eleven",
+        "half past",
+        "11",
+        "11:20",
+        "11:30"
+      ]
+    },
+    {
+      "id": "violin",
+      "label": "The Kestrel Violin",
+      "keywords": [
+        "violin",
+        "kestrel",
+        "fiddle",
+        "instrument",
+        "scroll",
+        "carved",
+        "bird",
+        "missing",
+        "gone",
+        "vanished",
+        "disappeared",
+        "stole",
+        "steal",
+        "stolen",
+        "thief",
+        "theft",
+        "took",
+        "take",
+        "taken",
+        "who did it",
+        "who took",
+        "culprit",
+        "midnight",
+        "12:00",
+        "found",
+        "discovered",
+        "alarm",
+        "where is it",
+        "worth",
+        "valuable",
+        "cremona"
+      ]
+    },
+    {
+      "id": "violin-case",
+      "label": "The case in Compartment 3",
+      "keywords": [
+        "violin case",
+        "case",
+        "compartment 3",
+        "compartment three",
+        "door",
+        "locked",
+        "lock",
+        "opened",
+        "open",
+        "forced",
+        "berth",
+        "latch",
+        "rosin",
+        "strings",
+        "marks",
+        "scratch",
+        "scratches"
+      ]
+    },
+    {
+      "id": "galley",
+      "label": "The galley and the bells",
+      "keywords": [
+        "galley",
+        "kitchen",
+        "glasses",
+        "polishing",
+        "polish",
+        "bell",
+        "bells",
+        "order slips",
+        "slips",
+        "slip",
+        "order",
+        "orders",
+        "cocoa",
+        "hot water",
+        "counter",
+        "compartment 5",
+        "11:18",
+        "11:35",
+        "answered",
+        "answer",
+        "steward",
+        "window",
+        "see anyone",
+        "saw anyone",
+        "anyone",
+        "nobody",
+        "empty"
+      ]
+    },
+    {
+      "id": "keys",
+      "label": "The carriage key",
+      "keywords": [
+        "key",
+        "carriage key",
+        "chain",
+        "hook",
+        "key hook",
+        "unlock",
+        "unlocked",
+        "pass key",
+        "borrow",
+        "borrowed",
+        "lend",
+        "lent",
+        "hung",
+        "hang",
+        "hanging",
+        "11:10",
+        "11:40"
+      ]
+    },
+    {
+      "id": "rounds",
+      "label": "The conductor's rounds",
+      "keywords": [
+        "rounds",
+        "round",
+        "punch card",
+        "punch",
+        "punched",
+        "card",
+        "patrol",
+        "lantern",
+        "points",
+        "points lamp",
+        "lamp",
+        "outside",
+        "ice",
+        "signal",
+        "11:05",
+        "11:45",
+        "conductor",
+        "brandt"
+      ]
+    },
+    {
+      "id": "luggage",
+      "label": "The luggage van",
+      "keywords": [
+        "luggage",
+        "luggage van",
+        "van",
+        "trunk",
+        "trunks",
+        "tag book",
+        "tag",
+        "tags",
+        "baggage",
+        "bags",
+        "signed out",
+        "sign out",
+        "11:32",
+        "music trunk",
+        "see",
+        "saw",
+        "seen"
+      ]
+    },
+    {
+      "id": "bread-bin",
+      "label": "The bread bin",
+      "keywords": [
+        "bread bin",
+        "bread",
+        "bin",
+        "rolls",
+        "lid",
+        "squeak",
+        "squeaked",
+        "squeaking",
+        "hide",
+        "hid",
+        "hidden",
+        "hiding",
+        "tablecloth",
+        "where is the violin now"
+      ]
+    },
+    {
+      "id": "recital",
+      "label": "The recital",
+      "keywords": [
+        "recital",
+        "concert",
+        "played",
+        "play",
+        "playing",
+        "performance",
+        "piano",
+        "music",
+        "supper",
+        "10:00",
+        "10:50",
+        "last seen",
+        "last saw",
+        "audience",
+        "applause",
+        "saloon",
+        "dining saloon"
+      ]
+    },
+    {
+      "id": "telegram",
+      "label": "The telegram draft",
+      "keywords": [
+        "telegram",
+        "wire",
+        "telegraph",
+        "draft",
+        "pad",
+        "parcel",
+        "junction",
+        "corran",
+        "corran junction",
+        "r h",
+        "message",
+        "sent",
+        "send",
+        "handwriting",
+        "writing"
+      ]
+    },
+    {
+      "id": "money",
+      "label": "Money and debts",
+      "keywords": [
+        "money",
+        "debt",
+        "debts",
+        "owe",
+        "owed",
+        "owes",
+        "wages",
+        "pay",
+        "paid",
+        "brennick",
+        "motive",
+        "settle",
+        "settles",
+        "in full",
+        "afford",
+        "trouble",
+        "troubles",
+        "creditor"
+      ]
+    },
+    {
+      "id": "snow",
+      "label": "The snow and the delay",
+      "keywords": [
+        "snow",
+        "snowed",
+        "drift",
+        "drifts",
+        "stuck",
+        "stopped",
+        "delay",
+        "delayed",
+        "halvard",
+        "halvard pass",
+        "pass",
+        "plough",
+        "rails",
+        "train",
+        "weather",
+        "storm",
+        "9:40",
+        "morning"
+      ]
+    },
+    {
+      "id": "moraes",
+      "label": "Lidia Moraes",
+      "keywords": [
+        "moraes",
+        "lidia",
+        "soloist",
+        "employer",
+        "accompanist",
+        "accompany",
+        "quartet",
+        "aldermann",
+        "letter",
+        "leaving",
+        "job",
+        "post",
+        "twelve years",
+        "work for",
+        "grievance",
+        "credit"
+      ]
+    },
+    {
+      "id": "glove",
+      "label": "The grey glove",
+      "keywords": [
+        "glove",
+        "gloves",
+        "grey glove",
+        "kid glove",
+        "dropped",
+        "lost",
+        "corridor floor",
+        "corridor"
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "id": "f-stopped",
+      "minute": null,
+      "place": "Halvard Pass",
+      "text": "The Aurora Limited stops at Halvard Pass at 9:40 pm with snow over the rails.",
+      "topics": [
+        "snow"
+      ],
+      "room": null,
+      "who": []
+    },
+    {
+      "id": "f-recital",
+      "minute": 0,
+      "place": "Dining saloon",
+      "text": "Lidia Moraes plays for the carriage in the dining saloon, with Odile Fenn at the piano. Rufus Hale serves cocoa.",
+      "topics": [
+        "recital"
+      ],
+      "room": "diningSaloon",
+      "who": [
+        "fenn",
+        "hale"
+      ]
+    },
+    {
+      "id": "f-telegram",
+      "minute": 55,
+      "place": "Galley",
+      "text": "Rufus Hale writes a telegram draft to a man at Corran Junction. The line is down and it is never sent.",
+      "topics": [
+        "telegram",
+        "money"
+      ],
+      "room": "galley",
+      "who": [
+        "hale"
+      ]
+    },
+    {
+      "id": "f-locked",
+      "minute": 60,
+      "place": "Compartment 3",
+      "text": "Lidia Moraes puts the violin in its case in Compartment 3, locks the door and goes back to the saloon.",
+      "topics": [
+        "violin",
+        "violin-case"
+      ],
+      "room": "compartments",
+      "who": []
+    },
+    {
+      "id": "f-key-hung",
+      "minute": 70,
+      "place": "Galley",
+      "text": "Ansel Brandt hangs the carriage key on the galley hook and goes outside to clear the points lamp.",
+      "topics": [
+        "keys",
+        "rounds"
+      ],
+      "room": "galley",
+      "who": [
+        "brandt"
+      ]
+    },
+    {
+      "id": "f-key-taken",
+      "minute": 80,
+      "place": "Galley",
+      "text": "Rufus Hale takes the carriage key from the galley hook.",
+      "topics": [
+        "keys"
+      ],
+      "room": "galley",
+      "who": [
+        "hale"
+      ]
+    },
+    {
+      "id": "f-violin-taken",
+      "minute": 82,
+      "place": "Compartment 3",
+      "text": "Rufus Hale lets himself into Compartment 3, takes the violin out of its case, wraps it in a tablecloth and locks the door again.",
+      "topics": [
+        "violin",
+        "violin-case"
+      ],
+      "room": "compartments",
+      "who": [
+        "hale"
+      ]
+    },
+    {
+      "id": "f-fenn-passes",
+      "minute": 89,
+      "place": "Galley",
+      "text": "Odile Fenn walks through the empty galley on her way to the luggage van.",
+      "topics": [
+        "galley",
+        "luggage"
+      ],
+      "room": "galley",
+      "who": [
+        "fenn"
+      ]
+    },
+    {
+      "id": "f-fenn-trunk",
+      "minute": 92,
+      "place": "Luggage van",
+      "text": "Odile Fenn signs her music trunk out in the luggage van.",
+      "topics": [
+        "luggage"
+      ],
+      "room": "luggageVan",
+      "who": [
+        "fenn"
+      ]
+    },
+    {
+      "id": "f-hidden",
+      "minute": 92,
+      "place": "Galley",
+      "text": "Rufus Hale puts the violin in the galley bread bin under the rolls. Odile Fenn hears the lid from the van.",
+      "topics": [
+        "bread-bin"
+      ],
+      "room": "galley",
+      "who": [
+        "hale"
+      ]
+    },
+    {
+      "id": "f-bell",
+      "minute": 95,
+      "place": "Compartment 5",
+      "text": "Rufus Hale answers the 11:18 bell from Compartment 5.",
+      "topics": [
+        "galley"
+      ],
+      "room": "compartments",
+      "who": [
+        "hale"
+      ]
+    },
+    {
+      "id": "f-key-back",
+      "minute": 98,
+      "place": "Galley",
+      "text": "Rufus Hale hangs the carriage key back on the galley hook.",
+      "topics": [
+        "keys"
+      ],
+      "room": "galley",
+      "who": [
+        "hale"
+      ]
+    },
+    {
+      "id": "f-brandt-back",
+      "minute": 100,
+      "place": "Luggage van",
+      "text": "Ansel Brandt comes in through the luggage van and finds Odile Fenn at her trunk.",
+      "topics": [
+        "luggage",
+        "rounds"
+      ],
+      "room": "luggageVan",
+      "who": [
+        "brandt",
+        "fenn"
+      ]
+    },
+    {
+      "id": "f-key-retrieved",
+      "minute": 101,
+      "place": "Galley",
+      "text": "Ansel Brandt takes the carriage key back from the galley hook.",
+      "topics": [
+        "keys"
+      ],
+      "room": "galley",
+      "who": [
+        "brandt"
+      ]
+    },
+    {
+      "id": "f-discovered",
+      "minute": 120,
+      "place": "Compartment 3",
+      "text": "Lidia Moraes unlocks Compartment 3 and finds the case open and the violin gone.",
+      "topics": [
+        "violin",
+        "violin-case"
+      ],
+      "room": "compartments",
+      "who": []
+    },
+    {
+      "id": "f-debt",
+      "minute": null,
+      "place": null,
+      "text": "Rufus Hale owes a moneylender in Brennick more than a year's wages.",
+      "topics": [
+        "money"
+      ],
+      "room": null,
+      "who": []
+    }
+  ],
+  "suspects": [
+    {
+      "id": "hale",
+      "name": "Rufus Hale",
+      "role": "Steward of the sleeping car",
+      "persona": {
+        "voice": "Warm and chatty, a railwayman's son who likes to tell you what is for breakfast and how the line ran in his father's day.",
+        "demeanor": "Obliging and cheerful, always ready with a cup of something hot.",
+        "openers": [
+          "Now then,",
+          "Truth be told,",
+          "Well,",
+          "Ah,"
+        ],
+        "temperament": "opensToWarmth"
+      },
+      "memories": [
+        {
+          "id": "hale-recital",
+          "topic": "recital",
+          "about": "f-recital",
+          "policy": {
+            "truthful": {
+              "text": "I kept the cocoa going in the saloon through the whole recital, ten till ten to eleven. Miss Moraes played like the snow had stopped to listen."
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "hale",
+              "room": "diningSaloon",
+              "from": 0,
+              "to": 50
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "hale",
+              "room": "diningSaloon",
+              "from": 0,
+              "to": 50
+            }
+          ]
+        },
+        {
+          "id": "hale-violin",
+          "topic": "violin",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "The Kestrel's the one with the little bird carved on the scroll. Miss Moraes says it's worth more than this whole carriage, and I believe her."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "hale-whereabouts",
+          "topic": "whereabouts",
+          "about": "f-violin-taken",
+          "policy": {
+            "lie": {
+              "cover": "From eleven until Miss Moraes called out at midnight I was in the galley, polishing glasses. I never set foot outside it.",
+              "admission": "I wasn't in the galley the whole time. At 11:20 I went along to the compartments, and I was back in the galley by 11:32.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "order-slips"
+                  }
+                },
+                {
+                  "claim": {
+                    "_0": "brandt-galley/admission"
+                  }
+                },
+                {
+                  "claim": {
+                    "_0": "fenn-whereabouts/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "hale",
+              "room": "galley",
+              "from": 60,
+              "to": 120
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "hale",
+              "room": "galley",
+              "from": 55,
+              "to": 80
+            },
+            {
+              "who": "hale",
+              "room": "compartments",
+              "from": 81,
+              "to": 91
+            },
+            {
+              "who": "hale",
+              "room": "galley",
+              "from": 92,
+              "to": 94
+            },
+            {
+              "who": "hale",
+              "room": "galley",
+              "from": 98,
+              "to": 120
+            }
+          ]
+        },
+        {
+          "id": "hale-galley",
+          "topic": "galley",
+          "about": "f-bell",
+          "policy": {
+            "lie": {
+              "cover": "Every bell tonight I answered inside a minute. Look at my slips if you like; it's all written down.",
+              "admission": "The 11:18 bell from Compartment 5 waited until 11:35. I wasn't in the galley to hear it.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "order-slips"
+                  }
+                },
+                {
+                  "claim": {
+                    "_0": "brandt-galley/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "hale",
+              "room": "compartments",
+              "from": 95,
+              "to": 97
+            }
+          ]
+        },
+        {
+          "id": "hale-keys",
+          "topic": "keys",
+          "about": "f-key-taken",
+          "policy": {
+            "lie": {
+              "cover": "I've never once held the carriage key. Mr Brandt keeps it on his chain, day and night.",
+              "admission": "Mr Brandt's key was hanging on the galley hook. I took it down at 11:20, opened Compartment 3, and had it back on the hook before he came in.",
+              "brokenBy": [
+                {
+                  "claim": {
+                    "_0": "brandt-keys/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "hale",
+              "room": "galley",
+              "from": 80,
+              "to": 80
+            },
+            {
+              "who": "hale",
+              "room": "compartments",
+              "from": 82,
+              "to": 82
+            }
+          ]
+        },
+        {
+          "id": "hale-bread-bin",
+          "topic": "bread-bin",
+          "about": "f-hidden",
+          "policy": {
+            "withhold": {
+              "deflection": "The bread bin holds tomorrow's rolls, and not many of those with the line blocked.",
+              "admission": "The violin is in the bread bin, wrapped in a tablecloth under the rolls. Not a scratch on it; I made sure of that.",
+              "unlockedBy": [
+                {
+                  "claim": {
+                    "_0": "fenn-luggage/admission"
+                  }
+                },
+                {
+                  "claim": {
+                    "_0": "hale-keys/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "hale",
+              "room": "galley",
+              "from": 92,
+              "to": 92
+            }
+          ]
+        },
+        {
+          "id": "hale-telegram",
+          "topic": "telegram",
+          "about": "f-telegram",
+          "policy": {
+            "lie": {
+              "cover": "That draft isn't mine. The telegraph pad sits on the galley counter, and anyone can write on it.",
+              "admission": "Yes, I wrote it, at five to eleven, for a man who meets the train at Corran Junction. What the parcel was is my own business.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "telegram"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "hale",
+              "room": "galley",
+              "from": 55,
+              "to": 55
+            }
+          ]
+        },
+        {
+          "id": "hale-debt",
+          "topic": "money",
+          "about": "f-debt",
+          "policy": {
+            "withhold": {
+              "deflection": "My money's my own affair, and there's little enough of it.",
+              "admission": "I owe a man in Brennick more than a year's wages, and he isn't a patient man. He said Corran Junction, tonight, or not at all.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "telegram"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [],
+          "guarded": {
+            "opensAt": 2
+          }
+        },
+        {
+          "id": "hale-brandt",
+          "topic": "rounds",
+          "about": "f-key-hung",
+          "policy": {
+            "truthful": {
+              "text": "Mr Brandt went out with his lantern at ten past eleven to see to the points lamp. I watched him go from the galley."
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "hale",
+              "room": "galley",
+              "from": 70,
+              "to": 70
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "hale",
+              "room": "galley",
+              "from": 70,
+              "to": 70
+            }
+          ]
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "Couldn't tell you, I'm afraid. That's past what I saw.",
+        "deflect": "Let's keep to tonight, shall we? I'll tell you anything about tonight.",
+        "noEffect": "I don't see what that has to do with a steward."
+      }
+    },
+    {
+      "id": "brandt",
+      "name": "Ansel Brandt",
+      "role": "Conductor of the Aurora Limited",
+      "persona": {
+        "voice": "Clipped and formal, every sentence squared off like a timetable. He quotes the railway's regulations from memory.",
+        "demeanor": "Stiff and proud of his record, quick to bristle when his duties are questioned.",
+        "openers": [
+          "Detective.",
+          "For the record,",
+          "Plainly put,",
+          "As it happens,"
+        ],
+        "temperament": "yieldsToPressure"
+      },
+      "memories": [
+        {
+          "id": "brandt-snow",
+          "topic": "snow",
+          "about": "f-stopped",
+          "policy": {
+            "truthful": {
+              "text": "We stopped at Halvard Pass at 9:40 with drifts over the rails. The plough from Corran won't reach us before six in the morning."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "brandt-violin",
+          "topic": "violin",
+          "about": "f-discovered",
+          "policy": {
+            "truthful": {
+              "text": "Miss Moraes came for me at midnight. Her compartment door was locked, just as she'd left it, and the violin case lay open on the berth."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "brandt-rounds",
+          "topic": "rounds",
+          "about": "f-key-hung",
+          "policy": {
+            "withhold": {
+              "deflection": "My rounds are kept, Detective, and they are the railway's business.",
+              "admission": "I punched nothing from 11:05 to 11:45. From ten past I was outside chipping ice off the points lamp, and I came back in through the luggage van at 11:40.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "punch-card"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "brandt",
+              "room": "compartments",
+              "from": 65,
+              "to": 65
+            },
+            {
+              "who": "brandt",
+              "room": "luggageVan",
+              "from": 100,
+              "to": 100
+            }
+          ]
+        },
+        {
+          "id": "brandt-keys",
+          "topic": "keys",
+          "about": "f-key-hung",
+          "policy": {
+            "withhold": {
+              "deflection": "The carriage key never leaves my chain. That is the rule, and I keep it.",
+              "admission": "I hung the carriage key on the galley hook at 11:10 so I wouldn't lose it in the snow, and took it back at 11:40. It was right where I'd left it.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "punch-card"
+                  }
+                },
+                {
+                  "evidence": {
+                    "_0": "violin-case"
+                  }
+                },
+                {
+                  "evidence": {
+                    "_0": "key-hook"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "brandt",
+              "room": "galley",
+              "from": 70,
+              "to": 70
+            },
+            {
+              "who": "brandt",
+              "room": "galley",
+              "from": 101,
+              "to": 101
+            }
+          ]
+        },
+        {
+          "id": "brandt-galley",
+          "topic": "galley",
+          "about": "f-fenn-passes",
+          "policy": {
+            "withhold": {
+              "deflection": "The galley is the steward's concern. I don't keep watch on it.",
+              "admission": "From the points lamp you can see straight into the galley window. From 11:20 until near half past there was nobody in there, only Miss Fenn passing through toward the van.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "punch-card"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "fenn",
+              "room": "galley",
+              "from": 89,
+              "to": 89
+            }
+          ]
+        },
+        {
+          "id": "brandt-hook",
+          "topic": "keys",
+          "about": null,
+          "policy": {
+            "withhold": {
+              "deflection": "A hook is a hook. I can't say I've studied it.",
+              "admission": "That hook hangs in plain view of the galley counter. Whoever works in there would know when my key was on it.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "key-hook"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [],
+          "guarded": {
+            "opensAt": 2
+          }
+        },
+        {
+          "id": "brandt-fenn",
+          "topic": "luggage",
+          "about": "f-brandt-back",
+          "policy": {
+            "truthful": {
+              "text": "When I came through the luggage van at 11:40, Miss Fenn was kneeling by her trunk with the lid up. She did not look pleased to see me."
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "brandt",
+              "room": "luggageVan",
+              "from": 100,
+              "to": 100
+            },
+            {
+              "who": "fenn",
+              "room": "luggageVan",
+              "from": 100,
+              "to": 100
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "brandt",
+              "room": "luggageVan",
+              "from": 100,
+              "to": 100
+            },
+            {
+              "who": "fenn",
+              "room": "luggageVan",
+              "from": 100,
+              "to": 100
+            }
+          ]
+        },
+        {
+          "id": "brandt-hale",
+          "topic": "telegram",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Rufus asked me twice this week what time we reach Corran Junction. I told him we'll be lucky to see it by noon now."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "brandt-glove",
+          "topic": "glove",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Passengers drop gloves all over this train. I keep a box of strays in my cabin and nobody ever claims them."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "That is not something I observed, and I won't guess.",
+        "deflect": "I'll answer for my train and my duties. Ask me about those.",
+        "noEffect": "That has no bearing on my duties."
+      }
+    },
+    {
+      "id": "fenn",
+      "name": "Odile Fenn",
+      "role": "Accompanist to Lidia Moraes",
+      "persona": {
+        "voice": "Dry and exact, with a musician's ear for the wrong note in anything said to her. She chooses words as if each one costs her.",
+        "demeanor": "Cool and unhurried, unimpressed by uniforms.",
+        "openers": [
+          "Detective,",
+          "If you must know,",
+          "Simply put,",
+          "Very well,"
+        ],
+        "temperament": "steady"
+      },
+      "memories": [
+        {
+          "id": "fenn-recital",
+          "topic": "recital",
+          "about": "f-recital",
+          "policy": {
+            "truthful": {
+              "text": "Lidia played for an hour after supper, ten until ten to eleven, and I kept up with her on that saloon piano. It is half a tone flat."
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "fenn",
+              "room": "diningSaloon",
+              "from": 0,
+              "to": 50
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "fenn",
+              "room": "diningSaloon",
+              "from": 0,
+              "to": 50
+            }
+          ]
+        },
+        {
+          "id": "fenn-violin",
+          "topic": "violin",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Lidia never lets anyone else carry the Kestrel. She put it in its case herself at eleven, and I heard her lock her door."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "fenn-whereabouts",
+          "topic": "whereabouts",
+          "about": "f-fenn-trunk",
+          "policy": {
+            "lie": {
+              "cover": "After the recital I went to bed in Compartment 4, next to Lidia's, and slept until she raised the alarm at midnight.",
+              "admission": "I wasn't asleep. At half past eleven I went to the luggage van for my trunk, and the galley was empty when I passed through. I was back by a quarter to twelve.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "tag-book"
+                  }
+                },
+                {
+                  "claim": {
+                    "_0": "brandt-fenn/truth"
+                  }
+                },
+                {
+                  "claim": {
+                    "_0": "brandt-galley/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "fenn",
+              "room": "compartments",
+              "from": 52,
+              "to": 120
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "fenn",
+              "room": "compartments",
+              "from": 52,
+              "to": 88
+            },
+            {
+              "who": "fenn",
+              "room": "galley",
+              "from": 89,
+              "to": 89
+            },
+            {
+              "who": "fenn",
+              "room": "luggageVan",
+              "from": 90,
+              "to": 104
+            },
+            {
+              "who": "fenn",
+              "room": "compartments",
+              "from": 106,
+              "to": 120
+            }
+          ]
+        },
+        {
+          "id": "fenn-luggage",
+          "topic": "luggage",
+          "about": "f-hidden",
+          "policy": {
+            "lie": {
+              "cover": "My trunk has been in the van since Vienna. I haven't been near it.",
+              "admission": "I signed my trunk out at 11:32. While I was in the van I heard the bread bin lid in the galley, the wooden one that squeaks. Someone was at it.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "tag-book"
+                  }
+                },
+                {
+                  "claim": {
+                    "_0": "brandt-fenn/truth"
+                  }
+                },
+                {
+                  "claim": {
+                    "_0": "brandt-galley/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "fenn",
+              "room": "luggageVan",
+              "from": 92,
+              "to": 92
+            }
+          ]
+        },
+        {
+          "id": "fenn-letter",
+          "topic": "moraes",
+          "about": null,
+          "policy": {
+            "withhold": {
+              "deflection": "What I keep in my trunk is music, Detective, and it stays there.",
+              "admission": "There is a letter in my trunk from the Aldermann Quartet. I am leaving Lidia at the end of this tour, and I went to fetch it so I could answer them. She doesn't know.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "tag-book"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "fenn-moraes",
+          "topic": "moraes",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Twelve years I have played for Lidia Moraes. The applause is hers and the flowers are hers. That is how it goes for accompanists."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "fenn-glove",
+          "topic": "glove",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "That is Lidia's glove, grey kid. She drops them everywhere she goes, and she had both on at supper."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "fenn-keys",
+          "topic": "keys",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "I know nothing about keys. Lidia keeps her own and the conductor keeps the rest."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "I couldn't say. I wasn't paying attention to that.",
+        "deflect": "I'd rather not wander off the point, Detective.",
+        "noEffect": "That means nothing to me."
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "id": "violin-case",
+      "title": "Violin case",
+      "detail": "Found open on the berth in Compartment 3. The compartment door was locked again when Miss Moraes came back, and it has no marks on it. Rosin and spare strings are still inside; the violin is gone.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "order-slips",
+      "title": "Galley order slips",
+      "detail": "Bell calls and when they were answered. 10:58, saloon, cocoa for two: answered 10:59. 11:18, Compartment 5, hot water bottle: answered 11:35. 11:50, saloon, tea: answered 11:51. Each initialled R.H.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "punch-card",
+      "title": "Conductor's punch card",
+      "detail": "Tonight's rounds card for A. Brandt. Punched in the cabin at 10:50, the corridor at 11:05, the corridor at 11:45 and the cabin at 12:00. Nothing between 11:05 and 11:45.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": [
+        {
+          "who": "brandt",
+          "room": "conductorCabin",
+          "from": 50,
+          "to": 50
+        },
+        {
+          "who": "brandt",
+          "room": "compartments",
+          "from": 65,
+          "to": 65
+        },
+        {
+          "who": "brandt",
+          "room": "compartments",
+          "from": 105,
+          "to": 105
+        },
+        {
+          "who": "brandt",
+          "room": "conductorCabin",
+          "from": 120,
+          "to": 120
+        }
+      ]
+    },
+    {
+      "id": "tag-book",
+      "title": "Luggage tag book",
+      "detail": "The luggage van's sign-out book. Trunk 7, O. Fenn, music: signed out 11:32. No other entry tonight.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": [
+        {
+          "who": "fenn",
+          "room": "luggageVan",
+          "from": 92,
+          "to": 92
+        }
+      ]
+    },
+    {
+      "id": "telegram",
+      "title": "Telegram draft",
+      "detail": "Pencilled on the train's telegraph pad and never sent, because the line is down: PARCEL READY AT CORRAN JUNCTION STOP SETTLES ALL IN FULL STOP R.H.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "key-hook",
+      "title": "Galley key hook",
+      "detail": "A brass hook beside the galley door with a painted label: CARRIAGE KEY, CONDUCTOR ONLY. It is an arm's length from the steward's counter.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "glove",
+      "title": "Grey kid glove",
+      "detail": "A lady's grey kid glove on the corridor floor outside Compartment 3. Its pair is not in the corridor.",
+      "availableAtStart": false,
+      "isDecoy": true,
+      "whereabouts": []
+    }
+  ],
+  "contradictions": [
+    {
+      "a": "hale-whereabouts/cover",
+      "b": "brandt-galley/admission",
+      "explanation": "Rufus Hale says he never left the galley between eleven and midnight, but Ansel Brandt saw nobody in the galley from 11:20 until near half past."
+    },
+    {
+      "a": "hale-whereabouts/cover",
+      "b": "fenn-whereabouts/admission",
+      "explanation": "Rufus Hale says he never left the galley, but Odile Fenn walked through it at half past eleven and found it empty."
+    },
+    {
+      "a": "hale-galley/cover",
+      "b": "brandt-galley/admission",
+      "explanation": "Rufus Hale says he answered every bell inside a minute, but Ansel Brandt saw the galley empty from 11:20 until near half past."
+    },
+    {
+      "a": "hale-keys/cover",
+      "b": "brandt-keys/admission",
+      "explanation": "Rufus Hale says the carriage key never leaves Mr Brandt's chain, but Mr Brandt left it on the galley hook from 11:10 to 11:40."
+    },
+    {
+      "a": "fenn-whereabouts/cover",
+      "b": "brandt-fenn/truth",
+      "explanation": "Odile Fenn says she slept in Compartment 4 until midnight, but Ansel Brandt found her at her trunk in the luggage van at 11:40."
+    },
+    {
+      "a": "fenn-luggage/cover",
+      "b": "brandt-fenn/truth",
+      "explanation": "Odile Fenn says she hasn't been near her trunk, but Ansel Brandt saw her kneeling by it in the luggage van at 11:40."
+    }
+  ],
+  "solution": {
+    "culprit": "hale",
+    "motive": "Rufus Hale owed a moneylender in Brennick more than a year's wages and meant to settle the debt by handing the violin over at Corran Junction.",
+    "method": "While the conductor was outside at the points lamp, Hale took the carriage key from the galley hook at 11:20, let himself into Compartment 3 and hid the violin in the galley bread bin, then said he had never left the galley.",
+    "narrative": "Rufus Hale took the Kestrel Violin. At 11:20, with Ansel Brandt outside clearing the points lamp, he lifted the carriage key from the galley hook, let himself into Compartment 3 and carried the violin back in a tablecloth. It sits in the galley bread bin. His slips showed an unanswered bell, and Odile Fenn, out for a letter of her own, heard the bin's lid. He meant to clear a debt at Corran Junction.",
+    "requiredProof": [
+      {
+        "id": "opportunity",
+        "anyOf": [
+          {
+            "claim": {
+              "_0": "hale-whereabouts/admission"
+            }
+          },
+          {
+            "claim": {
+              "_0": "hale-galley/admission"
+            }
+          },
+          {
+            "claim": {
+              "_0": "hale-bread-bin/admission"
+            }
+          }
+        ]
+      },
+      {
+        "id": "means",
+        "anyOf": [
+          {
+            "claim": {
+              "_0": "brandt-keys/admission"
+            }
+          },
+          {
+            "claim": {
+              "_0": "hale-keys/admission"
+            }
+          }
+        ]
+      },
+      {
+        "id": "motive",
+        "anyOf": [
+          {
+            "evidence": {
+              "_0": "telegram"
+            }
+          },
+          {
+            "claim": {
+              "_0": "hale-telegram/admission"
+            }
+          },
+          {
+            "claim": {
+              "_0": "hale-debt/admission"
+            }
+          }
+        ]
+      }
+    ],
+    "groupsNeededToSolve": 2,
+    "confession": "All right. I owed more than I could ever earn back, and the man said Corran Junction or nothing. The key was hanging right there on the hook. I wrapped the violin in a tablecloth and put it in the bread bin. Not a scratch on it, I promise you that.",
+    "nonConfession": "You've the right man, and I won't pretend otherwise. But you never showed how it was done, and I'll not do it for you."
+  },
+  "questionsPerSuspect": 9
+}

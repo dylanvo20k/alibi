@@ -1,0 +1,260 @@
+{
+  "caseID": "wren-chart",
+  "staging": {
+    "evidenceRooms": {
+      "frame": "gallery",
+      "paddle": "strongroomCorridor",
+      "order-book": "conservationWorkshop",
+      "deposit-receipt": "library",
+      "strongroom-register": "portersLodge",
+      "watermark": "gallery",
+      "dispatch-label": "packingRoom",
+      "desk-diary": "library",
+      "cloakroom-register": "entranceHall",
+      "bank-letter": "auctioneersOffice",
+      "second-paddle": "entranceHall",
+      "spare-frame-key": "gallery"
+    },
+    "concealed": {
+      "deposit-receipt": "the drawer of the Library catalogue desk",
+      "dispatch-label": "the Packing Room label drawer",
+      "order-book": "the drawer of the workshop bench",
+      "watermark": "behind the frame's backing board"
+    },
+    "prize": {
+      "name": "The Wren Chart",
+      "home": "gallery",
+      "hidden": "packingRoom",
+      "container": "a map tube labelled for tomorrow's carrier"
+    }
+  },
+  "pending": [],
+  "moves": [
+    {
+      "move": "take",
+      "evidence": "frame"
+    },
+    {
+      "move": "take",
+      "evidence": "watermark"
+    },
+    {
+      "move": "take",
+      "evidence": "spare-frame-key"
+    },
+    {
+      "move": "take",
+      "evidence": "desk-diary"
+    },
+    {
+      "move": "take",
+      "evidence": "deposit-receipt"
+    },
+    {
+      "move": "take",
+      "evidence": "cloakroom-register"
+    },
+    {
+      "move": "take",
+      "evidence": "strongroom-register"
+    },
+    {
+      "move": "take",
+      "evidence": "paddle"
+    },
+    {
+      "move": "take",
+      "evidence": "dispatch-label"
+    },
+    {
+      "move": "take",
+      "evidence": "order-book"
+    },
+    {
+      "move": "ask",
+      "suspect": "vane",
+      "text": "Where were you this evening?",
+      "tone": "pressing",
+      "expect": [
+        "vane-whereabouts/cover"
+      ]
+    },
+    {
+      "move": "present",
+      "suspect": "vane",
+      "proof": {
+        "evidence": {
+          "_0": "paddle"
+        }
+      },
+      "tone": "pressing",
+      "breaks": [
+        "vane-whereabouts",
+        "vane-corridor"
+      ]
+    },
+    {
+      "move": "pin",
+      "claim": "vane-corridor/admission"
+    },
+    {
+      "move": "ask",
+      "suspect": "finch",
+      "text": "Did you leave your lodge, or did anyone go into the strongroom?",
+      "tone": "warm",
+      "expect": [
+        "finch-post/deflection",
+        "finch-reason/deflection"
+      ]
+    },
+    {
+      "move": "confront",
+      "suspect": "finch",
+      "proof": {
+        "claim": {
+          "_0": "vane-corridor/admission"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "finch-post",
+        "finch-reason"
+      ]
+    },
+    {
+      "move": "pin",
+      "claim": "finch-reason/admission"
+    },
+    {
+      "move": "confront",
+      "suspect": "sorel",
+      "proof": {
+        "claim": {
+          "_0": "finch-reason/admission"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "sorel-strongroom"
+      ]
+    },
+    {
+      "move": "pin",
+      "claim": "sorel-strongroom/admission"
+    },
+    {
+      "move": "ask",
+      "suspect": "harrow",
+      "text": "Did the house order a facsimile of the Wren Chart?",
+      "tone": "pressing",
+      "expect": [
+        "harrow-order/cover"
+      ]
+    },
+    {
+      "move": "present",
+      "suspect": "harrow",
+      "proof": {
+        "evidence": {
+          "_0": "order-book"
+        }
+      },
+      "tone": "pressing",
+      "breaks": [
+        "harrow-order"
+      ]
+    },
+    {
+      "move": "pin",
+      "claim": "harrow-order/admission"
+    },
+    {
+      "move": "ask",
+      "suspect": "pike",
+      "text": "Did you make a copy of the chart?",
+      "tone": "warm",
+      "expect": [
+        "pike-copy/cover",
+        "pike-collected/deflection"
+      ]
+    },
+    {
+      "move": "confront",
+      "suspect": "pike",
+      "proof": {
+        "claim": {
+          "_0": "harrow-order/admission"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "pike-copy",
+        "pike-collected"
+      ]
+    },
+    {
+      "move": "pin",
+      "claim": "pike-collected/admission"
+    },
+    {
+      "move": "confront",
+      "suspect": "sorel",
+      "proof": {
+        "claim": {
+          "_0": "pike-collected/admission"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "sorel-facsimile"
+      ]
+    },
+    {
+      "move": "pin",
+      "claim": "sorel-facsimile/admission"
+    },
+    {
+      "move": "present",
+      "suspect": "sorel",
+      "proof": {
+        "evidence": {
+          "_0": "deposit-receipt"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "sorel-buyer"
+      ]
+    },
+    {
+      "move": "accuse",
+      "culprit": "sorel",
+      "cite": [
+        {
+          "claim": {
+            "_0": "sorel-strongroom/admission"
+          }
+        },
+        {
+          "claim": {
+            "_0": "sorel-facsimile/admission"
+          }
+        },
+        {
+          "evidence": {
+            "_0": "deposit-receipt"
+          }
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "outcome": "solved",
+    "groups": [
+      "means",
+      "motive",
+      "opportunity"
+    ],
+    "stars": 3
+  }
+}

@@ -1,0 +1,209 @@
+{
+  "caseID": "ghost-orchid",
+  "staging": {
+    "evidenceRooms": {
+      "bench-label": "orchidRoom",
+      "boiler-log": "boilerRoom",
+      "share-cert": "judgesRoom",
+      "key-register": "judgesRoom",
+      "scoring-sheets": "judgesRoom",
+      "pass-stub": "palmHouse",
+      "pot-ring": "pottingShed",
+      "pen": "gallery",
+      "seed-packet": "fernery",
+      "trowel": "gallery"
+    },
+    "concealed": {
+      "share-cert": "Dr. Reyes's coat on the judges' coat stand",
+      "pen": "the moss of a gallery planter",
+      "pot-ring": "under a sack on the potting bench"
+    },
+    "prize": {
+      "name": "The ghost orchid",
+      "home": "orchidRoom",
+      "hidden": "pottingShed",
+      "container": "the cold frame, under a bell jar"
+    }
+  },
+  "pending": [],
+  "moves": [
+    {
+      "move": "take",
+      "evidence": "bench-label"
+    },
+    {
+      "move": "take",
+      "evidence": "boiler-log"
+    },
+    {
+      "move": "take",
+      "evidence": "share-cert"
+    },
+    {
+      "move": "take",
+      "evidence": "key-register"
+    },
+    {
+      "move": "take",
+      "evidence": "scoring-sheets"
+    },
+    {
+      "move": "take",
+      "evidence": "pass-stub"
+    },
+    {
+      "move": "take",
+      "evidence": "pot-ring"
+    },
+    {
+      "move": "take",
+      "evidence": "pen"
+    },
+    {
+      "move": "ask",
+      "suspect": "osei",
+      "text": "Was the Orchid Room ever left open tonight?",
+      "tone": "pressing",
+      "expect": [
+        "osei-orchid-room/deflection"
+      ]
+    },
+    {
+      "move": "present",
+      "suspect": "osei",
+      "proof": {
+        "evidence": {
+          "_0": "boiler-log"
+        }
+      },
+      "tone": "pressing",
+      "breaks": [
+        "osei-orchid-room",
+        "osei-tube"
+      ]
+    },
+    {
+      "move": "pin",
+      "claim": "osei-tube/admission"
+    },
+    {
+      "move": "ask",
+      "suspect": "webb",
+      "text": "Where were you this evening, Tansy?",
+      "tone": "warm",
+      "expect": [
+        "webb-fernery/cover"
+      ]
+    },
+    {
+      "move": "confront",
+      "suspect": "webb",
+      "proof": {
+        "claim": {
+          "_0": "osei-tube/admission"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "webb-fernery",
+        "webb-gallery"
+      ]
+    },
+    {
+      "move": "pin",
+      "claim": "webb-gallery/admission"
+    },
+    {
+      "move": "ask",
+      "suspect": "reyes",
+      "text": "Where were you between nine and ten?",
+      "tone": "neutral",
+      "expect": [
+        "reyes-whereabouts/cover"
+      ]
+    },
+    {
+      "move": "confront",
+      "suspect": "reyes",
+      "proof": {
+        "claim": {
+          "_0": "webb-gallery/admission"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "reyes-whereabouts",
+        "reyes-gallery"
+      ]
+    },
+    {
+      "move": "pin",
+      "claim": "reyes-whereabouts/admission"
+    },
+    {
+      "move": "present",
+      "suspect": "reyes",
+      "proof": {
+        "evidence": {
+          "_0": "pot-ring"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "reyes-cold-frame"
+      ]
+    },
+    {
+      "move": "ask",
+      "suspect": "quill",
+      "text": "Where were you all evening?",
+      "tone": "pressing",
+      "expect": [
+        "quill-whereabouts/cover"
+      ]
+    },
+    {
+      "move": "present",
+      "suspect": "quill",
+      "proof": {
+        "evidence": {
+          "_0": "pass-stub"
+        }
+      },
+      "tone": "pressing",
+      "breaks": [
+        "quill-whereabouts"
+      ]
+    },
+    {
+      "move": "accuse",
+      "culprit": "reyes",
+      "cite": [
+        {
+          "claim": {
+            "_0": "reyes-whereabouts/admission"
+          }
+        },
+        {
+          "evidence": {
+            "_0": "key-register"
+          }
+        },
+        {
+          "evidence": {
+            "_0": "share-cert"
+          }
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "outcome": "solved",
+    "groups": [
+      "means",
+      "motive",
+      "opportunity"
+    ],
+    "stars": 3
+  }
+}
