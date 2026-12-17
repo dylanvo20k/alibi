@@ -39,7 +39,9 @@ import simd
         if scene.facade.isEmpty {
             for spec in FacadeFallback.nodes(layout: layout) {
                 guard let entity = try? builder.build(spec) else { continue }
-                scene.dioramaRoot.addChild(entity, preservingWorldTransform: false)
+                scene.dioramaRoot.addChild(entity)
+                // The layout is in the blueprint root's space; the diorama root may sit under a transform.
+                entity.setTransformMatrix(Transform(translation: spec.position).matrix, relativeTo: scene.root)
                 if case .facade(let left)? = spec.role { scene.facade[left] = entity }
             }
         }
