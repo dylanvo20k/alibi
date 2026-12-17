@@ -14,6 +14,7 @@ struct FacadeTests {
     static func triangles(_ node: NodeSpec) -> Int {
         let own: Int = switch node.shape {
         case .box: 12
+        case .triangles(_, _, let indices): indices.count / 3
         case nil: 0
         default: 1_000
         }
@@ -54,6 +55,13 @@ struct FacadeTests {
         #expect(nodes.count == 2)
         #expect(Set(nodes.compactMap { if case .facade(let left)? = $0.role { left } else { nil } }) == [true, false])
         #expect(nodes.map(Self.triangles).reduce(0, +) <= 300)
+        // Still within budget for the largest diorama: ten rooms on two floors.
+        var big = layout
+        big.rooms = Dictionary(uniqueKeysWithValues: (0..<10).map { index in
+            (RoomID("room\(index)"), SceneLayout.Box(center: [Float(index % 5) * 0.4, Float(index / 5) * 0.3 + 0.15, 0],
+                                                      size: [0.4, 0.3, 0.5]))
+        })
+        #expect(FacadeFallback.nodes(layout: big).map(Self.triangles).reduce(0, +) <= 300)
 
         let rooms = Array(layout.rooms.values)
         let minX = rooms.map { $0.center.x - $0.size.x / 2 }.min()!, maxX = rooms.map { $0.center.x + $0.size.x / 2 }.max()!
@@ -70,13 +78,22 @@ struct FacadeTests {
             #expect(abs(size.x - (maxX - minX) / 2) < 0.001)
             #expect(slab.castsShadow)
         }
-        // A window for every room, each inside its own half.
-        let windows = nodes.flatMap { panel in panel.children.filter { $0.name == "facade.window" }.map { (panel, $0) } }
-        #expect(windows.count == rooms.count)
-        for (panel, window) in windows {
-            let x = panel.position.x + window.position.x
-            if panel.role == .facade(left: true) { #expect(x < (minX + maxX) / 2) } else { #expect(x > (minX + maxX) / 2) }
+        // A window for every room, each inside its own half; two triangles each.
+        var windows = 0
+        for panel in nodes {
+            let glass = try #require(panel.children.first { $0.name == "facade.windows" })
+            guard case .triangles(let positions, let normals, let indices)? = glass.shape else {
+                Issue.record("windows are not a quad mesh")
+                continue
+            }
+            #expect(normals.allSatisfy { $0 == [0, 0, 1] })
+            windows += indices.count / 6
+            for position in positions {
+                let x = panel.position.x + position.x
+                if panel.role == .facade(left: true) { #expect(x <= (minX + maxX) / 2) } else { #expect(x >= (minX + maxX) / 2) }
+            }
         }
+        #expect(windows == rooms.count)
         // Nothing to build from: no panels.
         var empty = layout
         empty.rooms = [:]

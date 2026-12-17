@@ -26,6 +26,8 @@ import Observation
     var pinnedOpening: Float?
 
     @ObservationIgnored private var dragToken = 0
+    @ObservationIgnored private var replayToken = 0
+    @ObservationIgnored private var reduceMotion = false
     @ObservationIgnored private var lastDragged: UUID?
 
     /// The façade's target, 0 closed ... 1 open.
@@ -36,7 +38,19 @@ import Observation
     // MARK: Hinge and launch
 
     func hingeChanged(_ reading: HingeReading?) {
+        let folded = reading?.status == .closed && hinge?.status != .closed && hinge != nil
         if reading != hinge { hinge = reading }
+        if folded {
+            // Folded shut: the house closes with the phone, then opens again on the outer display.
+            launchOpened = false
+            replayToken += 1
+            let token = replayToken
+            Task { [weak self] in
+                guard let self else { return }
+                if !self.reduceMotion { try? await Task.sleep(for: Self.launchBeat) }
+                if token == self.replayToken { self.launchOpened = true }
+            }
+        }
         let desk = DevicePolicy.isDeskPose(reading, wasDesk: isDeskPose)
         if desk != isDeskPose { isDeskPose = desk }
     }
@@ -44,6 +58,7 @@ import Observation
     /// Opens the house once, after a short beat on the closed façade. Immediate with Reduce Motion (the
     /// stage then snaps instead of swinging, so there is nothing to wait for).
     func playLaunchOpening(reduceMotion: Bool) async {
+        self.reduceMotion = reduceMotion
         guard !launchOpened else { return }
         if !reduceMotion { try? await Task.sleep(for: Self.launchBeat) }
         launchOpened = true

@@ -107,8 +107,9 @@ import simd
             ring.isEnabled = false
             return
         }
-        let radius = max(box.size.x, box.size.z) * 0.5 + 0.02
-        let feet = SIMD3<Float>(box.center.x, box.center.y - box.size.y / 2 + 0.003, box.center.z)
+        // Wide enough to read clearly around the figure's base, scaled to the figure.
+        let radius = max(box.size.x, box.size.z) * 0.85 + box.size.y * 0.05
+        let feet = SIMD3<Float>(box.center.x, box.center.y - box.size.y / 2 + box.size.y * 0.012, box.center.z)
         ring.setPosition(feet, relativeTo: scene.root)
         ring.scale = .one
         // The ring mesh has a unit radius; its child is sized to the figure, the holder pulses.
@@ -158,9 +159,16 @@ struct FacadeSpring: Equatable, Sendable {
 }
 
 /// A plain façade built from the layout, for dioramas whose envelope has no `.facade` panels yet: one slab
-/// per half over the front of the rooms, a lit window for each room, a brass seam where the halves meet and
-/// a brass string course at each floor. Under 300 triangles and three materials.
+/// per half over the front of the rooms, a lit window with a brass cross for each room, a brass seam where
+/// the halves meet and a brass string course at each floor. Windows and brass are flat quads merged into
+/// one mesh each, so a panel is three draws and 12 + 2 per quad triangles: about 110 for six rooms.
 enum FacadeFallback {
+    /// A flat rectangle facing +Z, centred at `center`.
+    struct Quad {
+        var center: SIMD3<Float>
+        var size: SIMD2<Float>
+    }
+
     static func nodes(layout: SceneLayout) -> [NodeSpec] {
         let rooms = Array(layout.rooms.values)
         guard let first = rooms.first else { return [] }
@@ -175,48 +183,41 @@ enum FacadeFallback {
         let front = upper.z + thickness / 2 + width * 0.006
         let half = width / 2, middle = (lower.x + upper.x) / 2
         let centerY = (lower.y + upper.y) / 2
+        let bar = thickness * 0.5
+        let glassZ = thickness / 2 + thickness * 0.08, brassZ = thickness / 2 + thickness * 0.16
         // Floors: every room bottom above the ground floor gets a string course.
-        let floors = Set(rooms.map { ($0.center.y - $0.size.y / 2) }).filter { $0 > lower.y + height * 0.05 }
+        let floors = Set(rooms.map { $0.center.y - $0.size.y / 2 }).filter { $0 > lower.y + height * 0.05 }
 
         func panel(left: Bool) -> NodeSpec {
             let hingeX = left ? lower.x : upper.x
             let toward: Float = left ? 1 : -1        // from the hinge towards the middle
-            var children: [NodeSpec] = [
-                NodeSpec(name: "facade.slab", position: [toward * half / 2, centerY, 0],
-                         shape: .box(size: [half, height, thickness], cornerRadius: 0),
-                         material: MaterialSpec(color: .slate, finish: .matte)),
-                NodeSpec(name: "facade.seam", position: [toward * (half - thickness / 2), centerY, thickness * 0.6],
-                         shape: .box(size: [thickness, height, thickness * 0.4], cornerRadius: 0),
-                         material: MaterialSpec(color: .brass, finish: .metal), castsShadow: false),
-            ]
-            for y in floors.sorted() {
-                children.append(NodeSpec(name: "facade.course", position: [toward * half / 2, y, thickness * 0.6],
-                                         shape: .box(size: [half, thickness * 0.8, thickness * 0.4], cornerRadius: 0),
-                                         material: MaterialSpec(color: .brass, finish: .metal), castsShadow: false))
+            var glass: [Quad] = []
+            var brass: [Quad] = [Quad(center: [toward * (half - bar / 2), centerY, brassZ], size: [bar, height])]
+            for y in floors {
+                brass.append(Quad(center: [toward * half / 2, y, brassZ], size: [half, bar * 1.6]))
             }
-            // A lit window per room, kept inside this half (a room under the seam gets its window beside it),
-            // with a brass cross bar.
+            // A window per room, kept inside this half (a room under the seam gets its window beside it).
             let panelMin = left ? lower.x : middle, panelMax = left ? middle : upper.x
             for room in rooms where (room.center.x < middle) == left {
                 let size = SIMD2<Float>(min(room.size.x * 0.26, half * 0.32), room.size.y * 0.38)
                 let margin = thickness * 2 + size.x / 2
                 let x = min(max(room.center.x, panelMin + margin), panelMax - margin) - hingeX
                 let y = room.center.y + room.size.y * 0.05
-                let z = thickness * 0.5
-                children.append(NodeSpec(name: "facade.window", position: [x, y, z + thickness * 0.1],
-                                         shape: .box(size: [size.x, size.y, thickness * 0.2], cornerRadius: 0),
-                                         material: MaterialSpec(color: .lampWarm, finish: .emissive),
-                                         castsShadow: false))
-                let bar = thickness * 0.5
-                children.append(NodeSpec(name: "facade.mullion", position: [x, y, z + thickness * 0.3],
-                                         shape: .box(size: [bar, size.y + bar, thickness * 0.3], cornerRadius: 0),
-                                         material: MaterialSpec(color: .brass, finish: .metal), castsShadow: false))
-                children.append(NodeSpec(name: "facade.transom", position: [x, y + size.y * 0.12, z + thickness * 0.3],
-                                         shape: .box(size: [size.x + bar, bar, thickness * 0.3], cornerRadius: 0),
-                                         material: MaterialSpec(color: .brass, finish: .metal), castsShadow: false))
-                children.append(NodeSpec(name: "facade.sill", position: [x, y - size.y / 2 - bar / 2, z + thickness * 0.3],
-                                         shape: .box(size: [size.x + bar * 3, bar, thickness * 0.6], cornerRadius: 0),
-                                         material: MaterialSpec(color: .brass, finish: .metal), castsShadow: false))
+                glass.append(Quad(center: [x, y, glassZ], size: size))
+                brass.append(Quad(center: [x, y, brassZ], size: [bar, size.y + bar]))                  // mullion
+                brass.append(Quad(center: [x, y + size.y * 0.12, brassZ], size: [size.x + bar, bar]))   // transom
+                brass.append(Quad(center: [x, y - size.y / 2 - bar / 2, brassZ], size: [size.x + bar * 3, bar])) // sill
+            }
+            var children = [
+                NodeSpec(name: "facade.slab", position: [toward * half / 2, centerY, 0],
+                         shape: .box(size: [half, height, thickness], cornerRadius: 0),
+                         material: MaterialSpec(color: .slate, finish: .matte)),
+                NodeSpec(name: "facade.brass", shape: quads(brass),
+                         material: MaterialSpec(color: .brass, finish: .metal), castsShadow: false),
+            ]
+            if !glass.isEmpty {
+                children.append(NodeSpec(name: "facade.windows", shape: quads(glass),
+                                         material: MaterialSpec(color: .lampWarm, finish: .emissive), castsShadow: false))
             }
             return NodeSpec(name: left ? "facade.left" : "facade.right", position: [hingeX, 0, front],
                             role: .facade(left: left), children: children)
@@ -224,9 +225,22 @@ enum FacadeFallback {
         return [panel(left: true), panel(left: false)]
     }
 
+    /// One mesh of front-facing rectangles (two triangles each, counter-clockwise seen from +Z).
+    static func quads(_ quads: [Quad]) -> ShapeSpec {
+        var positions: [SIMD3<Float>] = [], normals: [SIMD3<Float>] = [], indices: [UInt32] = []
+        for quad in quads {
+            let base = UInt32(positions.count)
+            let w = quad.size.x / 2, h = quad.size.y / 2, c = quad.center
+            positions += [c + [-w, -h, 0], c + [w, -h, 0], c + [w, h, 0], c + [-w, h, 0]]
+            normals += Array(repeating: [0, 0, 1], count: 4)
+            indices += [base, base + 1, base + 2, base, base + 2, base + 3]
+        }
+        return .triangles(positions: positions, normals: normals, indices: indices)
+    }
+
     /// A flat ring of unit radius, lying on the floor (scaled to the figure when shown).
     static func ringNode() -> NodeSpec {
-        let profile: [SIMD2<Float>] = [[0.86, 0], [1, 0], [1, 0.006], [0.86, 0.006], [0.86, 0]]
+        let profile: [SIMD2<Float>] = [[0.8, 0], [1, 0], [1, 0.004], [0.8, 0.004], [0.8, 0]]
         return NodeSpec(name: "device.dropRing", children: [
             NodeSpec(name: "device.dropRing.mesh",
                      shape: .lathe(profile: profile, segments: 48, sweepRadians: 2 * .pi, smooth: false),

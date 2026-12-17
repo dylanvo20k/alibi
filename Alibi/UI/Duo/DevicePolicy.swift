@@ -22,13 +22,15 @@ enum DevicePolicy {
     static let startAngle = 20.0
     static let fullAngle = 160.0
 
-    /// The façade's target, 0 closed ... 1 open. With a hinge it follows the hinge; without one the house
-    /// is closed until the launch beat, then opens once.
+    /// The façade's target, 0 closed ... 1 open. While the Duo unfolds it follows the hinge. With no hinge
+    /// (every other iPhone), or folded shut (the Duo's outer display, which is a whole phone of its own),
+    /// the house is closed until the launch beat and then opens: so folding the Duo closes the house and the
+    /// outer display opens it again.
     static func opening(hinge: HingeReading?, launchOpened: Bool) -> Float {
         guard let hinge else { return launchOpened ? 1 : 0 }
         switch hinge.status {
         case .closed:
-            return 0
+            return launchOpened ? 1 : 0
         case .fullyOpen:
             return 1
         case .partiallyOpen:

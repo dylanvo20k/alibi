@@ -35,7 +35,9 @@ struct DeviceModelTests {
         device.hingeChanged(HingeReading(status: .partiallyOpen, degrees: 90))
         #expect(store.sceneSnapshot.opening == 0.5)
         device.hingeChanged(HingeReading(status: .closed, degrees: 0))
-        #expect(store.sceneSnapshot.opening == 0)
+        #expect(store.sceneSnapshot.opening == 0)              // folding shut closes the house ...
+        try await Task.sleep(for: DeviceModel.launchBeat + .milliseconds(300))
+        #expect(store.sceneSnapshot.opening == 1)              // ... and the outer display opens it again
 
         try store.startCase(id: "halley-lens")
         #expect(store.sceneSnapshot.opening == 1)              // briefing: open whatever the hinge says

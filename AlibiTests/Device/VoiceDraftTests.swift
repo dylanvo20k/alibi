@@ -20,12 +20,14 @@ struct VoiceDraftTests {
         #expect(VoiceDraft.tidy("so,   what   happened") == "So, what happened")
         #expect(VoiceDraft.readsAsQuestion("Wasn't it locked"))
         #expect(!VoiceDraft.readsAsQuestion("The till log says nine"))
+        #expect(VoiceDraft.tidy("Mr Bell, who gave you the coat ticket") == "Mr Bell, who gave you the coat ticket?")
+        #expect(!VoiceDraft.readsAsQuestion("I know who did it"))
     }
 
     @Test func clipRespectsTheLimitAtAWordBoundary() {
         let long = Array(repeating: "word", count: 80).joined(separator: " ")
-        let clipped = VoiceDraft.compose(typed: "", heard: long, limit: GameStore.draftLimit)
-        #expect(clipped.count <= GameStore.draftLimit)
+        let clipped = VoiceDraft.compose(typed: "", heard: long, limit: 200)
+        #expect(clipped.count <= 200)
         #expect(!clipped.hasSuffix(" "))
         #expect(clipped.hasSuffix("word") || clipped.hasSuffix("word?"))
         // One unbroken run is cut at the limit itself.

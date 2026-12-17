@@ -58,10 +58,14 @@ enum VoiceDraft {
         return text
     }
 
+    /// True when the sentence, or a clause after a comma ("Mr Bell, who gave you the ticket"), opens with a
+    /// question word.
     static func readsAsQuestion(_ text: String) -> Bool {
-        let firstWord = text.split(whereSeparator: { $0.isWhitespace || $0 == "," })
-            .first.map { $0.lowercased().trimmingCharacters(in: .punctuationCharacters) } ?? ""
-        return questionOpeners.contains(firstWord)
+        text.split(whereSeparator: { $0 == "," || $0 == ";" || $0 == ":" }).contains { clause in
+            let first = clause.split(whereSeparator: \.isWhitespace).first
+                .map { $0.lowercased().trimmingCharacters(in: .punctuationCharacters) } ?? ""
+            return questionOpeners.contains(first)
+        }
     }
 
     /// Joins two pieces of text with one space, skipping empty pieces.

@@ -16,7 +16,11 @@ struct DeviceFeatures: ViewModifier {
         let voice = store.features.voice
         content
             .onHingeChange(isEnabled: !DeviceDebug.pinsHinge) { _, new in
-                device.hingeChanged(HingeReading(new))
+                let reading = HingeReading(new)
+                #if DEBUG
+                print("ALIBI_DEVICE hinge=\(reading.map { "\($0.status) \(Int($0.degrees))" } ?? "none")")
+                #endif
+                device.hingeChanged(reading)
             }
             .task {
                 #if DEBUG

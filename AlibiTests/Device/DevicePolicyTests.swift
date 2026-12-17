@@ -12,7 +12,9 @@ struct DevicePolicyTests {
     }
 
     @Test func theHingeDrivesTheOpening() {
-        #expect(DevicePolicy.opening(hinge: HingeReading(status: .closed, degrees: 0), launchOpened: true) == 0)
+        // Folded shut is the outer display: it behaves like any iPhone.
+        #expect(DevicePolicy.opening(hinge: HingeReading(status: .closed, degrees: 0), launchOpened: false) == 0)
+        #expect(DevicePolicy.opening(hinge: HingeReading(status: .closed, degrees: 0), launchOpened: true) == 1)
         #expect(DevicePolicy.opening(hinge: HingeReading(status: .fullyOpen, degrees: 180), launchOpened: false) == 1)
         #expect(DevicePolicy.opening(hinge: half(10), launchOpened: true) == 0)
         #expect(DevicePolicy.opening(hinge: half(170), launchOpened: false) == 1)
