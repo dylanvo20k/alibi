@@ -348,6 +348,7 @@ struct ScriptedInterrogatorTests {
         ("Well.", "The shop was dark.", "Well. The shop was dark."),
         ("", "The shop was dark.", "The shop was dark."),
         ("Look\u{2026}", "I'm sure.", "Look, I'm sure."),
+        ("Detective,", "Right after the toast I went down.", "Detective, right after the toast I went down."),
     ])
     func openerJoining(opener: String, body: String, expected: String) {
         #expect(ScriptedReplyComposer.join(opener: opener, body: body) == expected)
