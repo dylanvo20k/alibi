@@ -62,10 +62,20 @@ import Observation
     func openCases() {
         browsedCaseID = browsedCard?.id
         screen = .cases
+        campaign.showCases()
     }
 
     func backToTitle() {
         screen = .title
+        campaign.showTitle()
+    }
+
+    /// Keeps the screen in step when the store moves between the title and the case select by itself.
+    func follow(isCabinet: Bool) {
+        let target: Screen = isCabinet ? .cases : .title
+        guard screen != target else { return }
+        if isCabinet, browsedCaseID == nil { browsedCaseID = browsedCard?.id }
+        screen = target
     }
 
     /// Moves the pager by `offset` cards, clamped to the list. Used by the adjustable action and the arrows.

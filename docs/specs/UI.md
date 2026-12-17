@@ -195,6 +195,11 @@ at AX5.
 
 ## 9. Integration: `StoreCampaign` once CORE lands
 
+Done at integration: `UI/Meta/StoreCampaign.swift` replaced `ProvisionalCampaign` (and its tests). The protocol
+gained `showCases()` and `showTitle()` so the store's phase (`title`, `cabinet`) follows the desk, and
+`FrontDesk.follow(isCabinet:)` keeps the desk in step when the store moves by itself. Compact height (the Duo's
+outer display on its side) puts the floating front of house beside the scene, as the old home card did.
+
 ```swift
 final class StoreCampaign: CampaignSource {
     unowned let store: GameStore

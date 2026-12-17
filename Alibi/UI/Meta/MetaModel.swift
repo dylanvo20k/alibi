@@ -88,7 +88,6 @@ import Observation
     // MARK: GameFeature
 
     func contribute(to input: inout SceneInput, store: GameStore) {
-        if !hintsEnabled { input.tellsEnabled = false }
         guard input.phase == .investigation, let caseFile = input.caseFile,
               let step = step(caseFile: caseFile) else { return }
         input.features.tutorial.highlight = TutorialCoach.target(

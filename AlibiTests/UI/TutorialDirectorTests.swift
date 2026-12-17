@@ -80,9 +80,11 @@ import Testing
         let meta = store.features.meta
         try store.startCase(id: "halley-lens")
         store.beginInvestigation()
+        store.settings.hints = false
         meta.configure(hints: false, tutorialCompleted: false)
         #expect(meta.step(caseFile: store.caseFile) == nil)
         #expect(store.sceneInput.tellsEnabled == false)
+        store.settings.hints = true
         meta.configure(hints: true, tutorialCompleted: true)
         #expect(meta.step(caseFile: store.caseFile) == nil)
         #expect(store.sceneInput.tellsEnabled == true)

@@ -22,6 +22,7 @@ struct RootView: View {
         .onChange(of: store.phase) { old, new in
             // A new game starts from the title or the cabinet (and leaving returns there): fresh hints.
             if old.isOutsideCase || new.isOutsideCase { monologue.reset() }
+            if new.isOutsideCase { desk?.follow(isCabinet: new == .cabinet) }
         }
         .modifier(ForcedLayout())
         .preferredColorScheme(.dark)
@@ -31,7 +32,7 @@ struct RootView: View {
     /// The front desk belongs to one store: a rebuilt environment (the gate passing) gets a new one.
     private func makeDesk() {
         guard desk?.storeID != ObjectIdentifier(store) else { return }
-        desk = FrontDesk(campaign: ProvisionalCampaign(store: store),
+        desk = FrontDesk(campaign: StoreCampaign(store: store),
                          previewCases: FrontDeskLaunch.previewCases(store),
                          storeID: ObjectIdentifier(store))
         FrontDeskLaunch.apply(to: desk)

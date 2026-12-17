@@ -35,6 +35,8 @@ enum UIFixtures {
     }
 }
 
+enum CampaignError: Error, Equatable { case noSave, noNextCase }
+
 /// A campaign source the tests set up by hand.
 @MainActor final class FakeCampaign: CampaignSource {
     var cases: [CaseFile]
@@ -71,5 +73,7 @@ enum UIFixtures {
     func reopenCase() { calls.append("reopen") }
     func showSolution() { calls.append("showSolution") }
     func leaveCase() { calls.append("leave"); currentCaseID = nil }
+    func showCases() { calls.append("showCases") }
+    func showTitle() { calls.append("showTitle") }
     func resetProgress() { calls.append("reset"); progress = ProgressState() }
 }

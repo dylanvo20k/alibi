@@ -1,6 +1,6 @@
 // UI/Meta/CampaignSource.swift
 // What the front of house needs from the campaign (PLAN-GAME 1.1 to 1.5), as one protocol UI owns. The store's
-// campaign surface (CORE) implements it through a forwarding adapter; until then `ProvisionalCampaign` does.
+// campaign surface (CORE) implements it through the forwarding adapter `StoreCampaign`.
 // See docs/specs/UI.md sections 1 and 9.
 import Foundation
 
@@ -46,6 +46,9 @@ struct SavedCaseSummary: Equatable, Sendable {
     func showSolution()
     /// Leaves a finished case for the case select.
     func leaveCase()
+    /// The front of house moved between the title and the case select (the scene follows).
+    func showCases()
+    func showTitle()
     /// Deletes progress and every save.
     func resetProgress()
 }

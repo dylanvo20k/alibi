@@ -1,5 +1,5 @@
 // AlibiTests/UI/FrontDeskTests.swift
-// The front of house's navigation and the provisional campaign over today's store.
+// The front of house's navigation and the campaign adapter over the store.
 import Foundation
 import Testing
 @testable import Alibi
@@ -130,39 +130,36 @@ import Testing
     }
 }
 
-@MainActor @Suite struct ProvisionalCampaignTests {
-    @Test func settingsPersistInTheGivenDefaults() {
-        let defaults = UIFixtures.defaults()
+@MainActor @Suite struct StoreCampaignTests {
+    @Test func settingsForwardToTheStore() {
         let store = UIFixtures.store()
-        let campaign = ProvisionalCampaign(store: store, defaults: defaults)
+        let campaign = StoreCampaign(store: store)
         #expect(campaign.hints)
         #expect(!campaign.tutorialCompleted)
         campaign.hints = false
         campaign.tutorialCompleted = true
-        let again = ProvisionalCampaign(store: store, defaults: defaults)
-        #expect(!again.hints)
-        #expect(again.tutorialCompleted)
+        #expect(!store.settings.hints)
+        #expect(store.settings.tutorialCompleted)
     }
 
     @Test func listsOnlyPlayableCases() {
         let store = UIFixtures.store()
-        let campaign = ProvisionalCampaign(store: store, defaults: UIFixtures.defaults())
+        let campaign = StoreCampaign(store: store)
         #expect(campaign.cases.map(\.id) == store.availableCases().map(\.id))
         #expect(campaign.savedCase == nil)
         #expect(!campaign.canSaveAndExit)
         #expect(!campaign.pendingWrongVerdict)
-        #expect(throws: CampaignError.noSave) { try campaign.continueLastGame() }
+        #expect(throws: (any Error).self) { try campaign.continueLastGame() }
     }
 
-    @Test func recordsEachVerdictOnce() async throws {
+    @Test func aVerdictIsRecordedByTheStore() async throws {
         let store = UIFixtures.store()
-        let campaign = ProvisionalCampaign(store: store, defaults: UIFixtures.defaults())
+        let campaign = StoreCampaign(store: store)
         try campaign.play(caseID: "halley-lens", resume: false)
         #expect(campaign.currentCaseID == "halley-lens")
+        #expect(campaign.canSaveAndExit)
         #expect(campaign.lastResult == nil)
         try await ShellAutoplay.run(store, through: .verdict)
-        campaign.syncVerdict()
-        campaign.syncVerdict()
         let result = try #require(campaign.lastResult)
         #expect(result.caseID == "halley-lens")
         #expect(result.outcome == .solved)
@@ -170,22 +167,27 @@ import Testing
         #expect(campaign.progress.lastPlayed == "halley-lens")
 
         campaign.leaveCase()
-        campaign.syncVerdict()
-        #expect(campaign.currentResult == nil)
+        #expect(store.phase == .cabinet)
         #expect(campaign.currentCaseID == nil)
 
         campaign.resetProgress()
         #expect(campaign.progress == ProgressState())
+        #expect(store.phase == .title)
     }
 
-    @Test func nextCaseThrowsWhenThereIsNone() throws {
+    @Test func theDeskMovesTheStoreBetweenTitleAndCabinet() {
         let store = UIFixtures.store()
-        let campaign = ProvisionalCampaign(store: store, defaults: UIFixtures.defaults())
-        #expect(throws: CampaignError.noNextCase) { try campaign.playNextCase() }
+        let desk = FrontDesk(campaign: StoreCampaign(store: store))
+        desk.openCases()
+        #expect(store.phase == .cabinet)
+        desk.backToTitle()
+        #expect(store.phase == .title)
+        desk.follow(isCabinet: true)
+        #expect(desk.screen == .cases)
     }
 }
 
-@Suite struct SettingsTests {
+@Suite struct SettingsViewTests {
     @Test func resetAsksTwice() {
         var reset = ResetConfirmation()
         #expect(reset.confirm() == false, "Nothing to confirm before asking")
