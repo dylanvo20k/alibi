@@ -143,7 +143,7 @@ struct GameShellView: View {
 
     /// The case whose diorama is staged: the open case, else the one the front of house shows.
     private var stagedCaseID: String? {
-        store.caseFile?.id ?? desk.stagedCaseID
+        store.caseFile?.id ?? StageLaunch.caseID ?? desk.stagedCaseID
     }
 
     /// Builds the staged case's diorama when it changes and gives the store its layout, for stepping back to
@@ -155,6 +155,7 @@ struct GameShellView: View {
               let built = DioramaCatalog.blueprint(for: caseFile) else { return }
         blueprint = built
         store.sceneLayout = built.layout
+        StageLaunch.listStates(of: built)
     }
 
     // MARK: Toolbar

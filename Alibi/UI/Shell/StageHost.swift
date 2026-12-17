@@ -79,7 +79,7 @@ struct StageHost: View {
 
     @ViewBuilder private func stage(coverage: StageCoverage) -> some View {
         if let blueprint, !StageLaunch.usesStub {
-            SceneStageView(blueprint: blueprint, snapshot: StageLaunch.snapshot(stageSnapshot),
+            SceneStageView(blueprint: blueprint, snapshot: StageLaunch.snapshot(stageSnapshot, layout: blueprint.layout),
                            options: StageOptions(covered: coverage.covered, reduceMotion: reduceMotion,
                                                  frozen: StageLaunch.frozen || store.isSuspended || desk.isPauseOpen,
                                                  rewind: rewindFrame,
