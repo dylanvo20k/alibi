@@ -9,6 +9,9 @@ enum StageTestCard {
     static let vance = SuspectID(rawValue: "vance")
     static let park = SuspectID(rawValue: "park")
     static let tillLog = EvidenceID(rawValue: "till-log")
+    static let west = RoomID("west")
+    static let east = RoomID("east")
+    static let lensBox = "lensBox"
 
     static let floorTop: Float = 0.2
 
@@ -29,7 +32,7 @@ enum StageTestCard {
         diorama.children.append(NodeSpec(name: "divider", position: [0, 1.7, -0.9],
                                          shape: .box(size: [0.15, 3, 3.0], cornerRadius: 0),
                                          material: matte(.slate)))
-        for (room, x) in [(RoomID.domeRoom, Float(-1.55)), (.keyNook, 1.55)] {
+        for (room, x) in [(west, Float(-1.55)), (east, 1.55)] {
             diorama.children.append(NodeSpec(name: "room.\(room.rawValue)", position: [x, 1.7, 0],
                                              role: .interactable(.room(room), collision: .box(size: [3.0, 3.0, 5.0], cornerRadius: 0)),
                                              castsShadow: false))
@@ -70,7 +73,7 @@ enum StageTestCard {
                                          shape: .box(size: [0.6, 0.3, 0.4], cornerRadius: 0), material: matte(.walnut)))
         diorama.children.append(NodeSpec(name: "hidingLid", position: [2.2, floorTop + 0.32, -1.5],
                                          shape: .box(size: [0.62, 0.04, 0.42], cornerRadius: 0),
-                                         material: matte(.walnut), role: .hidingLid))
+                                         material: matte(.walnut), role: .opening(lensBox)))
         diorama.children.append(NodeSpec(name: "lens", position: [2.2, floorTop + 0.2, -1.5],
                                          shape: .lathe(profile: [[0, -0.03], [0.09, -0.01], [0.1, 0.0], [0.09, 0.01], [0, 0.03]],
                                                        segments: 16, sweepRadians: 2 * .pi, smooth: false),
@@ -162,14 +165,18 @@ enum StageTestCard {
         typealias Box = SceneLayout.Box
         return SceneLayout(
             bounds: Box(center: [0, 1.6, 0], size: [6.6, 3.5, 5.4]),
-            rooms: [.domeRoom: Box(center: [-1.55, 1.7, 0], size: [3.0, 3.0, 5.0]),
-                    .keyNook: Box(center: [1.55, 1.7, 0], size: [3.0, 3.0, 5.0])],
+            rooms: [west: Box(center: [-1.55, 1.7, 0], size: [3.0, 3.0, 5.0]),
+                    east: Box(center: [1.55, 1.7, 0], size: [3.0, 3.0, 5.0])],
             suspects: [vance: Box(center: [-2.0, floorTop + 0.875, 0.3], size: [0.72, 1.75, 0.72]),
                        park: Box(center: [1.4, floorTop + 0.75, 0.6], size: [0.72, 1.5, 0.72])],
-            suspectRoom: [vance: .domeRoom, park: .keyNook],
+            suspectRoom: [vance: west, park: east],
             evidence: [tillLog: Box(center: [-0.8, floorTop + 0.95, 0.9], size: [0.3, 0.1, 0.25])],
-            evidenceRoom: [tillLog: .domeRoom],
+            evidenceRoom: [tillLog: west],
             hidingPlace: Box(center: [2.2, floorTop + 0.17, -1.5], size: [0.62, 0.34, 0.42]),
-            prizeHome: Box(center: [-1.0, floorTop + 0.75, -1.6], size: [0.6, 1.5, 0.6]))
+            prizeHome: Box(center: [-1.0, floorTop + 0.75, -1.6], size: [0.6, 1.5, 0.6]),
+            roomOrder: [west, east], roomTitles: [west: "West", east: "East"],
+            containers: [lensBox: Box(center: [2.2, floorTop + 0.17, -1.5], size: [0.62, 0.34, 0.42])],
+            containerRoom: [lensBox: east], hidingContainer: lensBox, prizeRoom: west, hidingRoom: east,
+            briefingRoom: west)
     }
 }

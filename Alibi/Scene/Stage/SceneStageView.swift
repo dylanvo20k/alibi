@@ -56,15 +56,19 @@ struct SceneStageView: View {
                     anchor.addChild(coordinator.realized.root)
                     anchor.addChild(holder.isRehost ? coordinator.camera.makeCameraForNewHost() : coordinator.camera.camera)
                     content.add(anchor)
+                    holder.anchor = anchor
                     if StageDebug.Launch.current.imageBasedLight {
                         StageEnvironment.install(on: coordinator.realized.root)
                     }
                     coordinator.frameSubscription?.cancel()
+                    // Ticks go to whichever coordinator the holder has now, so a blueprint swap keeps the subscription.
+                    let ticks = WeakStageHolder(holder)
                     coordinator.frameSubscription = content.subscribe(to: SceneEvents.Update.self, on: nil,
-                                                                      componentType: nil) { [weak coordinator] event in
-                        MainActor.assumeIsolated { coordinator?.tick(dt: event.deltaTime) }
+                                                                      componentType: nil) { event in
+                        MainActor.assumeIsolated { ticks.holder?.coordinator?.tick(dt: event.deltaTime) }
                     }
                 } update: { _ in
+                    holder.lastApplied = (snapshot, options, size)
                     holder.coordinator(for: blueprint)?.apply(snapshot, options: options, viewSize: size)
                 } placeholder: {
                     ZStack {
@@ -134,18 +138,37 @@ private struct TapModifier: ViewModifier {
 }
 
 /// Reference type that outlives view updates. The coordinator itself is cached for the process, so a
-/// re-hosted stage (fold or size-class change) reuses the same entities instead of rebuilding them.
+/// re-hosted stage (fold or size-class change) reuses the same entities instead of rebuilding them. A different
+/// blueprint (another case) swaps the diorama behind a fade (PLAN-GAME 4.5, spike S2).
 @MainActor @Observable final class StageHolder {
     @ObservationIgnored private(set) var coordinator: StageCoordinator?
     var fade: Double = 0
     @ObservationIgnored private var failed = false
     /// True when this host adopted a stage built by an earlier host.
     @ObservationIgnored private(set) var isRehost = false
+    /// The host view's anchor: a swap replaces the diorama under it and keeps the camera.
+    @ObservationIgnored var anchor: Entity?
+    /// What the view last asked the stage to show, re-applied to a freshly swapped stage.
+    @ObservationIgnored var lastApplied: (snapshot: SceneSnapshot, options: StageOptions, size: SIMD2<Float>)?
+    /// The newest blueprint asked for while a swap is under way; earlier requests are dropped.
+    @ObservationIgnored private(set) var pending: SceneBlueprint?
+    @ObservationIgnored private var swapping = false
+
+    /// Each half of the swap's fade through night.
+    static let fadeHalf: Double = 0.15
+
+    /// Whether two blueprints stage the same diorama. Cheap: the layout, case and theme, never the mesh data.
+    nonisolated static func sameDiorama(_ a: SceneBlueprint, _ b: SceneBlueprint) -> Bool {
+        a.caseID == b.caseID && a.theme == b.theme && a.layout == b.layout
+    }
 
     func coordinator(for blueprint: SceneBlueprint) -> StageCoordinator? {
-        if let coordinator { return coordinator }
+        if let coordinator {
+            if !Self.sameDiorama(coordinator.blueprint, blueprint) { requestSwap(to: blueprint) }
+            return coordinator
+        }
         guard !failed else { return nil }
-        if let cached = StageCache.coordinator, cached.blueprint == blueprint {
+        if let cached = StageCache.coordinator, Self.sameDiorama(cached.blueprint, blueprint) {
             isRehost = true
             adopt(cached)
             StageDebug.emit("ALIBI_STAGE_REHOST builds=\(StageDebug.counters.stageBuilds)")
@@ -164,6 +187,58 @@ private struct TapModifier: ViewModifier {
         }
     }
 
+    /// Asks for another diorama. Requests during a swap coalesce: only the newest is built.
+    func requestSwap(to blueprint: SceneBlueprint) {
+        if let pending, Self.sameDiorama(pending, blueprint) { return }
+        pending = blueprint
+        guard !swapping else { return }
+        swapping = true
+        let reduceMotion = lastApplied?.options.reduceMotion ?? false
+        withAnimation(.linear(duration: reduceMotion ? 0.05 : Self.fadeHalf)) {
+            fade = 1
+        } completion: {
+            self.finishSwap()
+        }
+    }
+
+    private func finishSwap() {
+        if let blueprint = pending, let anchor {
+            pending = nil
+            if let current = coordinator, !Self.sameDiorama(current.blueprint, blueprint) {
+                _ = try? swap(to: blueprint, in: anchor)
+            }
+        }
+        withAnimation(.linear(duration: Self.fadeHalf)) {
+            fade = 0
+        } completion: {
+            self.swapping = false
+            if let next = self.pending, let current = self.coordinator, !Self.sameDiorama(current.blueprint, next) {
+                self.pending = nil
+                self.requestSwap(to: next)
+            }
+        }
+    }
+
+    /// The swap itself, without the fade: builds a stage for `blueprint` that keeps the camera, replaces the old
+    /// diorama under `anchor`, and shows what the view last asked for. Used by the fade and by tests.
+    @discardableResult
+    func swap(to blueprint: SceneBlueprint, in anchor: Entity) throws -> StageCoordinator {
+        let old = coordinator
+        let made = try StageCoordinator(blueprint: blueprint, camera: old?.camera)
+        made.sceneLabel = old?.sceneLabel
+        made.frameSubscription = old?.frameSubscription
+        old?.frameSubscription = nil
+        old?.realized.root.removeFromParent()
+        anchor.addChild(made.realized.root)
+        if made.camera.camera.parent == nil { anchor.addChild(made.camera.camera) }
+        if StageDebug.Launch.current.imageBasedLight { StageEnvironment.install(on: made.realized.root) }
+        StageCache.coordinator = made
+        adopt(made)
+        if let last = lastApplied { made.apply(last.snapshot, options: last.options, viewSize: last.size) }
+        StageDebug.emit("ALIBI_STAGE_SWAP \(blueprint.caseID)")
+        return made
+    }
+
     private func adopt(_ coordinator: StageCoordinator) {
         coordinator.onCrossFade = { [weak self] duration in self?.crossFade(duration) }
         self.coordinator = coordinator
@@ -176,6 +251,12 @@ private struct TapModifier: ViewModifier {
             withAnimation(.linear(duration: duration / 2)) { self.fade = 0 }
         }
     }
+}
+
+/// The frame subscription's way back to the holder, without keeping it alive.
+@MainActor final class WeakStageHolder {
+    weak var holder: StageHolder?
+    init(_ holder: StageHolder) { self.holder = holder }
 }
 
 /// One stage per process: the realized scene survives view re-hosting.

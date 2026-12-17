@@ -4,8 +4,9 @@ import RealityKit
 import UIKit
 import simd
 
-/// Evidence glints and tags, the examine lift, the presented prop, the lens reveal and particles.
-/// At most three particle emitters exist: burst (caught beat and lens), sweat, dust.
+/// Evidence glints and tags, the examine lift, the presented prop, the prize reveal and particles.
+/// At most three particle emitters exist: burst (caught beat and prize), sweat, dust. Lids, drawers and doors,
+/// the hiding place's included, belong to `OpeningsPlugin`.
 @MainActor final class Effects {
     private let scene: RealizedScene
     private let layout: SceneLayout
@@ -20,10 +21,8 @@ import simd
     private var presentedToken: UUID?
     private var presentedAge: Double = 0
     private var presentedRest: SIMD3<Float> = .zero
-    private var lidRest: Transform?
-    private var lensRest: Transform?
-    private var lensLocation: PrizeLocation = .hidden
-    private var lensAge: Double = 10
+    private var prizeRest: Transform?
+    private var prizeLocation: PrizeLocation = .hidden
     private var clock: Double = 0
 
     let burst = Entity()
@@ -36,8 +35,7 @@ import simd
         self.layout = layout
         self.materials = materials
         for (id, prop) in scene.evidenceProps { propRest[id] = prop.transform }
-        lidRest = scene.hidingLid?.transform
-        lensRest = scene.prize?.transform
+        prizeRest = scene.prize?.transform
         scene.prize?.isEnabled = false
         buildGlints()
         buildParticles()
@@ -130,29 +128,14 @@ import simd
         presentedAge = frozen ? 10 : 0
     }
 
-    // MARK: Lens
+    // MARK: Prize
 
-    func apply(lens: PrizeLocation, focus: CameraFocus, frozen: Bool) {
-        let lidOpen: Bool = {
-            if lens != .hidden { return true }
-            if case .reveal(let beat) = focus { return beat.rawValue >= RevealBeat.hidingPlace.rawValue }
-            return false
-        }()
-        if let lid = scene.hidingLid, let rest = lidRest {
-            var target = rest
-            if lidOpen {
-                target.translation.y += 0.18
-                target.rotation = rest.rotation * simd_quatf(angle: -0.9, axis: [1, 0, 0])
-            }
-            if lid.transform != target {
-                if frozen { lid.transform = target } else { lid.move(to: target, relativeTo: lid.parent, duration: 0.7) }
-            }
-        }
-        guard lens != lensLocation else { return }
-        let previous = lensLocation
-        lensLocation = lens
-        guard let entity = scene.prize, let rest = lensRest else { return }
-        switch lens {
+    func apply(prize: PrizeLocation, frozen: Bool) {
+        guard prize != prizeLocation else { return }
+        let previous = prizeLocation
+        prizeLocation = prize
+        guard let entity = scene.prize, let rest = prizeRest else { return }
+        switch prize {
         case .hidden:
             entity.isEnabled = false
             entity.transform = rest
@@ -173,7 +156,6 @@ import simd
             entity.setPosition(world, relativeTo: scene.root)
             if previous == .hidden, !frozen { fireBurst(at: world, color: .lampWarm) }
         }
-        lensAge = 0
     }
 
     // MARK: Particles
@@ -187,7 +169,7 @@ import simd
         b.burstCount = 90
         b.mainEmitter.lifeSpan = 0.8
         b.mainEmitter.size = 0.018
-        b.mainEmitter.color = .constant(.single(StageMaterials.uiColor(.brass)))
+        b.mainEmitter.color = .constant(.single(StageMaterials.uiColor(.brass, theme: scene.theme)))
         burst.components.set(b)
         burst.name = "stage.burst"
         scene.root.addChild(burst)
@@ -200,7 +182,7 @@ import simd
         s.mainEmitter.lifeSpan = 0.9
         s.mainEmitter.size = 0.012
         s.mainEmitter.acceleration = [0, -1.2, 0]
-        s.mainEmitter.color = .constant(.single(StageMaterials.uiColor(.moon)))
+        s.mainEmitter.color = .constant(.single(StageMaterials.uiColor(.moon, theme: scene.theme)))
         sweat.components.set(s)
         sweat.name = "stage.sweat"
         scene.root.addChild(sweat)
@@ -213,7 +195,7 @@ import simd
         d.mainEmitter.birthRate = 12
         d.mainEmitter.lifeSpan = 4
         d.mainEmitter.size = 0.004
-        d.mainEmitter.color = .constant(.single(StageMaterials.uiColor(.lampWarm, alpha: 0.6)))
+        d.mainEmitter.color = .constant(.single(StageMaterials.uiColor(.lampWarm, theme: scene.theme, alpha: 0.6)))
         dust.components.set(d)
         dust.name = "stage.dust"
         dust.position = layout.prizeHome.center + [0, 0.8, 0]
@@ -223,7 +205,7 @@ import simd
     func fireBurst(at world: SIMD3<Float>, color: PaletteColor) {
         guard var b = burst.components[ParticleEmitterComponent.self] else { return }
         burst.setPosition(world, relativeTo: nil)
-        b.mainEmitter.color = .constant(.single(StageMaterials.uiColor(color)))
+        b.mainEmitter.color = .constant(.single(StageMaterials.uiColor(color, theme: scene.theme)))
         b.burst()
         burst.components.set(b)
     }
