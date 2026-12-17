@@ -159,6 +159,51 @@ final class PlaythroughUITests: XCTestCase {
         XCTAssertEqual(questionField.value as? String, next)
     }
 
+    /// Rotates (or, on the Duo, changes size class) in the middle of a close-up, an interview, the notebook
+    /// and an open accusation: the scene keeps its shot and the accusation keeps its choices.
+    func testRotateMidGame() throws {
+        begin("rotate")
+        openCase()
+        tapScene("Evidence: till-log")
+        snap("examine portrait")
+        turn("examine")
+        take("Gift shop till log")
+        choose(Suspect.vance)
+        turn("interview")
+        showTab("Notebook")
+        snap("notebook portrait")
+        turn("notebook")
+
+        app.dismissKeyboard()
+        lowerSheet()
+        app.buttons["Accuse"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Accuse"].waitForExistence(timeout: 10), "The accusation sheet did not open")
+        sleep(1)
+        lastMatch(app.buttons, "label BEGINSWITH %@", Suspect.vance)?.tap()
+        lastMatch(app.buttons, "label BEGINSWITH %@", "Gift shop till log")?.tap()
+        snap("accusation filled portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(3)
+        snap("accusation landscape")
+        XCTAssertTrue(app.navigationBars["Accuse"].waitForExistence(timeout: 5), "Rotating dismissed the accusation")
+        XCTAssertTrue(topmost("Accuse").isEnabled, "Rotating lost the culprit or the citation")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(3)
+        snap("accusation portrait again")
+        XCTAssertTrue(app.navigationBars["Accuse"].exists, "Rotating back dismissed the accusation")
+        XCTAssertTrue(topmost("Accuse").isEnabled, "Rotating back lost the culprit or the citation")
+        topmost("Cancel").tap()
+    }
+
+    private func turn(_ name: String) {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(3)
+        snap("\(name) landscape")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(3)
+        snap("\(name) portrait again")
+    }
+
     /// Show suspects things that have nothing to do with their stories.
     func testIrrelevantEvidence() throws {
         begin("irrelevant")

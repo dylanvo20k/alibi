@@ -30,8 +30,6 @@ import simd
     var onCrossFade: (@MainActor (Double) -> Void)?
     private var pendingCut: (shot: CameraShot, at: Double)?
     private var clock: Double = 0
-    /// The frame-event subscription of the RealityView currently hosting the stage.
-    var frameSubscription: EventSubscription?
 
     static let log = Logger(subsystem: "com.dylanvo20k.alibi", category: "stage")
 

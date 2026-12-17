@@ -3,16 +3,16 @@ import SwiftUI
 /// Name a culprit, cite 1 to 4 notebook items, optionally state a theory.
 struct AccusationSheet: View {
     @Environment(GameStore.self) private var store
-    @Environment(\.dismiss) private var dismiss
-    @State private var cited: [UUID] = []
-    @State private var theory = ""
 
     /// Shared with the scene: tapping a figure in the lineup picks it too.
     private var culprit: SuspectID? { store.accusationCulprit }
+    /// Kept in the store so a re-hosted sheet (fold, rotation) keeps them.
+    private var cited: [UUID] { store.accusationCited }
     private var range: ClosedRange<Int> { GameStore.citeRange }
     private var isValid: Bool { culprit != nil && range.contains(cited.count) }
 
     var body: some View {
+        @Bindable var store = store
         NavigationStack {
             Form {
                 if store.evidenceProgress.found < store.evidenceProgress.total {
@@ -74,15 +74,15 @@ struct AccusationSheet: View {
                 .listRowBackground(Theme.cardBackground)
 
                 Section {
-                    TextField("How did they do it? (optional)", text: $theory, axis: .vertical)
+                    TextField("How did they do it? (optional)", text: $store.accusationTheory, axis: .vertical)
                         .lineLimit(2...5)
-                        .onChange(of: theory) { _, new in
-                            if new.count > GameStore.theoryLimit { theory = String(new.prefix(GameStore.theoryLimit)) }
+                        .onChange(of: store.accusationTheory) { _, new in
+                            if new.count > GameStore.theoryLimit { store.accusationTheory = String(new.prefix(GameStore.theoryLimit)) }
                         }
                 } header: {
                     Text("Your theory")
                 } footer: {
-                    Text("\(theory.count) of \(GameStore.theoryLimit) characters")
+                    Text("\(store.accusationTheory.count) of \(GameStore.theoryLimit) characters")
                 }
                 .listRowBackground(Theme.cardBackground)
             }
@@ -90,14 +90,15 @@ struct AccusationSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Label("Cancel", systemImage: "xmark") }
+                    Button { store.accusationOpen = false } label: { Label("Cancel", systemImage: "xmark") }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(action: submit) { Label("Accuse", systemImage: "checkmark") }
                         .disabled(!isValid)
                 }
             }
-            .interactiveDismissDisabled(!cited.isEmpty || culprit != nil)
+            // Closed only by Cancel or Accuse: a system dismissal is a re-host, not the player's choice.
+            .interactiveDismissDisabled()
             .nightPanelBackground()
         }
         .onAppear(perform: store.prewarmJudge)
@@ -105,9 +106,9 @@ struct AccusationSheet: View {
 
     private func toggle(_ id: UUID) {
         if let index = cited.firstIndex(of: id) {
-            cited.remove(at: index)
+            store.accusationCited.remove(at: index)
         } else if cited.count < range.upperBound {
-            cited.append(id)
+            store.accusationCited.append(id)
         }
     }
 
@@ -115,8 +116,8 @@ struct AccusationSheet: View {
         guard let culprit, isValid else { return }
         let entries = cited.compactMap(store.entry(id:))
         let accusation = Accusation(culprit: culprit, cited: entries,
-                                    theory: theory.trimmingCharacters(in: .whitespacesAndNewlines))
-        dismiss()
+                                    theory: store.accusationTheory.trimmingCharacters(in: .whitespacesAndNewlines))
+        store.accusationOpen = false
         Task { await store.accuse(accusation) }
     }
 }

@@ -53,11 +53,19 @@ final class GameStore {
     /// The accusation sheet is open: the scene shows the lineup.
     var accusationOpen = false {
         didSet {
-            if !accusationOpen, !isJudging, state?.verdict == nil { accusationCulprit = nil }
+            if !accusationOpen, !isJudging, state?.verdict == nil {
+                accusationCulprit = nil
+                accusationCited = []
+                accusationTheory = ""
+            }
         }
     }
     /// The culprit picked in the accusation sheet (or by tapping a figure in the lineup).
     var accusationCulprit: SuspectID?
+    /// Notebook entries cited in the open accusation sheet, and its theory. Kept here, not in the sheet,
+    /// so a fold, rotation or size-class change that re-hosts the sheet does not lose them.
+    var accusationCited: [UUID] = []
+    var accusationTheory = ""
     /// Where things stand in the diorama, from the scene blueprint. Used to step back to a room.
     var sceneLayout: SceneLayout?
     /// Advances the reveal beats. Internal so tests can await it.
@@ -312,6 +320,8 @@ final class GameStore {
         isRevealComplete = false
         accusationOpen = false
         accusationCulprit = nil
+        accusationCited = []
+        accusationTheory = ""
     }
 
     // MARK: Turn pipeline
