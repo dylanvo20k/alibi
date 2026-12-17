@@ -20,6 +20,11 @@ final class AudioDirector {
     static var isOutputEnabled: Bool {
         let env = ProcessInfo.processInfo.environment
         if env["XCTestConfigurationFilePath"] != nil || env["XCTestBundlePath"] != nil { return false }
+        #if DEBUG && targetEnvironment(simulator)
+        // Simulator debug runs are silent by default so test sessions don't play through the host Mac.
+        // Pass -AlibiAudioOn YES to hear the score in the simulator.
+        if !UserDefaults.standard.bool(forKey: "AlibiAudioOn") { return false }
+        #endif
         return !UserDefaults.standard.bool(forKey: "AlibiAudioOff")
     }
 
