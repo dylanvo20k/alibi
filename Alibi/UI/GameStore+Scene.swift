@@ -19,7 +19,7 @@ extension GameStore {
         case .investigation: .investigation
         case .verdict: .verdict
         }
-        return SceneInput(
+        var input = SceneInput(
             phase: scenePhase,
             caseFile: caseFile,
             state: state,
@@ -35,6 +35,8 @@ extension GameStore {
             accusationCulprit: accusationCulprit,
             revealBeat: revealBeat,
             tellsEnabled: caseFile?.meta.tellAllowed ?? true)
+        features.contribute(to: &input, store: self)
+        return input
     }
 
     var sceneSnapshot: SceneSnapshot {

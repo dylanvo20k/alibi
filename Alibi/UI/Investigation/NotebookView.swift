@@ -69,12 +69,14 @@ struct NotebookView: View {
     @ViewBuilder private func row(_ entry: NotebookEntry) -> some View {
         let target = store.suspect(store.selectedSuspect)
         EntryRow(entry: entry, lineLimit: nil)
+            .modifier(NotebookDrag(entry: entry))
             .contextMenu {
                 if let target, store.canSendMove {
                     Button { present(entry) } label: {
                         Label("Present to \(target.name)", systemImage: "hand.raised")
                     }
                 }
+                ConfrontAction(entry: entry)
             }
             .accessibilityActions {
                 if let target, store.canSendMove {

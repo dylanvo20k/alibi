@@ -19,6 +19,7 @@ struct MessageBubble: View {
                     if !isBareTitle {
                         Text(message.text)
                     }
+                    ToneTag(message: message)
                 }
             }
             .accessibilityElement(children: .ignore)

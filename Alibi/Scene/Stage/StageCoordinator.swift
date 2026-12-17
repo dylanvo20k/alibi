@@ -15,6 +15,8 @@ import simd
     let rewind: RewindStage
     /// The post-verdict replay of the evening; idle unless `StageOptions.reconstruction` is set.
     let reconstruction: ReconstructionPlayer
+    /// Feature plugins, called in a fixed order after the coordinator's own work.
+    let plugins: [any StagePlugin]
     private let materials = StageMaterials()
 
     private(set) var snapshot: SceneSnapshot?
@@ -47,6 +49,8 @@ import simd
         effects = Effects(scene: realized, layout: blueprint.layout, materials: materials)
         rewind = RewindStage(realized: realized, layout: blueprint.layout)
         reconstruction = ReconstructionPlayer(scene: realized, layout: blueprint.layout)
+        plugins = StagePlugins.make()
+        for plugin in plugins { plugin.attach(to: realized, layout: blueprint.layout) }
         StageDebug.counters.stageBuilds += 1
         StageDebug.counters.rootIdentity = ObjectIdentifier(realized.root)
         StageDebug.emit("ALIBI_STAGE_BUILD \(StageDebug.counters.stageBuilds)")
@@ -121,11 +125,12 @@ import simd
         lights.apply(new, animated: !frozen && !firstApply)
         effects.apply(evidence: new.evidence, frozen: frozen)
         effects.apply(presented: new.presented, frozen: frozen)
-        effects.apply(lens: new.lens, focus: new.focus, frozen: frozen)
+        effects.apply(lens: new.prize, focus: new.focus, frozen: frozen)
         effects.apply(snapshot: new, frozen: frozen)
         rewind.apply(newOptions.rewind, frozen: frozen)
         reconstruction.update(newOptions.reconstruction, coordinator: self,
                               reframe: sizeChanged || oldOptions.covered != newOptions.covered || old?.focus != new.focus)
+        for plugin in plugins { plugin.apply(old: old, new: new, options: newOptions) }
         if DEBUG_STAGE {
             for id in new.suspects.keys where realized.figures[id] == nil { StageDebug.warnOnce("no figure for \(id.rawValue)") }
             for id in new.evidence.keys where realized.evidenceProps[id] == nil { StageDebug.warnOnce("no prop for \(id.rawValue)") }
@@ -143,7 +148,7 @@ import simd
             }
         case .reveal(.restored):
             if let c = snapshot.culprit, let box = layout.suspects[c] {
-                let caseBox = ShotPlanner.grown(layout.displayCase, toAtLeast: [2.4, 2.4, 2.4], keepFloor: true)
+                let caseBox = ShotPlanner.grown(layout.prizeHome, toAtLeast: [2.4, 2.4, 2.4], keepFloor: true)
                 return ShotPlanner.frame([caseBox, box], yaw: 0, pitch: ShotPlanner.radians(10), fov: 32,
                                          aspect: aspect, covered: covered)
             }
@@ -198,6 +203,7 @@ import simd
         lights.tick(dt: dt, frozen: frozen)
         effects.tick(dt: dt, frozen: frozen)
         rewind.tick(dt: frozen ? 0 : dt)
+        for plugin in plugins { plugin.update(deltaTime: frozen ? 0 : Float(dt)) }
         framesSinceStart += 1
         if !readyLogged, snapshot != nil, framesSinceStart >= 3, camera.isSettled || !frozen {
             readyLogged = true

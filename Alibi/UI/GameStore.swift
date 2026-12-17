@@ -70,6 +70,8 @@ final class GameStore {
     var overheard: OverheardDesk?
     /// One generation at a time: background talk yields to suspect turns and the judge.
     let generations = GenerationLane()
+    /// The models of features that live beside the store (PLAN-GAME 8.2 seams). They hear `emit(_:)`.
+    let features = FeatureHub()
     let revealBeatDuration: Duration
 
     // MARK: Private
@@ -106,6 +108,11 @@ final class GameStore {
     func startCase(id: String) throws {
         guard DioramaCatalog.hasDiorama(id) else { throw CaseError.noDiorama(id) }
         start(try repository.loadCase(id: id))
+    }
+
+    /// Tells every feature what happened. CORE emits each event exactly once per cause.
+    func emit(_ event: GameEvent) {
+        features.handle(event, store: self)
     }
 
     func start(_ caseFile: CaseFile) {
