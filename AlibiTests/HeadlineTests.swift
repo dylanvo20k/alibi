@@ -218,6 +218,59 @@ import Testing
         #expect(generated == HeadlineBrief.masthead(for: meta, caseID: "cold-2026-12-16"))
     }
 
+    /// Eight campaign cases, eight titles; the first five are the ones the shipped papers already carry.
+    @Test func everyCampaignCaseGetsItsOwnMastheadTitle() {
+        #expect(HeadlineBrief.mastheadTitles
+                == ["Ledger", "Courier", "Gazette", "Herald", "Chronicle", "Beacon", "Dispatch", "Examiner"])
+        #expect(Set(HeadlineBrief.mastheadTitles).count == 8)
+        var meta = CaseMeta.unlisted
+        meta.location = "Harbour Town"
+        let papers = (1...8).map { order -> String in
+            meta.order = order
+            return HeadlineBrief.masthead(for: meta, caseID: "case-\(order)")
+        }
+        #expect(papers == ["The Harbour Ledger", "The Harbour Courier", "The Harbour Gazette", "The Harbour Herald",
+                           "The Harbour Chronicle", "The Harbour Beacon", "The Harbour Dispatch", "The Harbour Examiner"])
+    }
+
+    @Test func theFirstFiveCasesKeepTheirMastheads() throws {
+        let expected = [
+            "halley-lens": "The Pinecrest Ledger",
+            "kestrel-violin": "The Halvard Courier",
+            "prompt-book": "The Orpheum Gazette",
+            "ghost-orchid": "The Thornfield Herald",
+            "wren-chart": "The Harrowgate Chronicle",
+        ]
+        for (id, masthead) in expected {
+            let file = try CaseRepository().loadCase(id: id)
+            #expect(HeadlineBrief.masthead(for: file.meta, caseID: file.id) == masthead, "\(id)")
+        }
+    }
+
+    @Test func caseSixNoLongerSharesCaseOnesTitle() throws {
+        let six = try CaseRepository().loadCase(id: "fairweather-cup")
+        #expect(six.meta.order == 6)
+        #expect(HeadlineBrief.masthead(for: six.meta, caseID: six.id) == "The Gull Beacon")
+    }
+
+    /// A generated case still draws from the first five titles, so a cold case's paper keeps the name it
+    /// had before the campaign grew.
+    @Test func generatedCasesKeepTheirMastheads() {
+        var meta = CaseMeta.unlisted
+        meta.order = 0
+        meta.location = "Harrowgate Hall"
+        let firstFive = Set(HeadlineBrief.mastheadTitles.prefix(HeadlineBrief.generatedMastheadTitles))
+        #expect(firstFive == ["Ledger", "Courier", "Gazette", "Herald", "Chronicle"])
+        for day in 1...28 {
+            let id = String(format: "cold-2026-12-%02d", day)
+            let masthead = HeadlineBrief.masthead(for: meta, caseID: id)
+            let title = String(masthead.dropFirst("The Harrowgate ".count))
+            #expect(masthead.hasPrefix("The Harrowgate ") && firstFive.contains(title), "\(id): \(masthead)")
+            let hash = id.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
+            #expect(title == HeadlineBrief.mastheadTitles[hash % 5], "\(id) keeps the title it had with five titles")
+        }
+    }
+
     @Test func everyCampaignPaperHasItsOwnMasthead() throws {
         let ids = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart", "fairweather-cup"]
         let mastheads = try ids.map { id in

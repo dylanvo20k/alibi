@@ -228,14 +228,29 @@ sphere about 8,000). Used by unit tests; K's shipped blueprint is tested alongsi
 
 ### scripts/shots.sh
 
-Options: `--states a,b,c` (default: all of `StageDebug`'s list, mirrored in the script), `--device duo|iphone|both`,
-`--layouts split,stacked`, `--out build/shots`, `--derived-data build/shots-dd`, `--keep`. Creates its own
-simulators (`Alibi-shots-duo`, `Alibi-shots-17`) from the shared device types, builds the app once, installs, and
-for each state and layout launches with `-AlibiForceScripted YES -AlibiScene <state> -AlibiSceneFreeze YES
--AlibiForceLayout <layout>` with `--console-pty` into a log file (`--stdout=<file>` wrote nothing on this
-simulator), waits up to 90 s for `ALIBI_STAGE_READY`, waits 0.5 s,
-then `simctl io <udid> screenshot --display=1` (Duo) or the default display (iPhone), terminates the app, and finally
-builds an index HTML contact sheet. Deletes its simulators unless `--keep`.
+Options: `--case <id>`, `--states a,b,c` (default: all of `StageDebug`'s list, mirrored in the script; with
+`--case` and no `--states` the app lists the case's states itself through `-AlibiListStates`),
+`--device duo|iphone|small|both|all` or a comma-separated list (`duo` is the iPhone Duo's outer display, `iphone`
+an iPhone 16 Pro Max, `small` an iPhone 17e; `both` is `duo,iphone`, `all` is the three), `--layouts split,stacked`,
+`--launch-args "<args>" --name <label>` for any screen a launch argument can reach, `--settle <seconds>`,
+`--out build/shots`, `--derived-data build/shots-dd`, `--ready-timeout 90`, `--no-build`, `--keep`.
+
+The script creates its own simulators and never boots an existing one. Each is named after the run and the
+device, `Alibi-shots-<date>-<time>-<pid>-<tag>` with the tag `duo`, `16pm` or `17e`, so two runs at once never
+share one (decision D20). The Duo uses the `iPhone-Duo` device type on the `iOS-27-2-iPhone19-4` runtime; the
+other two use `iPhone-16-Pro-Max` and `iPhone-17e` on `iOS-27-2`. One simulator is booted at a time and shut down
+before the next. All of them are deleted when the script exits, also when it fails or is interrupted; `--keep`
+leaves them and prints their UDIDs.
+
+It builds the app once and installs it. For stage states it launches, for each state and layout, with
+`-AlibiForceScripted YES -AlibiScene <state> -AlibiSceneFreeze YES -AlibiForceLayout <layout>` (and
+`-AlibiCase <id>`), and writes `<out>/<state>-<layout>-<tag>.png`. With `--launch-args` it launches once per
+device with `-AlibiForceScripted YES -AlibiSceneFreeze YES -AlibiSaves memory` followed by the given arguments,
+and writes `<out>/<label>-<tag>.png` (or `<label>-<layout>-<tag>.png` when `--layouts` is given). The console goes
+to a log file through `--console-pty` (`--stdout=<file>` wrote nothing on this simulator). Either way it waits up
+to `--ready-timeout` seconds for `ALIBI_STAGE_READY`, then the settle time (0.5 s for stage states, 2 s for other
+screens, which fade in after the stage is ready), takes `simctl io <udid> screenshot` (`--display=1` on the Duo,
+the default display on the others), terminates the app, and finally writes `<out>/index.html` as a contact sheet.
 
 ## 4. Edge cases
 
