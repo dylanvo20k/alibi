@@ -144,11 +144,12 @@ import Testing
 
     @Test func buildsQuicklyAndDeterministically() throws {
         let spec = try #require(DioramaCatalog.halleyLens())
-        let start = Date()
+        // Decision D29: the thread's processor time, never the wall clock.
+        let start = BuildClock.threadSeconds()
         let again = DioramaBuilder.blueprint(for: spec, caseFile: caseFile)
-        let elapsed = Date().timeIntervalSince(start)
+        let elapsed = BuildClock.threadSeconds() - start
         #expect(again == blueprint)
-        #expect(elapsed < 1.0, "build took \(elapsed) s")
+        #expect(elapsed < 1.0, "build took \(elapsed) s of processor time")
     }
 
     // MARK: Structure

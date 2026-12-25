@@ -296,13 +296,9 @@ import Testing
         #expect(v.nodes <= 350 && v.drawnMeshes <= 150 && v.triangles <= 60_000, "\(v)")
         #expect(v.materials <= 20 && v.lights <= 10 && v.shadowLights <= 2, "\(v)")
         let spec = try Self.spec(), file = try Self.caseFile()
-        var best = Double.infinity
-        for _ in 0..<3 {
-            let start = Date()
-            _ = DioramaBuilder.blueprint(for: spec, caseFile: file)
-            best = min(best, Date().timeIntervalSince(start))
-        }
-        #expect(best < 0.3, "build took \(best) s")
+        // Decision D29: the thread's processor time, best of three.
+        let best = BuildClock.best { _ = DioramaBuilder.blueprint(for: spec, caseFile: file) }
+        #expect(best < 0.3, "build took \(best) s of processor time")
     }
 
     @Test(.enabled(if: builds)) func noSystemShapes() throws {

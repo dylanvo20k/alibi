@@ -354,9 +354,8 @@ import Testing
     /// PLAN-GAME 4.5 budgets 300 ms on device for a release build. A debug build in the simulator is many times
     /// slower, so the test holds this diorama to the cost of The Halley Lens per room: ten rooms against six.
     @Test func buildsFast() throws {
-        func best(_ build: () -> Void) -> Double {
-            (0..<3).map { _ in let start = Date(); build(); return Date().timeIntervalSince(start) }.min()!
-        }
+        // Decision D29: the thread's processor time, best of three.
+        func best(_ build: () -> Void) -> Double { BuildClock.best(of: 3, build) }
         let halleyFile = try EngineFixtures.shippedHalley()
         let halleySpec = try #require(DioramaCatalog.halleyLens())
         let halley = best { _ = DioramaBuilder.blueprint(for: halleySpec, caseFile: halleyFile) }

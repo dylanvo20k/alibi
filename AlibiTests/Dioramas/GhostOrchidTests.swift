@@ -407,13 +407,8 @@ import Testing
     /// Release, so the reference is also The Halley Lens built in the same run: this diorama, with twice the rooms,
     /// may take at most twice as long.
     @Test func buildsFast() throws {
-        func best(_ build: () -> Void) -> Double {
-            (0..<3).map { _ in
-                let start = Date()
-                build()
-                return Date().timeIntervalSince(start)
-            }.min()!
-        }
+        // Decision D29: the thread's processor time, best of three.
+        func best(_ build: () -> Void) -> Double { BuildClock.best(of: 3, build) }
         let halleySpec = try #require(DioramaCatalog.halleyLens())
         let halleyFile = try EngineFixtures.shippedHalley()
         let reference = best { _ = DioramaBuilder.blueprint(for: halleySpec, caseFile: halleyFile) }

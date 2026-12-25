@@ -455,15 +455,16 @@ import Testing
         }
     }
 
+    /// Decision D29: the limit is on the thread's processor time, best of three.
     @Test func buildsFastAndDeterministically() {
         var best = Double.infinity
         for _ in 0..<3 {
-            let start = Date()
+            let start = BuildClock.threadSeconds()
             let again = DioramaBuilder.blueprint(for: spec, caseFile: file)
-            best = min(best, Date().timeIntervalSince(start))
+            best = min(best, BuildClock.threadSeconds() - start)
             #expect(again == blueprint)
         }
-        #expect(best < 0.3, "build took \(best) s")
+        #expect(best < 0.3, "build took \(best) s of processor time")
     }
 
     // MARK: 8. Theme
