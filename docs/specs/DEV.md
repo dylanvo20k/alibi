@@ -166,6 +166,77 @@ in that pose, so a card crosses the fold onto a figure. No DEV view draws across
 | `-AlibiHinge closed / half:<degrees> / open` | Pretends a hinge reading. |
 | `-AlibiDropDemo <suspect>` | Shows the drop ring on that figure. |
 
+### 4.1 Walkthroughs on hardware (decision D24)
+
+`scripts/device-walk.sh` plays the bundled walkthroughs on a connected iPhone or a simulator and keeps each
+console, so the live model can be checked on hardware without anyone at the phone. It takes no screenshots.
+
+```sh
+scripts/device-walk.sh --device <udid>                                      # every case, live suspects
+scripts/device-walk.sh --device <udid> --cases halley-lens,kestrel-violin
+scripts/device-walk.sh --simulator <udid> --scripted                        # the same run on a simulator
+```
+
+| Option | Meaning |
+|---|---|
+| `--device <udid>` or `--simulator <udid>` | The target. A simulator is booted if needed and shut down again in that case. |
+| `--cases a,b,...` | Default: every bundled case with a diorama, as the app lists them (`-AlibiWalk list`). |
+| `--live` (default) or `--scripted` | Live suspects, or `-AlibiForceScripted YES`. |
+| `--out <dir>` | `<case>.log` and `summary.txt` (default `build/device-walk`). |
+| `--no-build`, `--derived-data <dir>` | The Debug build goes to its own derived data (`build/device-walk-dd`). |
+| `--timeout <minutes>` | Per case (default 15). |
+| `--team <id>` or `ALIBI_TEAM` | The signing team for a device build. Otherwise `Config/Local.xcconfig` must exist. The team goes to `xcodebuild` on the command line only; the script never writes it to a file and never touches `Config/Local.xcconfig`. |
+| `--allow-provisioning` | Passes `-allowProvisioningUpdates`. Off by default, so a run changes nothing on the developer account. |
+
+It installs with `xcrun devicectl device install app` (or `simctl install`), then launches each case with
+`-AlibiWalk <case> -AlibiSaves memory` through `xcrun devicectl device process launch --console
+--terminate-existing` (or `simctl launch --console-pty`), stops at `ALIBI_WALK done`, `ALIBI_WALK FAILED` or
+the timeout, and terminates the app. The table at the end gives, per case: mode, outcome, stars, replies,
+fallbacks, and the median and slowest reply in seconds; any failure makes the exit status non-zero. A device
+run installs a Debug build over the app on the phone (its data is kept), so put the Release build back
+afterwards.
+
+With in-memory saves the store keeps nothing: progress and saves stay in memory, and the Cold Case files and
+their log go to a temporary directory instead of `Application Support/Alibi/Generated` (decision D23). The
+player's own progress on the phone is neither read nor written. The temporary directory
+(`tmp/alibi-generated-<process>-<uuid>`) is removed with the store, or by the next in-memory launch when the
+app was terminated first. Unit tests get the same treatment, since every test store has in-memory saves.
+
+Arguments and console lines of the walkthrough (`UI/Shell/ShellWalkthrough.swift`, DEBUG builds only):
+
+| Argument | Effect |
+|---|---|
+| `-AlibiWalk <case>` | Opens the case and plays its walkthrough to the verdict. |
+| `-AlibiWalk list` | Prints `ALIBI_WALK cases a,b,...` and plays nothing. |
+| `-AlibiWalkLive YES` | Insists on live suspects: waits for the model, then fails rather than play scripted. |
+| `-AlibiWalkLiveWait <seconds>` | How long that wait may be (default 120). |
+| `-AlibiWalkStop <n>`, `-AlibiWalkSkipReveal YES` | Stop after `n` moves; skip the reveal. |
+| `-AlibiSaves memory` | In-memory saves and a temporary Cold Case directory (above). |
+
+| Line | Meaning |
+|---|---|
+| `ALIBI_MODE live` / `ALIBI_MODE scripted(<reason>)` | Who plays the suspects, printed once before the case opens. |
+| `ALIBI_REPLY kind=<ask\|present\|confront> suspect=<id> seconds=<s> source=<model\|scripted\|fallback(<reason>)\|none> refunded=<yes\|no> text=<reply>` | One per question or presentation: the time from send to the finished reply, where the text came from, whether the question was refunded, and the reply on one line. `source=none` means no reply was recorded. |
+| `ALIBI_WALK move i/n <kind> ok`, `ALIBI_WALK verdict <outcome> stars <n>`, `ALIBI_WALK expected <outcome> stars <n>` | Progress, the result, and what the walkthrough file says it should be (a difference fails the case). |
+| `ALIBI_WALK done` / `ALIBI_WALK FAILED <why>` | The end. |
+
+### 4.2 Scripts and simulators (decision D20)
+
+No script picks a simulator by a fixed name, so two runs at once never collide and a simulator kept for other
+work is never booted.
+
+- `scripts/check.sh` with no simulator creates a private iPhone Duo simulator (the iOS 27.2 runtime for the
+  Duo, or else the newest installed runtime that has the device) and deletes it on exit, pass or fail.
+  `--simulator-id <udid>`, `--simulator <name>` (exactly one match), `ALIBI_SIMULATOR_ID` and
+  `ALIBI_SIMULATOR` still choose one of yours. `scripts/release.sh` runs it the same way.
+- `scripts/shots.sh` names its simulators after the run and deletes them in an exit trap (`--keep` leaves
+  them). `--device` takes `duo`, `iphone` (16 Pro Max), `small` (iPhone 17e), `both` or `all`.
+  `--launch-args "<args>" --name <label>` shoots any screen a launch argument reaches, once per device, with
+  scripted suspects, a frozen scene and in-memory saves unless the arguments say otherwise, for example
+  `scripts/shots.sh --device all --launch-args "-AlibiFront cases" --name case-select`.
+- `scripts/appstore-shots.sh` does the same for its simulators; `--simulator-id <udid>` takes back one it
+  kept (`docs/RELEASE.md`).
+
 ## 5. Tests (`AlibiTests/Device/`, 47)
 
 - `VoiceDraftTests`: compose, tidy and question marks, clipping, volatile replacement, vocabulary.

@@ -97,6 +97,10 @@ What `release.sh` does:
    the marketing version from `--version` (default: `MARKETING_VERSION` in `Config/Shared.xcconfig`; bump it
    there when you release).
 3. Runs `scripts/check.sh` (layering, privacy and networking greps, build, tests). Skip with `--skip-check`.
+   With no simulator given, `check.sh` creates a private iPhone Duo simulator for the run and deletes it when
+   it exits, pass or fail; it never picks a simulator by a default name. To use one of your own, pass
+   `--simulator-id <udid>` (or `--simulator <name>`, which must match exactly one simulator) to `check.sh`, or
+   set `ALIBI_SIMULATOR_ID` (or `ALIBI_SIMULATOR`) before running `release.sh`.
 4. `xcodebuild archive` in Release for `generic/platform=iOS` into `build/release/Alibi.xcarchive`.
 5. Verifies the archive: version and build, export compliance, category, the privacy manifest and the icon are
    in the bundle, and the debug-only autoplay is not linked in.
@@ -158,15 +162,16 @@ scripts/appstore-shots.sh --sets iphone-6.9 --landscape
 ```
 
 The script creates its own simulators (iPhone 16 Pro Max for 6.9", iPhone 17 Pro for 6.3", iPhone Duo for both
-Duo displays), sets the status bar to 9:41 with full bars, launches a Debug build with scripted suspects and
+Duo displays) under names unique to the run, so two runs at once never share one, sets the status bar to 9:41 with full bars, launches a Debug build with scripted suspects and
 `-AlibiAutoplay <step>` for each frame (title, overview, examine, question, a broken alibi, notebook, line-up,
 verdict), checks every image's size and alpha with `sips`, writes `build/appstore-shots/en-US/<set>/NN-<frame>.png`
-and deletes its simulators (one booted at a time). It needs no UI test target. simctl writes PNGs with an
+and deletes its simulators when it exits, also after a failure (one booted at a time). It needs no UI test target. simctl writes PNGs with an
 alpha channel, so the script flattens each one (through a maximum-quality JPEG) before checking it.
 The Duo's inner display cannot be unfolded from the command line, and captures black while the simulator is
 folded. For the duo-inner set: run `scripts/appstore-shots.sh --sets duo-outer,duo-inner --keep`; when it
-reports the inner display is blank, open Simulator.app, unfold the iPhone Duo in its window, and run
-`scripts/appstore-shots.sh --no-build --sets duo-inner` (it reuses the kept simulator and deletes it at the end).
+reports the inner display is blank it prints the kept simulator's UDID. Open Simulator.app, unfold that iPhone
+Duo in its window, and run `scripts/appstore-shots.sh --no-build --sets duo-inner --simulator-id <udid>` (it
+takes the kept simulator back and deletes it at the end; it refuses a simulator it did not create).
 `--landscape` adds a landscape set through the Debug-only `-AlibiOrientation` argument; screens that only allow
 portrait (the verdict, at the time of writing) stay portrait and are reported as the wrong size. Portrait is
 what the store needs. Pick the best 5 to 8 per set and upload them in App
@@ -180,6 +185,9 @@ Before you press Submit for Review:
 - [ ] `scripts/check.sh` green; `scripts/store_lint.py` green; `scripts/release.sh --version 1.0.0` produced and
       uploaded the build; the tag is pushed.
 - [ ] Played case 1 start to finish on an Apple Intelligence iPhone from the TestFlight build.
+- [ ] Every case walked with live suspects on the iPhone Duo and the consoles read:
+      `scripts/device-walk.sh --device <udid>` (Debug build, in-memory saves, no screenshots; see
+      `docs/specs/DEV.md` 4.1). Put the Release build back on the phone afterwards.
 - [ ] Gate checked on that iPhone: turn Apple Intelligence off, open Alibi, see the gate, tap Open Settings, turn
       it back on, return: the game continues by itself.
 - [ ] App icon viewed on the home screen in default, dark and tinted modes.
