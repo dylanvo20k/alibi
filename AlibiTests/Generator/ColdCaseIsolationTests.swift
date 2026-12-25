@@ -90,6 +90,25 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: directory.path(percentEncoded: false)))
     }
 
+    /// A terminated app leaves its scratch directory behind; the next process clears it, and only it.
+    @Test func scratchDirectoriesOfEarlierProcessesAreCleared() throws {
+        let parent = GeneratorFixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: parent) }
+        let fm = FileManager.default
+        let names = ["alibi-generated-41-A", "alibi-generated-4-B", "alibi-generated-42-C", "alibi-generated-D", "cold-cases-E", "Generated"]
+        for name in names {
+            try fm.createDirectory(at: parent.appending(path: name).appending(path: "inner"), withIntermediateDirectories: true)
+        }
+        ColdCaseStore.clearStaleScratch(in: parent, process: 42)
+        let left = Set(try fm.contentsOfDirectory(atPath: parent.path(percentEncoded: false)))
+        #expect(left == ["alibi-generated-42-C", "cold-cases-E", "Generated"])
+
+        // A scratch directory made now carries this process, so a sweep in this process leaves it alone.
+        let scratch = ColdCaseStore.location(for: MemorySaveStore()).directory
+        let mine = "\(ColdCaseStore.scratchPrefix)\(ProcessInfo.processInfo.processIdentifier)-"
+        #expect(scratch.lastPathComponent.hasPrefix(mine))
+    }
+
     @Test func aGivenDirectoryIsNeverRemovedWithItsModel() throws {
         let directory = GeneratorFixtures.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

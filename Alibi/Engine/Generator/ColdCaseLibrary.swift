@@ -185,9 +185,29 @@ struct ColdCaseStore: Sendable {
         if let files = saves as? FileSaveStore {
             return (files.directory.appending(path: folderName, directoryHint: .isDirectory), false)
         }
-        let scratch = FileManager.default.temporaryDirectory
-            .appending(path: "alibi-generated-\(UUID().uuidString)", directoryHint: .isDirectory)
-        return (scratch, true)
+        _ = staleScratchCleared
+        let name = "\(scratchPrefix)\(ProcessInfo.processInfo.processIdentifier)-\(UUID().uuidString)"
+        return (FileManager.default.temporaryDirectory.appending(path: name, directoryHint: .isDirectory), true)
+    }
+
+    /// Scratch directories are named `alibi-generated-<process>-<uuid>`.
+    static let scratchPrefix = "alibi-generated-"
+
+    /// A model removes its own scratch directory when it goes, but an app that is terminated never gets
+    /// to. So the first time a process needs one, those left by earlier processes are cleared.
+    private static let staleScratchCleared: Bool = {
+        clearStaleScratch(in: FileManager.default.temporaryDirectory, process: ProcessInfo.processInfo.processIdentifier)
+        return true
+    }()
+
+    /// Removes every scratch directory in `parent` that another process made. Nothing else is touched.
+    static func clearStaleScratch(in parent: URL, process: Int32) {
+        let fm = FileManager.default
+        let mine = "\(scratchPrefix)\(process)-"
+        let names = (try? fm.contentsOfDirectory(atPath: parent.path(percentEncoded: false))) ?? []
+        for name in names where name.hasPrefix(scratchPrefix) && !name.hasPrefix(mine) {
+            try? fm.removeItem(at: parent.appending(path: name))
+        }
     }
 
     func url(for day: ColdCaseDay) -> URL { directory.appending(path: ColdCaseID.make(day) + ".json") }
