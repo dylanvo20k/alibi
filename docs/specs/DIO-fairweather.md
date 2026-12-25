@@ -70,8 +70,8 @@ other pair.
 Every tower room below the lantern has a ladder in its back right corner and a sash window in the outer wall;
 the watch room has a second window on the sea.
 
-**Dark rooms (D26).** `FairweatherCupDiorama.darkRooms` is `[lanternRoom, lampStore, boathouse]`. The diorama is
-built fully lit and reads the list nowhere; the dark-rooms feature wires it in. Each of the three has the hand
+**Dark rooms (D26).** `FairweatherCupDiorama.darkRooms` is `[lanternRoom, lampStore, boathouse]`, and the spec
+passes it on (`DioramaSpec.darkRooms`, `docs/features/dark-rooms.md`); the geometry is built as if fully lit. Each of the three has the hand
 lantern (`FairweatherCupProps.handLantern`) on a hook on its back wall, 1.7 to 1.8 m up and clear of everything in
 front of it, as its room lamp. Tolley stands in a dark room: his own shuttered lantern is on the boards at his
 feet, with a slit of light.
@@ -242,8 +242,9 @@ What the wide shots frame, with the plinth, the sea, the gallery, the cupola and
 
 None required. Notes for other workstreams:
 
-- Dark rooms (D26): read `FairweatherCupDiorama.darkRooms`. Tolley's lantern on the boathouse floor has an
-  emissive slit and belongs to the room's static batch, so it does not dim with the room lamp.
+- Dark rooms (D26): wired in through the spec. Tolley's lantern on the boathouse floor has an emissive slit
+  and belongs to the room's static batch, so it does not dim with the room lamp; the dark-rooms stage plugin
+  leaves a room's glowing statics alone on purpose, so the slit burns in the dark boathouse.
 - UI: `HeadlineBrief.mastheadTitles` has five titles, so this case's paper takes the first; `CaseSelectView`
   says there are five cards at most (CASE-fairweather-cup section 10).
 - The selection spot has no shadow and hangs above and in front of the figure it lights. In a storey with a room

@@ -81,8 +81,12 @@ import simd
             if let shell = scene.roomShells[id] {
                 let frame = "room.\(id.rawValue).\(Palette.name(Palette.cut))"
                 let paper = "room.\(id.rawValue).\(Palette.name(Palette.paper))"
-                room.parts = Self.parts(under: shell, skipping: skipped).map { part in
+                // What glows among the room's furniture is a flame of its own (a keeper's shuttered lantern
+                // on the boards, a candle): it is not the room's lamp, and it keeps burning in the dark.
+                let flames = "room.\(id.rawValue).\(Palette.name(Palette.glow))"
+                room.parts = Self.parts(under: shell, skipping: skipped).compactMap { part in
                     switch part.entity.name {
+                    case flames: nil
                     case frame: Part(entity: part.entity, lit: part.lit, keep: Self.frameGloom)
                     case paper: Part(entity: part.entity, lit: part.lit, keep: Self.paperGloom)
                     default: part
@@ -220,8 +224,8 @@ import simd
         return moon / max(moon.x, moon.y, moon.z, 0.001)
     }
 
-    /// The material with its colour scaled per channel and its glow scaled with it. Glass and anything
-    /// unknown stay as they are.
+    /// The material with its colour scaled per channel and its glow scaled with it. A material of a kind the
+    /// stage does not make stays as it is.
     static func dimmed(_ material: any RealityKit.Material, by scale: SIMD3<Float>) -> any RealityKit.Material {
         if var pbr = material as? PhysicallyBasedMaterial {
             pbr.baseColor.tint = scaled(pbr.baseColor.tint, by: scale)

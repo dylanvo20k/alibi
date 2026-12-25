@@ -27,7 +27,7 @@ enum FairweatherCupDiorama {
     static let boathouse = RoomID("boathouse")
 
     /// The rooms that start unlit (decision D26; CASE-fairweather-cup section 8). Each has a hand lantern on a
-    /// hook as its room lamp. The diorama is built fully lit; the dark-rooms feature reads this list.
+    /// hook as its room lamp, which the player lights with a tap. The spec carries the list.
     static let darkRooms: [RoomID] = [lanternRoom, lampStore, boathouse]
 
     // Containers (`OpeningSpec.id`), as the content's staging names them.
@@ -58,7 +58,7 @@ enum FairweatherCupDiorama {
             envelope: FairweatherCupEnvelope.envelope(), wings: [wing], figures: figures(), evidence: evidence(),
             prize: PrizeSpec(name: "The Fairweather Cup", parts: Props.cup(), homeRoom: watchRoom, home: prizeHome,
                              hidingRoom: boathouse, hiddenIn: buoyLocker, display: prizeDisplay),
-            briefingRoom: watchRoom)
+            briefingRoom: watchRoom, darkRooms: darkRooms)
     }
 
     static func halfWidth(column: Int) -> Float { wingShape.interior(column: column).width / 2 }
