@@ -238,6 +238,7 @@ import simd
         reconstruction.tick(coordinator: self, dt: frozen ? 0 : dt)
         wings.tick(dt: frozen ? 0 : dt)
         camera.tick(dt: frozen ? 0 : dt)
+        placeMoon(dt: dt)
         lights.tick(dt: dt, frozen: frozen)
         effects.tick(dt: dt, frozen: frozen)
         rewind.tick(dt: frozen ? 0 : dt)
@@ -257,6 +258,48 @@ import simd
                 fpsElapsed = 0
             }
         }
+    }
+
+    // MARK: Moon
+
+    private lazy var moon: Entity? = realized.root.findEntity(named: Sky.moonName)
+    /// 1 while the title holds the moon beside the wordmark, 0 while it hangs at rest; eased between.
+    private var moonOnTitle: Float?
+    /// The moon's place on the title, worked out once per framing (it reads the model's outline).
+    private var moonSpot: (shot: CameraShot, size: SIMD2<Float>, covered: ShotPlanner.Covered, spot: Sky.MoonSpot)?
+    /// The model's geometry for that, kept only while the title shows.
+    private var moonOutline: Sky.Outline?
+
+    /// On the title the moon keeps its place on screen, clear of the wordmark and in open sky, whatever the
+    /// framing and the camera's drift (decision D21). Every other shot sees it at rest in the sky.
+    private func placeMoon(dt: Double) {
+        guard let moon, let snapshot, let shot = camera.rendered, viewSize.x > 1, viewSize.y > 1 else { return }
+        let onTitle = snapshot.focus == .title
+        let target: Float = onTitle ? 1 : 0
+        var weight = moonOnTitle ?? target
+        if weight == target, target == 0, moonOnTitle != nil {
+            moonOutline = nil
+            return
+        }
+        if options.frozen || options.reduceMotion {
+            weight = target
+        } else {
+            weight += (target - weight) * Float(min(dt / 0.18, 1))
+            if abs(weight - target) < 0.002 { weight = target }
+        }
+        moonOnTitle = weight
+        // The spot follows the title's settled framing, not the drift, and is kept while the title leaves.
+        let settled = camera.destination
+        if onTitle, moonSpot?.shot != settled || moonSpot?.size != viewSize || moonSpot?.covered != options.covered {
+            let outline = moonOutline ?? Sky.outline(of: blueprint)
+            moonOutline = outline
+            let skyline = Sky.skyline(of: outline, shot: settled, viewSize: viewSize)
+            moonSpot = (settled, viewSize, options.covered,
+                        Sky.titleMoonSpot(viewSize: viewSize, covered: options.covered, skyline: skyline))
+        }
+        let spot = moonSpot?.spot ?? Sky.titleMoonSpot(viewSize: viewSize, covered: options.covered)
+        let pose = Sky.moonPose(title: weight, spot: spot, shot: shot, viewSize: viewSize)
+        moon.transform = Transform(scale: SIMD3(repeating: pose.scale), rotation: pose.rotation, translation: pose.position)
     }
 
     // MARK: Picking
