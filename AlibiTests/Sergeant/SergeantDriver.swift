@@ -7,7 +7,7 @@ import Testing
 
 enum SergeantCases {
     /// Every bundled case, in campaign order. Loaded through the repository: most have no diorama yet.
-    static let ids = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart"]
+    static let ids = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart", "fairweather-cup"]
 
     static func load(_ id: String) throws -> CaseFile {
         try CaseRepository().loadCase(id: id)

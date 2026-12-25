@@ -18,7 +18,7 @@ struct ProgressTests {
     @Test func unlockWalksTheCampaignInOrder() {
         var progress = ProgressState()
         let order = ProgressState.campaign(Self.catalog).map(\.id)
-        #expect(order == ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart"])
+        #expect(order == ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart", "fairweather-cup"])
         for (index, id) in order.enumerated() {
             #expect(progress.isUnlocked(id, in: Self.catalog))
             if index + 1 < order.count { #expect(!progress.isUnlocked(order[index + 1], in: Self.catalog)) }
@@ -30,7 +30,7 @@ struct ProgressTests {
     @Test func nextCaseFollowsTheOrder() {
         let progress = ProgressState()
         #expect(progress.nextCase(after: "halley-lens", in: Self.catalog)?.id == "kestrel-violin")
-        #expect(progress.nextCase(after: "wren-chart", in: Self.catalog) == nil)
+        #expect(progress.nextCase(after: "fairweather-cup", in: Self.catalog) == nil)
     }
 
     @Test func sealsNeedAClosedCase() {

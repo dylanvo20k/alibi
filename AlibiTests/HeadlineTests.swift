@@ -176,7 +176,7 @@ import Testing
     // MARK: Every case (SGT)
 
     /// The paper of every bundled case, in all three outcomes and against every wrong suspect, passes the guard.
-    @Test(arguments: ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart"])
+    @Test(arguments: ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart", "fairweather-cup"])
     func everyCasesTemplatePassesTheGuard(_ id: String) async throws {
         let caseFile = try CaseRepository().loadCase(id: id)
         let culprit = caseFile.solution.culprit
@@ -219,7 +219,7 @@ import Testing
     }
 
     @Test func everyCampaignPaperHasItsOwnMasthead() throws {
-        let ids = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart"]
+        let ids = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart", "fairweather-cup"]
         let mastheads = try ids.map { id in
             let file = try CaseRepository().loadCase(id: id)
             return HeadlineBrief.masthead(for: file.meta, caseID: file.id)
