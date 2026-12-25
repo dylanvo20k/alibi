@@ -189,11 +189,15 @@ struct CaseSelectHeader: View {
 struct CaseActionView: View {
     var card: CaseCard
     var open: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if let title = card.actionTitle {
             Button(action: open) {
+                // At the accessibility sizes the words alone, as the menu buttons do: with the icon beside
+                // them "Open Case" breaks over two lines and takes that height from the card.
                 Label(title, systemImage: card.status == .resume ? "play.fill" : "folder.badge.person.crop")
+                    .labelStyle(TitleFirstLabelStyle(titleOnly: typeSize.isAccessibilitySize))
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.lamp)
@@ -206,6 +210,19 @@ struct CaseActionView: View {
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .background(Theme.cardBackground.opacity(0.6), in: Capsule())
                 .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// The default label, or its title alone.
+private struct TitleFirstLabelStyle: LabelStyle {
+    var titleOnly: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        if titleOnly {
+            configuration.title
+        } else {
+            Label(configuration)
         }
     }
 }
