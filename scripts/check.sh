@@ -3,17 +3,26 @@
 #
 # Usage: scripts/check.sh [--simulator NAME | --simulator-id UDID] [--derived-data PATH]
 #                         [--skip-tests] [--greps-only]
-# Env:   ALIBI_SIMULATOR (default "iPhone Duo"), ALIBI_SIMULATOR_ID, ALIBI_DERIVED_DATA (default build/check)
+# Env:   ALIBI_SIMULATOR (a simulator's name), ALIBI_SIMULATOR_ID (a simulator's UDID),
+#        ALIBI_DERIVED_DATA (default build/check)
+#
+# With no simulator given, the script creates a private iPhone Duo simulator (the iOS 27.2 runtime for the Duo,
+# or else the newest installed runtime that has the device), builds and tests on it, and deletes it on exit,
+# whether the run passed or failed. It never picks a simulator by a default name, so two runs at once do not
+# collide and no simulator kept for other work is ever booted. A simulator named with --simulator or
+# ALIBI_SIMULATOR must be the only one of that name (pass --simulator-id otherwise); it is used and left alone.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-SIMULATOR="${ALIBI_SIMULATOR:-iPhone Duo}"
+SIMULATOR="${ALIBI_SIMULATOR:-}"
 SIMULATOR_ID="${ALIBI_SIMULATOR_ID:-}"
 DERIVED_DATA="${ALIBI_DERIVED_DATA:-build/check}"
 SKIP_TESTS=0
 GREPS_ONLY=0
+DEVICE_TYPE="com.apple.CoreSimulator.SimDeviceType.iPhone-Duo"
+PREFERRED_RUNTIME="com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -22,16 +31,10 @@ while [[ $# -gt 0 ]]; do
     --derived-data) DERIVED_DATA="$2"; shift 2 ;;
     --skip-tests) SKIP_TESTS=1; shift ;;
     --greps-only) GREPS_ONLY=1; shift ;;
-    -h|--help) sed -n '2,7p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
-
-if [[ -n "$SIMULATOR_ID" ]]; then
-  DESTINATION="platform=iOS Simulator,id=$SIMULATOR_ID"
-else
-  DESTINATION="platform=iOS Simulator,name=$SIMULATOR"
-fi
 
 step() { printf '\n==> %s\n' "$*"; }
 
@@ -194,6 +197,73 @@ fi
 command -v xcodegen >/dev/null || { echo "xcodegen not found (brew install xcodegen)" >&2; exit 1; }
 
 pretty() { if command -v xcbeautify >/dev/null; then xcbeautify; else cat; fi; }
+
+# The simulator this run created for itself, deleted on any exit.
+PRIVATE_SIMULATOR=""
+cleanup() {
+  [[ -n "$PRIVATE_SIMULATOR" ]] || return 0
+  xcrun simctl shutdown "$PRIVATE_SIMULATOR" >/dev/null 2>&1 || true
+  xcrun simctl delete "$PRIVATE_SIMULATOR" >/dev/null 2>&1 || true
+  echo "Deleted the private simulator $PRIVATE_SIMULATOR"
+  PRIVATE_SIMULATOR=""
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+
+# The runtime for a private simulator: the preferred one when it is installed and has the device type,
+# otherwise the newest installed runtime that has it. Prints nothing when there is none.
+private_runtime() {
+  xcrun simctl list runtimes -j | python3 -c '
+import json, sys
+preferred, device = sys.argv[1], sys.argv[2]
+usable = [r for r in json.load(sys.stdin).get("runtimes", [])
+          if r.get("isAvailable") and any(t.get("identifier") == device for t in r.get("supportedDeviceTypes", []))]
+def version(r):
+    return tuple(int(part) for part in r.get("version", "0").split(".") if part.isdigit())
+ids = [r["identifier"] for r in usable]
+if preferred in ids:
+    print(preferred)
+elif usable:
+    print(max(usable, key=version)["identifier"])
+' "$PREFERRED_RUNTIME" "$DEVICE_TYPE"
+}
+
+# UDIDs of the available simulators with exactly this name, one per line.
+simulators_named() {
+  xcrun simctl list devices -j | python3 -c '
+import json, sys
+name = sys.argv[1]
+for devices in json.load(sys.stdin).get("devices", {}).values():
+    for device in devices:
+        if device.get("name") == name and device.get("isAvailable", True):
+            print(device["udid"])
+' "$1"
+}
+
+if [[ -z "$SIMULATOR_ID" && -n "$SIMULATOR" ]]; then
+  MATCHES="$(simulators_named "$SIMULATOR")"
+  COUNT="$(printf '%s' "$MATCHES" | grep -c . || true)"
+  if [[ "$COUNT" -eq 0 ]]; then
+    echo "No simulator is named \"$SIMULATOR\" (see: xcrun simctl list devices)" >&2; exit 2
+  elif [[ "$COUNT" -gt 1 ]]; then
+    echo "$COUNT simulators are named \"$SIMULATOR\"; pass one of them with --simulator-id:" >&2
+    echo "$MATCHES" | sed 's/^/    /' >&2
+    exit 2
+  fi
+  SIMULATOR_ID="$MATCHES"
+fi
+
+if [[ -z "$SIMULATOR_ID" ]]; then
+  step "Private simulator"
+  RUNTIME="$(private_runtime)"
+  [[ -n "$RUNTIME" ]] || { echo "No installed simulator runtime has the iPhone Duo (install one in Xcode > Settings > Components)" >&2; exit 1; }
+  PRIVATE_NAME="Alibi-check-$(date +%Y%m%d-%H%M%S)-$$"
+  PRIVATE_SIMULATOR="$(xcrun simctl create "$PRIVATE_NAME" "$DEVICE_TYPE" "$RUNTIME")"
+  SIMULATOR_ID="$PRIVATE_SIMULATOR"
+  echo "Created $PRIVATE_NAME ($SIMULATOR_ID) on ${RUNTIME##*.}; it is deleted when this script exits"
+fi
+DESTINATION="platform=iOS Simulator,id=$SIMULATOR_ID"
 
 step "xcodegen generate"
 xcodegen generate --quiet

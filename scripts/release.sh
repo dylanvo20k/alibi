@@ -6,7 +6,8 @@
 #   --version X.Y.Z  Marketing version (default: MARKETING_VERSION in Config/Shared.xcconfig).
 #   --dry-run        Unsigned archive (CODE_SIGNING_ALLOWED=NO), no export, no tag. Works without a team,
 #                    so it proves the Release configuration compiles. Allows a dirty tree.
-#   --skip-check     Do not run scripts/check.sh first.
+#   --skip-check     Do not run scripts/check.sh first. The check creates a private iPhone Duo simulator and
+#                    deletes it afterwards; set ALIBI_SIMULATOR_ID (or ALIBI_SIMULATOR) to use one of yours.
 #   --allow-dirty    Archive with uncommitted changes (never for a real upload).
 #   --no-tag         Do not create the git tag v<version>-b<build> after a successful export.
 #
