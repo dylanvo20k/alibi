@@ -55,7 +55,8 @@ struct CasePanel: View {
     }
 }
 
-/// The lines that stay visible at the sheet's peek: who you are talking to and what they last said.
+/// The lines that stay visible at the sheet's peek: who you are talking to and what they last said. With
+/// nobody selected it is the case's title and what to do next; the evidence count stays on the scene's chip.
 private struct PanelHeader: View {
     @Environment(GameStore.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -71,15 +72,22 @@ private struct PanelHeader: View {
                     .font(.headline)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                if !typeSize.isAccessibilitySize { Spacer() }
-                Text(trailing)
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                if let trailing {
+                    if !typeSize.isAccessibilitySize { Spacer() }
+                    Text(trailing)
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
             }
-            Text(line)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let guidance {
+                GuidanceLine(variants: guidance)
+            } else {
+                Text(line)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -89,20 +97,20 @@ private struct PanelHeader: View {
         return store.caseFile?.title ?? "Case"
     }
 
-    private var trailing: String {
-        if let id = store.selectedSuspect { return "\(store.questionsLeft(for: id)) left" }
+    /// Questions left with the selected suspect. Nothing otherwise: the scene's chip counts the evidence.
+    private var trailing: String? {
+        store.selectedSuspect.map { "\(store.questionsLeft(for: $0)) left" }
+    }
+
+    /// With nobody selected: what to do next, longest wording first.
+    private var guidance: [String]? {
+        guard store.selectedSuspect == nil else { return nil }
         let progress = store.evidenceProgress
-        return "Evidence \(progress.found)/\(progress.total)"
+        return PanelGuidance.variants(found: progress.found, total: progress.total)
     }
 
     private var line: String {
-        guard let id = store.selectedSuspect else {
-            let progress = store.evidenceProgress
-            if progress.total > 0, progress.found == progress.total {
-                return "Every clue found. Now question them."
-            }
-            return "Tap a figure to question them, or anything that glints to examine it."
-        }
+        guard let id = store.selectedSuspect else { return "" }
         if store.answeringSuspect == id {
             let text = store.streamingText ?? ""
             return text.isEmpty ? "\(store.name(of: id)) is thinking…" : text
@@ -111,5 +119,44 @@ private struct PanelHeader: View {
             return last.text
         }
         return store.suspect(id)?.role ?? ""
+    }
+}
+
+/// What the collapsed panel says while nobody is selected. Each list runs from the full sentence to its
+/// shortest form; the panel shows the first that fits on its one line, so the line is never cut short.
+enum PanelGuidance {
+    static let searching = [
+        "Tap a figure to question them, or anything that glints to examine it.",
+        "Tap a figure to question them, or a glint to examine it.",
+        "Tap a figure, or anything that glints.",
+        "Tap a figure or a glint.",
+    ]
+    static let allFound = ["Every clue found. Now question them.", "Every clue found."]
+
+    static func variants(found: Int, total: Int) -> [String] {
+        total > 0 && found == total ? allFound : searching
+    }
+}
+
+/// One line of guidance: the first wording that fits the width. Only the last may shrink, and only when even
+/// it is too wide (the largest text sizes on the narrowest panel).
+private struct GuidanceLine: View {
+    var variants: [String]
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach(variants.dropLast(), id: \.self) { text in
+                Text(text).lineLimit(1).fixedSize()
+            }
+            Text(variants.last ?? "")
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // VoiceOver always hears the full sentence.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(variants.first ?? "")
     }
 }

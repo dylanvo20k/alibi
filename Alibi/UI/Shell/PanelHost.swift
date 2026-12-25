@@ -7,6 +7,8 @@ struct PanelHost: View {
     @Environment(FrontDesk.self) private var desk
     /// Compact width shows the examine card here; regular width shows it over the scene.
     var hostsExamineCard: Bool
+    /// The compact sheet rests at its lowest detent: after the reveal it shows the verdict's peek.
+    var isPeeking = false
 
     var body: some View {
         content
@@ -43,7 +45,9 @@ struct PanelHost: View {
                 CasePanel()
             }
         case .verdict:
-            if desk.campaign.pendingWrongVerdict {
+            if hostsExamineCard, isPeeking, desk.campaign.pendingWrongVerdict || store.isRevealComplete {
+                VerdictPeek()
+            } else if desk.campaign.pendingWrongVerdict {
                 WrongCulpritPanel()
             } else if store.isRevealComplete {
                 VerdictView()

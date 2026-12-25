@@ -9,12 +9,17 @@ struct CaseSelectView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Floating over the scene on a narrow display: tighter spacing.
     var floating: Bool
+    /// Set where the display is too short for the full card and the diorama both (decision D21): the card is
+    /// set tighter still and the cold-case drawer is one row. The flag is whether its past days are open.
+    var collapsedDrawer: Binding<Bool>?
     @State private var position = ScrollPosition(idType: String.self)
+
+    private var tight: Bool { collapsedDrawer != nil }
 
     var body: some View {
         let cards = desk.cards
         let current = desk.browsedCard
-        VStack(alignment: .leading, spacing: floating ? 12 : 16) {
+        VStack(alignment: .leading, spacing: tight ? 10 : floating ? 12 : 16) {
             header
             if cards.isEmpty {
                 ContentUnavailableView("No cases found", systemImage: "folder",
@@ -42,7 +47,7 @@ struct CaseSelectView: View {
             if let notice = desk.notice {
                 Text(notice).font(.footnote).foregroundStyle(Theme.alarm)
             }
-            ColdCaseDrawer(compact: floating)
+            ColdCaseDrawer(compact: floating, pastDaysOpen: collapsedDrawer)
         }
         .onAppear {
             if desk.browsedCaseID == nil { desk.browsedCaseID = desk.browsedCard?.id }
@@ -60,25 +65,43 @@ struct CaseSelectView: View {
         }
     }
 
+    /// Back, the title and the star tally on one line; where that does not fit (the largest text sizes), the
+    /// tally goes under the title so neither is squeezed.
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Button(action: desk.backToTitle) {
-                Label("Title", systemImage: "chevron.backward")
-                    .labelStyle(.iconOnly)
-                    .font(.body.weight(.semibold))
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                backAndTitle
+                Spacer(minLength: 8)
+                if desk.totalStars > 0 {
+                    StarTally(stars: desk.totalStars, of: desk.maximumStars).fixedSize()
+                }
             }
-            .accessibilityLabel("Back to the title")
-            .padding(.leading, -12)
-            Text("Cases")
-                .caseTitleStyle(.title2)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 8)
-            if desk.totalStars > 0 {
-                StarTally(stars: desk.totalStars, of: desk.maximumStars)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline) {
+                    backAndTitle
+                    Spacer(minLength: 0)
+                }
+                if desk.totalStars > 0 {
+                    StarTally(stars: desk.totalStars, of: desk.maximumStars)
+                }
             }
         }
+    }
+
+    @ViewBuilder private var backAndTitle: some View {
+        Button(action: desk.backToTitle) {
+            Label("Title", systemImage: "chevron.backward")
+                .labelStyle(.iconOnly)
+                .font(.body.weight(.semibold))
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Back to the title")
+        .padding(.leading, -12)
+        Text("Cases")
+            .caseTitleStyle(.title2)
+            .fixedSize()
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func pager(_ cards: [CaseCard]) -> some View {
@@ -87,7 +110,7 @@ struct CaseSelectView: View {
             // Not lazy (five cards at most): the fixed vertical size makes every card as tall as the tallest.
             HStack(alignment: .top, spacing: 12) {
                 ForEach(cards) { card in
-                    CaseCardView(card: card, compact: floating)
+                    CaseCardView(card: card, compact: floating, tight: tight)
                         .containerRelativeFrame(.horizontal)
                         .id(card.id)
                         .scrollTransition(.interactive, axis: .horizontal) { content, phase in
@@ -134,6 +157,8 @@ struct CaseSelectView: View {
 struct CaseCardView: View {
     var card: CaseCard
     var compact: Bool
+    /// On the shortest displays: a little less padding.
+    var tight = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -169,10 +194,7 @@ struct CaseCardView: View {
                     DifficultyPips(level: card.difficulty)
                 }
                 .accessibilityElement(children: .combine)
-                Text(card.facts)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                CardFacts(facts: card.factList)
             }
             if !card.seals.isEmpty {
                 HStack(spacing: 6) {
@@ -187,11 +209,53 @@ struct CaseCardView: View {
                 }
             }
         }
-        .padding(compact ? 16 : 20)
+        .padding(tight ? 14 : compact ? 16 : 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Theme.accent.opacity(card.isLocked ? 0.08 : 0.25)))
         .opacity(card.isLocked ? 0.7 : 1)
+    }
+}
+
+/// "3 suspects · 7 clues · 9 questions each": on one line where it fits (a size smaller before it would
+/// break), otherwise on the fewest lines, broken only at a separator and never inside a fact (decision D21).
+struct CardFacts: View {
+    var facts: [String]
+
+    var body: some View {
+        let arrangements = CaseCard.factLines(facts)
+        ViewThatFits(in: .horizontal) {
+            if let whole = arrangements.first?.first, arrangements.first?.count == 1 {
+                line(whole).font(.caption.monospaced())
+                line(whole).font(.caption2.monospaced())
+            }
+            ForEach(Array(arrangements.dropFirst().dropLast().enumerated()), id: \.offset) { _, lines in
+                stack(lines, fixed: true)
+            }
+            // One fact per line. Only here may a fact wrap, at the largest text sizes on a narrow card.
+            stack(arrangements.last ?? facts, fixed: false)
+        }
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(facts.joined(separator: ", "))
+    }
+
+    private func line(_ text: String) -> some View {
+        Text(text).lineLimit(1).fixedSize()
+    }
+
+    private func stack(_ lines: [String], fixed: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(lines, id: \.self) { text in
+                if fixed {
+                    line(text)
+                } else {
+                    Text(text).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .font(.caption.monospaced())
     }
 }
 

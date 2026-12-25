@@ -24,9 +24,9 @@ struct VerdictSummaryView: View {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 10) {
                     FileLabel(store.caseFile?.title ?? "Case")
-                    Stamp(text: stamp(verdict.rules.outcome), color: color(verdict.rules.outcome))
+                    Stamp(text: VerdictCopy.stamp(verdict.rules.outcome), color: VerdictCopy.color(verdict.rules.outcome))
                         .rotationEffect(.degrees(-2))
-                    Text(headline(verdict.rules.outcome))
+                    Text(VerdictCopy.headline(verdict.rules.outcome))
                         .caseTitleStyle(.title2)
                     if let accused = store.lastAccusation?.culprit {
                         Text("You accused \(store.name(of: accused)).")
@@ -78,8 +78,11 @@ struct VerdictSummaryView: View {
             }
         }
     }
+}
 
-    private func stamp(_ outcome: Outcome) -> String {
+/// The words and colour for each outcome, shared by the verdict and its peek.
+enum VerdictCopy {
+    static func stamp(_ outcome: Outcome) -> String {
         switch outcome {
         case .solved: "Case closed"
         case .rightCulpritWeakCase: "Not proven"
@@ -87,7 +90,7 @@ struct VerdictSummaryView: View {
         }
     }
 
-    private func headline(_ outcome: Outcome) -> String {
+    static func headline(_ outcome: Outcome) -> String {
         switch outcome {
         case .solved: "You solved it."
         case .rightCulpritWeakCase: "You were right, but you had not shown it."
@@ -95,12 +98,62 @@ struct VerdictSummaryView: View {
         }
     }
 
-    private func color(_ outcome: Outcome) -> Color {
+    static func color(_ outcome: Outcome) -> Color {
         switch outcome {
         case .solved: Theme.confirm
         case .rightCulpritWeakCase: Theme.accent
         case .wrongCulprit: Theme.alarm
         }
+    }
+}
+
+/// The compact sheet at its lowest detent once the reveal is over (while the evening replays, or when the
+/// player drags the verdict down): the case, its stamp and, where there is room, one line. It shows the
+/// most that fits in whole lines, so nothing is ever cut through by the sheet's edge (decision D21).
+struct VerdictPeek: View {
+    @Environment(GameStore.self) private var store
+    @Environment(FrontDesk.self) private var desk
+    @Environment(ReconstructionDirector.self) private var director: ReconstructionDirector?
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            block(label: true, line: true)
+            block(label: true, line: false)
+            block(label: false, line: false)
+        }
+        .padding(.horizontal)
+        .padding(.top, 18)
+        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Theme.panel)
+    }
+
+    private func block(label: Bool, line showsLine: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if label { FileLabel(store.caseFile?.title ?? "Case").lineLimit(1) }
+            Stamp(text: stamp.text, color: stamp.color)
+                .rotationEffect(.degrees(-2))
+                .padding(.vertical, 2)
+            if showsLine {
+                Text(line)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var stamp: (text: String, color: Color) {
+        if desk.campaign.pendingWrongVerdict { return ("Not them", Theme.alarm) }
+        guard let outcome = store.state?.verdict?.rules.outcome else { return ("Verdict", Theme.accent) }
+        return (VerdictCopy.stamp(outcome), VerdictCopy.color(outcome))
+    }
+
+    private var line: String {
+        if director?.isPlaying == true { return "The evening is replaying. Pull up for the verdict." }
+        if desk.campaign.pendingWrongVerdict { return "Pull up to reopen the case." }
+        return "Pull up for the verdict."
     }
 }
 

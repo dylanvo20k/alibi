@@ -20,7 +20,10 @@ struct ModeNoticeView: View {
         .accessibilityElement(children: .combine)
     }
 
-    var message: String {
+    var message: String { Self.message(for: reason) }
+
+    /// The one sentence that says why suspects are scripted. The title and Settings both use it.
+    static func message(for reason: ScriptedReason) -> String {
         switch reason {
         case .deviceNotEligible:
             "This device can't run the on-device model. You're playing the scripted edition."

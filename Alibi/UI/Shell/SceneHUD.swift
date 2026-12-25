@@ -20,6 +20,8 @@ struct SceneHUD: View {
                      text: "Evidence \(progress.found)/\(progress.total)",
                      emphasized: missing && overdue)
                     .accessibilityLabel("Evidence found: \(progress.found) of \(progress.total)")
+                    // The one place the count shows (the panel no longer repeats it): UI tests find it here.
+                    .accessibilityIdentifier("Evidence \(progress.found)/\(progress.total)")
                 if progress.found == 0, store.examining == nil, store.selectedSuspect == nil, desk.campaign.hints,
                    store.features.meta.step(caseFile: store.caseFile) == nil {
                     Chip(systemImage: "hand.tap", text: "Tap anything that glints", emphasized: false)

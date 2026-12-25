@@ -1,22 +1,25 @@
 import SwiftUI
 
 /// The caption card over the scene while the evening replays: the clock, the fact itself, how far through
-/// the night we are, and a way out. Sits at the top of the stage, inside the safe area.
+/// the night we are, and a way out. Sits at the top of the stage, inside the safe area, and stays there: from
+/// one beat to the next only its words change, with a short fade (decision D21).
 struct ReconstructionCaptionOverlay: View {
     @Environment(ReconstructionDirector.self) private var director: ReconstructionDirector?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// How far a line may travel while it fades in, in points.
+    static let captionShift: CGFloat = 3
 
     var body: some View {
         if let director, let playback = director.playback {
             TimelineView(.periodic(from: playback.startedAt, by: playback.fixedTime == nil ? 0.1 : 3600)) { context in
                 if let caption = director.caption(at: context.date) {
                     card(caption, director: director)
-                        .id(caption.index)
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
-                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: caption.index)
+                        .animation(.easeInOut(duration: reduceMotion ? 0.2 : 0.3), value: caption.index)
                 }
             }
             .frame(maxWidth: 560)
+            .transition(.opacity)
         }
     }
 
@@ -27,8 +30,10 @@ struct ReconstructionCaptionOverlay: View {
                 Text(caption.beat.clock)
                     .font(.title3.monospacedDigit().weight(.bold))
                     .foregroundStyle(caption.beat.alarm ? Theme.alarm : Theme.accent)
+                    .contentTransition(.opacity)
                 FileLabel("\(caption.index + 1) of \(caption.count)")
                     .lineLimit(1)
+                    .contentTransition(.opacity)
                     .accessibilityHidden(true)
                 Spacer(minLength: 8)
                 Button(action: director.stop) {
@@ -43,6 +48,10 @@ struct ReconstructionCaptionOverlay: View {
                 .caseTitleStyle(.body)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // A new beat is a new line of text: the old one fades out where it stands, the new one
+                // fades in over it, and the card only grows or shrinks to fit.
+                .id(caption.index)
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: Self.captionShift)))
             ProgressView(value: caption.progress)
                 .tint(Theme.accent)
                 .accessibilityHidden(true)
