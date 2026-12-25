@@ -84,6 +84,7 @@ struct SceneSnapshot: Hashable, Sendable {
     var highlight: SceneTarget?      // tutorial coach line, hints: a stronger glint
     var opened: Set<String> = []     // containers standing open
     var opening: Float = 1           // the façade: 0 closed ... 1 fully open (SF6, cosmetic only)
+    var dark: Set<RoomID> = []       // rooms whose lamp is not lit yet (D26); empty in the reveal
 }
 
 /// Everything the director needs, copied out of GameStore. Plain data.

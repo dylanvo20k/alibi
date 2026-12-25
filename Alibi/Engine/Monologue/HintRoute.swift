@@ -68,6 +68,22 @@ enum HintRoute {
         return best.recipe.steps + [.accuse(solution.culprit, cite: best.cite)]
     }
 
+    /// The dark room that stands before a step (decision D26): an item cannot be taken until the lamp of its
+    /// room is lit, and lighting it is free, so the Sergeant names the room and not the item. `darkRooms`
+    /// gives, for each item lying in a room that is still dark, that room as the player reads it; like the
+    /// planner's `containers`, it comes from the diorama, never from the case.
+    static func darkRoom(before step: HintStep, darkRooms: [EvidenceID: String]) -> String? {
+        guard case .search(let item) = step else { return nil }
+        return darkRooms[item]
+    }
+
+    /// The same for the next step of the route from this state, or nil when nothing dark is in the way.
+    static func darkRoomAhead(caseFile: CaseFile, state: GameState, minds: [SuspectID: MindSnapshot] = [:],
+                              darkRooms: [EvidenceID: String]) -> String? {
+        guard !darkRooms.isEmpty, let step = plan(caseFile: caseFile, state: state, minds: minds)?.first else { return nil }
+        return darkRoom(before: step, darkRooms: darkRooms)
+    }
+
     /// Questions a route spends, per suspect.
     static func cost(of steps: [HintStep]) -> [SuspectID: Int] {
         steps.reduce(into: [:]) { cost, step in

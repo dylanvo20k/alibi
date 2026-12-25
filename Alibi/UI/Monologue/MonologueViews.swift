@@ -188,6 +188,14 @@ private struct ThoughtCard: View {
                 Label("Go to \(store.name(of: suspect))", systemImage: "person.fill.questionmark")
             }
             .buttonStyle(.bordered)
+        } else if let dark = darkRoom {
+            Button {
+                store.lightLamp(in: dark)
+            } label: {
+                Label("Light the lamp", systemImage: "lightbulb")
+            }
+            .buttonStyle(.bordered)
+            .disabled(!store.features.darkRooms.isDark(dark, in: store))
         } else if let room = room {
             Button {
                 store.focusRoom(room.id)
@@ -196,7 +204,8 @@ private struct ThoughtCard: View {
             }
             .buttonStyle(.bordered)
         }
-        if let harder = thought.strength.stronger, monologue.canThink(in: store) {
+        // A thought that only says a room is dark would say it again: there is nothing harder to think.
+        if thought.darkRoom == nil, let harder = thought.strength.stronger, monologue.canThink(in: store) {
             Button {
                 if harder == .answer, store.state?.hints.strongest != .answer { confirmAnswer = true }
                 else { monologue.think(in: store, strength: harder) }
@@ -208,6 +217,12 @@ private struct ThoughtCard: View {
                 ? "Uses another thought to spell out the next move. Costs the third star."
                 : "Uses another thought to name who to talk to or where to look.")
         }
+    }
+
+    /// The dark room the thought is about (D26), when the layout knows it.
+    private var darkRoom: RoomID? {
+        guard let title = thought.darkRoom, let layout = store.sceneLayout else { return nil }
+        return layout.orderedRooms.first { DetectiveMonologue.roomTitle($0, layout: layout) == title }
     }
 
     /// The room the lead names, when the layout knows it.

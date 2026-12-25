@@ -49,11 +49,13 @@ enum ShellAutoplay {
         case .overview:
             store.beginInvestigation()
         case .examine:
+            light(for: EvidenceID(rawValue: "display-case"), store)
             store.handleSceneTap(.evidence(EvidenceID(rawValue: "display-case")))
         case .take:
             store.take(EvidenceID(rawValue: "display-case"))
         case .searchAll:
             for item in store.caseFile?.evidence ?? [] where !store.hasTaken(item.id) {
+                light(for: item.id, store)
                 store.handleSceneTap(.evidence(item.id))
                 store.take(item.id)
             }
@@ -93,6 +95,13 @@ enum ShellAutoplay {
         case .verdict:
             await store.revealTask?.value
             store.skipReveal()
+        }
+    }
+
+    /// A dark room is lit before anything is taken from it (D26): the tap a player would make.
+    private static func light(for evidence: EvidenceID, _ store: GameStore) {
+        if let room = store.features.darkRooms.darkRoom(of: .evidence(evidence), in: store) {
+            store.handleSceneTap(.room(room))
         }
     }
 

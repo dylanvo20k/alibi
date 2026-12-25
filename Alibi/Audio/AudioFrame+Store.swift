@@ -48,7 +48,10 @@ extension AudioFrame {
             case .contradiction: contradictionCount += 1
             }
         }
-        if let room = store.focusedRoom, let layout = store.sceneLayout, let caseFile = store.caseFile {
+        lampsLit = store.features.darkRooms.lit.count
+        // Nothing glints in a room that is still dark.
+        if let room = store.focusedRoom, let layout = store.sceneLayout, let caseFile = store.caseFile,
+           !store.features.darkRooms.isDark(room, in: store) {
             undiscoveredInFocusedRoom = caseFile.evidence.contains { item in
                 layout.evidenceRoom[item.id] == room && !store.hasTaken(item.id)
             }

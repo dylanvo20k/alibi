@@ -22,6 +22,8 @@ import simd
     private var selectionBase: Float = 0
     private var rimBase: Float = 0
     private(set) var lastKey: String = ""
+    /// The rooms that were dark in the last snapshot applied.
+    private var dark: Set<RoomID> = []
 
     init(scene: RealizedScene, layout: SceneLayout) {
         self.scene = scene
@@ -171,6 +173,8 @@ import simd
                 break
             }
         }
+        // A dark room's lamp gives no light until the player lights it (D26).
+        levels.lamps = DarkRoomsDirector.lampLevels(levels.lamps, dark: snapshot.dark)
         return levels
     }
 
@@ -189,11 +193,16 @@ import simd
         } else {
             selected = nil
         }
+        // A lamp just lit warms up a little longer than an ordinary change of light.
+        let kindled = !dark.subtracting(snapshot.dark).isEmpty
+        dark = snapshot.dark
         guard key != lastKey else { return }
         lastKey = key
         let body = { self.set(levels) }
         if animated {
-            Entity.animate(.easeInOut(duration: 0.4), body: body)
+            let warming = kindled && !StageClock.reduceMotion
+            Entity.animate(warming ? .easeOut(duration: DarkRoomsDirector.warmUp)
+                                   : .easeInOut(duration: DarkRoomsDirector.crossFade), body: body)
         } else {
             body()
         }

@@ -81,6 +81,12 @@ enum DioramaBuilder {
         if rooms[spec.prize.hidingRoom] == nil { out.append("the prize's hiding room is unknown") }
         if !containers.contains(spec.prize.hiddenIn) { out.append("the prize's container \(spec.prize.hiddenIn) is unknown") }
         if rooms[spec.briefingRoom] == nil { out.append("the briefing room is unknown") }
+        var dark = Set<RoomID>()
+        for id in spec.darkRooms {
+            if !dark.insert(id).inserted { out.append("dark room \(id.rawValue) is listed twice") }
+            guard let room = rooms[id] else { out.append("dark room \(id.rawValue) is unknown"); continue }
+            if room.lamp == nil { out.append("dark room \(id.rawValue) has no lamp to light") }
+        }
         return out
     }
 
@@ -110,7 +116,10 @@ enum DioramaBuilder {
         var wingRooms: [WingID: [RoomID]] = [:]
         for wing in spec.wings {
             for room in wing.rooms {
-                placed.rooms[room.id] = makeRoom(room, in: wing, placed: &placed)
+                var builder = makeRoom(room, in: wing, placed: &placed)
+                // A room that starts unlit carries a mark; the layout is read from the tree (D26).
+                if spec.darkRooms.contains(room.id) { builder.actor(DarkRoomsDirector.mark(for: room.id)) }
+                placed.rooms[room.id] = builder
                 placed.roomWing[room.id] = wing.id
                 wingRooms[wing.id, default: []].append(room.id)
             }

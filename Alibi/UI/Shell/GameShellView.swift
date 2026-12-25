@@ -122,6 +122,17 @@ struct GameShellView: View {
                 try? await ShellAutoplay.run(store, through: step, pause: .milliseconds(700))
             }
             if let caseID = ShellWalkthrough.requestedCase() { await ShellWalkthrough.run(store, caseID: caseID) }
+            DarkRoomsSwitch.stage(store)
+            // `-AlibiPanelDetent medium|large`: the compact sheet's height, for screenshots of the panel. Set
+            // once the phase change of the autoplay has settled the sheet at its own detent.
+            if let wanted = UserDefaults.standard.string(forKey: "AlibiPanelDetent") {
+                try? await Task.sleep(for: .milliseconds(400))
+                switch wanted {
+                case "medium": detent = .medium
+                case "large": detent = .large
+                default: break
+                }
+            }
             if RewindFeature.isEnabled, let minute = RewindFeature.debugMinute { rewind.open(at: minute) }
             await PressureDemo.runIfRequested(store)
             #endif

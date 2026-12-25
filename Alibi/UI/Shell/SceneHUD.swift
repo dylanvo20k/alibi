@@ -13,6 +13,7 @@ struct SceneHUD: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             CoachBanner()
+            DarkRoomsTip()
             if store.phase == .investigation {
                 let progress = store.evidenceProgress
                 let missing = progress.found < progress.total
@@ -23,7 +24,7 @@ struct SceneHUD: View {
                     // The one place the count shows (the panel no longer repeats it): UI tests find it here.
                     .accessibilityIdentifier("Evidence \(progress.found)/\(progress.total)")
                 if progress.found == 0, store.examining == nil, store.selectedSuspect == nil, desk.campaign.hints,
-                   store.features.meta.step(caseFile: store.caseFile) == nil {
+                   store.features.meta.step(caseFile: store.caseFile) == nil, !store.showsDarkRoomsTip {
                     Chip(systemImage: "hand.tap", text: "Tap anything that glints", emphasized: false)
                 }
                 OverheardChip()

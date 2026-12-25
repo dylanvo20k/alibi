@@ -16,6 +16,8 @@ struct AudioFrame: Equatable, Sendable {
     var examining: EvidenceID?
     var focusedRoom: RoomID?
     var undiscoveredInFocusedRoom = false
+    /// Lamps the player has lit in dark rooms (decision D26).
+    var lampsLit = 0
     var collectedCount = 0
     var pinnedCount = 0
     var contradictionCount = 0
@@ -71,6 +73,8 @@ enum AudioCueMapper {
             cues.append(.whoosh(depth(new.focus) >= depth(old.focus) ? .in : .out))
             if case .room = new.focus, new.undiscoveredInFocusedRoom { cues.append(.glint) }
         }
+        // A lamp lit in a dark room: the same soft glint, once, whether or not the camera moved.
+        if new.lampsLit > old.lampsLit, !cues.contains(.glint) { cues.append(.glint) }
 
         if let s = new.selectedSuspect, s != old.selectedSuspect, !new.accusationOpen {
             cues.append(.motif(s, .introduce))

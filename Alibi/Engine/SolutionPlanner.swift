@@ -6,6 +6,9 @@ import Foundation
 
 /// One move of a plan. Asks, warm-ups and presentations cost a question; the rest are free.
 enum PlanStep: Codable, Sendable, Hashable {
+    /// Light this room's lamp (decision D26). Nothing in a dark room can be taken, and no container in it
+    /// opens, until this is done; it is free and done once.
+    case light(room: String)
     /// Take every untaken item lying in this room.
     case search(room: String)
     /// Open this container (in this room) and take what is inside.
@@ -25,7 +28,7 @@ enum PlanStep: Codable, Sendable, Hashable {
     var costsQuestion: Bool {
         switch self {
         case .ask, .warmUp, .present: true
-        case .search, .open, .pin, .accuse: false
+        case .light, .search, .open, .pin, .accuse: false
         }
     }
 
@@ -33,7 +36,7 @@ enum PlanStep: Codable, Sendable, Hashable {
     var suspect: SuspectID? {
         switch self {
         case .ask(let id, _), .warmUp(let id, _), .present(_, let id), .pin(let id, _): id
-        case .search, .open, .accuse: nil
+        case .light, .search, .open, .accuse: nil
         }
     }
 }
@@ -52,12 +55,16 @@ enum SolutionPlanner {
     ///   - evidenceRooms: the room of every item still to be found (staging, or the layout's evidenceRoom).
     ///     An untaken item with no room cannot be found.
     ///   - containers: the container hiding each concealed item.
+    ///   - darkRooms: the rooms (as named in `evidenceRooms`) whose lamp is not lit yet (D26). The plan
+    ///     lights each one, for free, before the first thing it takes there. A lamp is a step, so of two
+    ///     routes that cost the same questions the one with fewer lamps to light wins.
     static func plan(caseFile: CaseFile, state: GameState, minds: [SuspectID: MindSnapshot],
-                     evidenceRooms: [EvidenceID: String], containers: [EvidenceID: String] = [:]) -> [PlanStep]? {
+                     evidenceRooms: [EvidenceID: String], containers: [EvidenceID: String] = [:],
+                     darkRooms: Set<String> = []) -> [PlanStep]? {
         guard state.verdict == nil else { return [] }
         let start = PlannerStart(caseFile: caseFile, state: state, minds: minds, findable: Set(evidenceRooms.keys))
         var sim = Simulation(caseFile: caseFile, state: state, minds: minds,
-                             evidenceRooms: evidenceRooms, containers: containers)
+                             evidenceRooms: evidenceRooms, containers: containers, darkRooms: darkRooms)
         sim.budget = state.questionsLeft
         return best(caseFile: caseFile, start: start, simulation: sim)
     }
@@ -65,9 +72,9 @@ enum SolutionPlanner {
     /// The plan for a fresh game in which every item in `evidenceRooms` can be found. The validator's
     /// cheapest solution is `cost(of:)` of this plan.
     static func plan(caseFile: CaseFile, evidenceRooms: [EvidenceID: String],
-                     containers: [EvidenceID: String] = [:]) -> [PlanStep]? {
+                     containers: [EvidenceID: String] = [:], darkRooms: Set<String> = []) -> [PlanStep]? {
         plan(caseFile: caseFile, state: GameState(caseFile: caseFile), minds: [:],
-             evidenceRooms: evidenceRooms, containers: containers)
+             evidenceRooms: evidenceRooms, containers: containers, darkRooms: darkRooms)
     }
 
     /// Questions the plan uses (asks, warm-ups and presentations).
@@ -171,6 +178,8 @@ private struct Simulation {
     let matcher: TopicMatcher
     let evidenceRooms: [EvidenceID: String]
     let containers: [EvidenceID: String]
+    /// Rooms whose lamp is still unlit; a room leaves the set when the plan lights it.
+    var darkRooms: Set<String>
     var costs: [Proof: QuestionCost] = [:]
     var budget: [SuspectID: Int] = [:]
 
@@ -185,8 +194,9 @@ private struct Simulation {
     var steps: [PlanStep] = []
 
     init(caseFile: CaseFile, state: GameState, minds: [SuspectID: MindSnapshot],
-         evidenceRooms: [EvidenceID: String], containers: [EvidenceID: String]) {
+         evidenceRooms: [EvidenceID: String], containers: [EvidenceID: String], darkRooms: Set<String> = []) {
         self.caseFile = caseFile
+        self.darkRooms = darkRooms
         suspects = Dictionary(caseFile.suspects.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var owners: [MemoryID: SuspectID] = [:]
         for suspect in caseFile.suspects { for memory in suspect.memories { owners[memory.id] = owners[memory.id] ?? suspect.id } }
@@ -219,9 +229,15 @@ private struct Simulation {
         used.allSatisfy { suspect, count in count <= (budget[suspect] ?? 0) }
     }
 
-    /// Search and open steps first (free, and they depend on nothing), then the rest in order, then accuse.
+    /// Light, search and open steps first (free, and they depend on nothing but each other's order: a room is
+    /// lit before anything is taken from it), then the rest in order, then accuse.
     func finishedSteps() -> [PlanStep] {
-        let finds = steps.filter { if case .search = $0 { true } else if case .open = $0 { true } else { false } }
+        let finds = steps.filter {
+            switch $0 {
+            case .light, .search, .open: true
+            default: false
+            }
+        }
         return finds + steps.filter { !finds.contains($0) } + [.accuse]
     }
 
@@ -268,6 +284,7 @@ private struct Simulation {
         switch proof {
         case .evidence(let id):
             guard let room = evidenceRooms[id] else { return false }
+            if darkRooms.remove(room) != nil { emit(.light(room: room)) }
             if let container = containers[id] {
                 emit(.open(container: container, room: room))
                 collected.formUnion(containers.filter { $0.value == container }.map(\.key))
@@ -424,7 +441,7 @@ private struct Simulation {
 
     private mutating func emit(_ step: PlanStep) {
         switch step {
-        case .search, .open:
+        case .light, .search, .open:
             if steps.contains(step) { return }
         default: break
         }

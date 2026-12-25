@@ -16,6 +16,8 @@ struct DioramaSpec: Sendable {
     var evidence: [EvidencePlacement]
     var prize: PrizeSpec
     var briefingRoom: RoomID
+    /// Rooms that start unlit (decision D26). Each needs a room lamp: the player lights it with a tap.
+    var darkRooms: [RoomID] = []
 }
 
 /// The only bespoke geometry per case, built by the case's own function (about 150 lines).

@@ -30,6 +30,7 @@ struct SceneDirector: Sendable {
         FaceToFaceDirector.direct(input, layout: layout, into: &snapshot)
         DeviceDirector.direct(input, layout: layout, into: &snapshot)
         TutorialDirector.direct(input, layout: layout, into: &snapshot)
+        DarkRoomsDirector.direct(input, layout: layout, into: &snapshot)
         return snapshot
     }
 

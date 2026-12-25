@@ -367,7 +367,8 @@ final class GameStore {
     /// Opens the close-up of a piece of evidence. Does not collect it (product decision 8.4.2).
     func examine(_ evidence: EvidenceID) {
         guard phase == .investigation, state?.verdict == nil,
-              caseFile?.evidence.contains(where: { $0.id == evidence }) == true
+              caseFile?.evidence.contains(where: { $0.id == evidence }) == true,
+              !isInTheDark(.evidence(evidence))
         else { return }
         selectedSuspect = nil
         examining = evidence
@@ -378,6 +379,7 @@ final class GameStore {
     func take(_ evidence: EvidenceID) {
         guard phase == .investigation, state?.verdict == nil,
               caseFile?.evidence.contains(where: { $0.id == evidence }) == true,
+              !isInTheDark(.evidence(evidence)),
               state?.collect(evidence) != nil
         else { return }
         emit(.evidenceTaken(evidence))
@@ -403,7 +405,7 @@ final class GameStore {
 
     /// Opens a container in the diorama (a drawer, a lid, a coat). Opening twice does nothing.
     func open(container: String) {
-        guard phase == .investigation, state?.verdict == nil else { return }
+        guard phase == .investigation, state?.verdict == nil, !isInTheDark(.container(container)) else { return }
         if let layout = sceneLayout, !layout.containers.isEmpty, layout.containers[container] == nil { return }
         guard opened.insert(container).inserted else { return }
         if let room = sceneLayout?.containerRoom[container] { follow(room) }

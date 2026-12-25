@@ -328,7 +328,13 @@ import simd
         } else {
             hits = pureHits(origin: ray.origin, direction: ray.direction)
         }
-        return Self.resolve(hits: hits, snap: snapCandidate(near: point))
+        // An item or a container in a dark room is out of reach (D26): the tap falls through to its room.
+        return Self.resolve(hits: hits.filter { !isInTheDark($0) }, snap: snapCandidate(near: point))
+    }
+
+    private func isInTheDark(_ target: SceneTarget) -> Bool {
+        guard let dark = snapshot?.dark, !dark.isEmpty else { return false }
+        return DarkRoomsDirector.darkRoom(of: target, dark: dark, layout: layout) != nil
     }
 
     /// Hit order: nearest suspect or evidence; else the snap candidate; else the nearest container, the other
@@ -362,7 +368,8 @@ import simd
             case .suspect, .evidence, .container: break
             default: continue
             }
-            guard entity.isEnabledInHierarchy, let p = camera.project(entity.position(relativeTo: nil), viewSize: viewSize) else { continue }
+            guard entity.isEnabledInHierarchy, !isInTheDark(target),
+                  let p = camera.project(entity.position(relativeTo: nil), viewSize: viewSize) else { continue }
             let d = simd_distance(p, point)
             if d <= Self.snapRadius, d < (best?.1 ?? .infinity) { best = (target, d) }
         }

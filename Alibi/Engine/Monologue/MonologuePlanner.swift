@@ -140,10 +140,23 @@ struct MonologueBrief: Sendable, Hashable {
     /// One line per notebook entry, newest last, clipped. Only text the player can already read.
     var notebook: [String]
     var lead: MonologueLead
+    /// The next thing to take lies in this room and its lamp is not lit (decision D26). The lead then names
+    /// the room at most, never the item, and the thought's pointer is the Sergeant's own line.
+    var darkRoom: String?
     var strength: HintStrength { lead.strength }
     /// Every line given to the voice, for grounding checks on generated text.
     var sourceText: String {
         ([caseTitle] + notebook + [lead.plainText]).joined(separator: "\n")
+    }
+
+    /// The thought as the player reads it. While a dark room is in the way, the pointer says so in fixed
+    /// words whatever the voice made of the lead; otherwise the thought is the voice's.
+    func settled(_ thought: MonologueThought) -> MonologueThought {
+        guard let darkRoom else { return thought }
+        var thought = thought
+        thought.nudge = MonologuePlanner.darkRoomLine(darkRoom)
+        thought.darkRoom = darkRoom
+        return thought
     }
 }
 
@@ -157,6 +170,8 @@ struct MonologueThought: Sendable, Hashable, Identifiable {
     var nudge: String
     var lead: MonologueLead
     var origin: Origin
+    /// Set when the thought only says that this room is still dark (D26): thinking harder would say it again.
+    var darkRoom: String?
     var strength: HintStrength { lead.strength }
 }
 
@@ -172,11 +187,30 @@ enum MonologuePlanner {
 
     /// The brief for a thought of `strength`. `rooms` gives the room title for each item, from the diorama's
     /// layout; without it directions speak of "the rooms". `minds` gives rapport for guarded memories (SF1).
+    /// `darkRooms` gives the room title for each item that lies in a room still dark (D26).
     static func brief(caseFile: CaseFile, state: GameState, strength: HintStrength = .nudge,
-                      rooms: [EvidenceID: String] = [:], minds: [SuspectID: MindSnapshot] = [:]) -> MonologueBrief {
-        MonologueBrief(caseTitle: caseFile.title,
-                       notebook: notebookLines(caseFile: caseFile, state: state),
-                       lead: lead(caseFile: caseFile, state: state, strength: strength, rooms: rooms, minds: minds))
+                      rooms: [EvidenceID: String] = [:], minds: [SuspectID: MindSnapshot] = [:],
+                      darkRooms: [EvidenceID: String] = [:]) -> MonologueBrief {
+        let notebook = notebookLines(caseFile: caseFile, state: state)
+        if let room = HintRoute.darkRoomAhead(caseFile: caseFile, state: state, minds: minds, darkRooms: darkRooms) {
+            return MonologueBrief(caseTitle: caseFile.title, notebook: notebook,
+                                  lead: darkRoomLead(room, strength: strength), darkRoom: room)
+        }
+        return MonologueBrief(caseTitle: caseFile.title, notebook: notebook,
+                              lead: lead(caseFile: caseFile, state: state, strength: strength, rooms: rooms, minds: minds))
+    }
+
+    // MARK: Dark rooms (D26)
+
+    /// What the Sergeant says while the next item lies in a dark room. He never points at the item.
+    static func darkRoomLine(_ room: String) -> String {
+        "\(capitalizedFirst("the \(room)")) is still dark. Light its lamp first."
+    }
+
+    /// The lead behind that line, for the voice's recap and the "go to" button: a nudge names nothing, and
+    /// anything stronger names the room. It is never an answer, so asking for one here costs a direction.
+    static func darkRoomLead(_ room: String, strength: HintStrength) -> MonologueLead {
+        strength == .nudge ? .lookAgain : .searchRoom(room: room)
     }
 
     // MARK: Notebook recap

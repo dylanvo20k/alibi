@@ -8,4 +8,5 @@ struct FeatureSceneInput: Sendable {
     var faceToFace = FaceToFaceSceneInput()      // INT
     var device = DeviceSceneInput()              // DEV
     var tutorial = TutorialSceneInput()          // UI
+    var darkRooms = DarkRoomsSceneInput()        // dark rooms (D26)
 }

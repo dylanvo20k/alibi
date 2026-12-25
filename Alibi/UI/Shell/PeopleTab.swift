@@ -7,6 +7,20 @@ struct PeopleTab: View {
     @State private var expanded: Set<RoomID> = []
 
     var body: some View {
+        ScrollViewReader { proxy in
+            list
+                #if DEBUG
+                // `-AlibiPeopleScroll <room>`: brings that room's row into view, for screenshots of the list.
+                .task {
+                    guard let room = UserDefaults.standard.string(forKey: "AlibiPeopleScroll") else { return }
+                    try? await Task.sleep(for: .milliseconds(900))
+                    proxy.scrollTo(RoomID(room), anchor: .center)
+                }
+                #endif
+        }
+    }
+
+    private var list: some View {
         List {
             Section {
                 ForEach(store.suspects) { suspect in
@@ -30,8 +44,13 @@ struct PeopleTab: View {
                             EvidenceSearchRow(evidence: item)
                         }
                     }
-                    ForEach(group.rooms.filter(hasEvidence), id: \.self) { room in
-                        roomRow(room)
+                    let dark = store.features.darkRooms.dark(in: store)
+                    ForEach(group.rooms.filter { hasEvidence($0) || dark.contains($0) }, id: \.self) { room in
+                        if dark.contains(room) {
+                            DarkRoomRow(room: room)
+                        } else {
+                            roomRow(room)
+                        }
                     }
                 } header: {
                     Text(group.wing.map { "Search the \($0.displayName(in: store.sceneLayout))" } ?? "Search the rooms")

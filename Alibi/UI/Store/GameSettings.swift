@@ -12,12 +12,17 @@ struct GameSettings: Codable, Sendable, Equatable {
     /// Hold to ask out loud (SF7). Off until the player turns it on (D10).
     var voiceQuestions = false
     var tutorialCompleted = false
+    /// The player has lit the lamp of a dark room at least once (D26): the line that explains dark rooms is
+    /// not shown again.
+    var lampLit = false
 
-    init(hints: Bool = true, readMyTone: Bool = true, voiceQuestions: Bool = false, tutorialCompleted: Bool = false) {
+    init(hints: Bool = true, readMyTone: Bool = true, voiceQuestions: Bool = false, tutorialCompleted: Bool = false,
+         lampLit: Bool = false) {
         self.hints = hints
         self.readMyTone = readMyTone
         self.voiceQuestions = voiceQuestions
         self.tutorialCompleted = tutorialCompleted
+        self.lampLit = lampLit
     }
 
     /// Tolerant: a key missing from an older stored value takes its default instead of failing the whole value.
@@ -29,6 +34,7 @@ struct GameSettings: Codable, Sendable, Equatable {
         voiceQuestions = try container.decodeIfPresent(Bool.self, forKey: .voiceQuestions) ?? defaults.voiceQuestions
         tutorialCompleted = try container.decodeIfPresent(Bool.self, forKey: .tutorialCompleted)
             ?? defaults.tutorialCompleted
+        lampLit = try container.decodeIfPresent(Bool.self, forKey: .lampLit) ?? defaults.lampLit
     }
 }
 

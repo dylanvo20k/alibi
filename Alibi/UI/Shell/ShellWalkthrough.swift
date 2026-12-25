@@ -165,6 +165,10 @@ enum ShellWalkthrough {
         switch move.move {
         case "take":
             let id = EvidenceID(rawValue: try required(move.evidence, "evidence"))
+            if let room = store.features.darkRooms.darkRoom(of: .evidence(id), in: store) {
+                store.handleSceneTap(.room(room))
+                emit("light \(room.rawValue)")
+            }
             if let container = file.staging.containers[id.rawValue] { store.open(container: container) }
             store.handleSceneTap(.evidence(id))
             store.take(id)

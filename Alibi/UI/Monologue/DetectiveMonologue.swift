@@ -55,7 +55,8 @@ final class DetectiveMonologue {
         else { return }
         lane = (store.generations, claim)
         let brief = MonologuePlanner.brief(caseFile: caseFile, state: state, strength: strength,
-                                           rooms: Self.rooms(in: store), minds: store.mindSnapshots)
+                                           rooms: Self.rooms(in: store), minds: store.mindSnapshots,
+                                           darkRooms: store.features.darkRooms.darkRoomTitles(in: store))
         let voice = makeVoice(store.mode, caseFile)
         let number = state.hints.used + 1
         isThinking = true
@@ -67,7 +68,7 @@ final class DetectiveMonologue {
             self.activeThought = nil
             guard let store, store.takeHint(brief.strength) != nil else { return }
             store.emit(.hintTaken(brief.strength))
-            self.thought = result
+            self.thought = brief.settled(result)
         }
     }
 

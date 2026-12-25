@@ -65,8 +65,12 @@ extension GameStore {
             out[.evidence(evidence.id)] = .init(label: evidence.title,
                                                 value: room(of: .evidence(evidence.id)).map(roomTitle) ?? "")
         }
+        let dark = features.darkRooms.dark(in: self)
         for room in sceneLayout?.orderedRooms ?? [] {
-            out[.room(room)] = .init(label: roomTitle(room), value: "")
+            // The stage has no hint of its own: a dark room says so in its label, and its value is the hint.
+            out[.room(room)] = dark.contains(room)
+                ? .init(label: "\(roomTitle(room)), dark", value: "Double tap to light the lamp.")
+                : .init(label: roomTitle(room), value: "")
         }
         return out
     }
@@ -104,6 +108,9 @@ extension GameStore {
             if case .suspect(let id) = target, suspect(id) != nil { accusationCulprit = id }
             return
         }
+        // A tap on a dark room, or on anything of its that is out of reach, lights its lamp (D26).
+        if case .room(let room) = target, features.darkRooms.isDark(room, in: self) { return lightLamp(in: room) }
+        if let room = features.darkRooms.darkRoom(of: target, in: self) { return lightLamp(in: room) }
         switch target {
         case .suspect(let id):
             select(id)

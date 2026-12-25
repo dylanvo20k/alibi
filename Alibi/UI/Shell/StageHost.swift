@@ -100,7 +100,7 @@ struct StageHost: View {
     private var stageSnapshot: SceneSnapshot {
         // Director, then overheard staging, then the rewind override.
         let staged = store.stagedSceneSnapshot
-        return isRewinding ? RewindFeature.snapshot(staged) : staged
+        return isRewinding ? DarkRoomsDirector.lit(RewindFeature.snapshot(staged)) : staged
     }
 
     private var rewindFrame: RewindFrame? {
@@ -147,9 +147,10 @@ struct StageHost: View {
                         min(floating, full.height * homeLimit))
         let rewindBar = isRewinding ? rewindBarHeight + 4 : 0
         let wordmark = home && !homeCardBeside && desk.screen == .title ? wordmarkHeight : 0
-        // While a tutorial tip is up, shots frame below the HUD so the tip never covers the subject.
+        // While a tutorial tip or the line about dark rooms is up, shots frame below the HUD so it never covers
+        // the subject.
         let coaching = !isRewinding && store.phase == .investigation && !store.accusationOpen
-            && store.features.meta.step(caseFile: store.caseFile) != nil ? hudHeight + 8 : 0
+            && (store.features.meta.step(caseFile: store.caseFile) != nil || store.showsDarkRoomsTip) ? hudHeight + 8 : 0
         return StageCoverage.compute(size: full, topInset: insets.top + rewindBar + wordmark + coaching,
                                      bottomPanel: panel, occlusions: occlusions)
     }
