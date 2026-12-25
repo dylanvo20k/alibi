@@ -46,7 +46,8 @@ final class DetectiveMonologue {
 
     /// Thinks aloud about the current notebook. The generation runs on the store's serial lane as background
     /// work: a question or the judge preempts it, and a preempted thought costs nothing. The hint is recorded
-    /// in `GameState` only when the thought arrives.
+    /// in `GameState` only when the thought arrives, and not at all when it can only say that a room is still
+    /// dark (decision D35).
     func think(in store: GameStore, strength: HintStrength = .nudge) {
         guard canThink(in: store), let caseFile = store.caseFile, let state = store.state else { return }
         let token = generation
@@ -66,8 +67,12 @@ final class DetectiveMonologue {
             self.release()
             self.isThinking = false
             self.activeThought = nil
-            guard let store, store.takeHint(brief.strength) != nil else { return }
-            store.emit(.hintTaken(brief.strength))
+            guard let store else { return }
+            // A thought that only says a room is still dark is free (decision D35): nothing is spent or recorded.
+            if !brief.isFree {
+                guard store.takeHint(brief.strength) != nil else { return }
+                store.emit(.hintTaken(brief.strength))
+            }
             self.thought = brief.settled(result)
         }
     }

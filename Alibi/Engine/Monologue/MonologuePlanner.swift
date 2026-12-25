@@ -143,6 +143,9 @@ struct MonologueBrief: Sendable, Hashable {
     /// The next thing to take lies in this room and its lamp is not lit (decision D26). The lead then names
     /// the room at most, never the item, and the thought's pointer is the Sergeant's own line.
     var darkRoom: String?
+    /// A thought that can only say a room is still dark does not use one of the case's thoughts (decision
+    /// D35): lighting a lamp is free, so being told to is too.
+    var isFree: Bool { darkRoom != nil }
     var strength: HintStrength { lead.strength }
     /// Every line given to the voice, for grounding checks on generated text.
     var sourceText: String {
@@ -208,7 +211,7 @@ enum MonologuePlanner {
     }
 
     /// The lead behind that line, for the voice's recap and the "go to" button: a nudge names nothing, and
-    /// anything stronger names the room. It is never an answer, so asking for one here costs a direction.
+    /// anything stronger names the room. It is never an answer, and the thought is free (`MonologueBrief.isFree`).
     static func darkRoomLead(_ room: String, strength: HintStrength) -> MonologueLead {
         strength == .nudge ? .lookAgain : .searchRoom(room: room)
     }
