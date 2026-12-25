@@ -5,6 +5,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(FrontDesk.self) private var desk
+    @Environment(GameStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     /// Pushed from the pause menu: no Done button of its own.
     var isPushed = false
@@ -59,7 +60,7 @@ struct SettingsView: View {
 
             Section {
                 LabeledContent("Version", value: SettingsCopy.version(Bundle.main))
-                Text(SettingsCopy.privacyLine)
+                Text(SettingsCopy.privacyLine(mode: store.mode))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 Link(destination: SettingsCopy.privacyURL) {
@@ -142,6 +143,16 @@ enum SettingsCopy {
     static let privacyURL = URL(string: "https://dylanvo20k.github.io/alibi/privacy.html")!
     static let supportURL = URL(string: "https://dylanvo20k.github.io/alibi/support.html")!
     static let privacyLine = "Suspects are performed by the on-device model. Nothing you type leaves this iPhone."
+    static let privacyPromise = "Nothing you type leaves this iPhone."
+
+    /// Who plays the suspects, then the privacy promise. A scripted run says so in the title's own words,
+    /// so About never claims a model that is not answering.
+    static func privacyLine(mode: AIMode) -> String {
+        switch mode {
+        case .live: privacyLine
+        case .scripted(let reason): ModeNoticeView.message(for: reason) + " " + privacyPromise
+        }
+    }
 
     static func version(_ bundle: Bundle) -> String {
         let short = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
