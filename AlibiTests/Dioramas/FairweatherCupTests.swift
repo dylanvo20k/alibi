@@ -527,6 +527,7 @@ import Testing
         }
         #expect(towerTop > lowTop + 7, "tower \(towerTop) over roofs \(lowTop)")
         #expect(towerTop > E.towerTop + 1, "the cupola rises over the lantern")
+        #expect(abs(layout.bounds.center.y + layout.bounds.size.y / 2 - E.lanternTop) < 0.05, "the rod's tip is the top")
         #expect(right > E.towerRight + E.skin + 0.4, "the gallery stands out from the tower")
         #expect(left < E.columns[0] - 1, "the sea lies beyond the seaward end")
         // Tall, not wide: what the wide shots frame is taller than it is wide.

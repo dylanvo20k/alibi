@@ -62,9 +62,9 @@ other pair.
 |---|---|---|---|---|---|
 | Lantern Room (`lanternRoom`) | c2 s3 | Lens pedestal with the drum lens in its cage, the standby burner (pressure tank, pump, gauge, feed pipe), lattice glazing on three sides, the hatch with its kerb and rail | Hand lantern on a hook, back wall | none | `heaving-line` (bespoke coil with a gilt weight), a decoy |
 | Watch Room (`watchRoom`) | c2 s2 | Table, keeper's desk with pigeonholes and charts under the seaward window, stool, barometer, long glass on a tripod, ladder | Desk lamp | Silas Marrow | `travelling-case` (bespoke oak case, open and empty; the prize's home), `watch-log` (register) |
-| Quarters (`quarters`) | c2 s1 | Two-tier bunks end-on (the top one unslept in, blanket folded square), the Commodore's cot, the keepers' dry oilskins on pegs, cabin trunk, valise, hat box, ladder | Pendant | Commodore Fane | `fuse-link` (bespoke) in the instrument case on the trunk, `rider` (envelope), a decoy |
+| Quarters (`quarters`) | c2 s1 | Two-tier bunks end-on (the top one unslept in, blanket folded square), the Commodore's cot, the keepers' dry oilskins on pegs, cabin trunk, valise, hat box, ladder | Sconce on the back wall | Commodore Fane | `fuse-link` (bespoke) in the instrument case on the trunk, `rider` (envelope), a decoy |
 | Lamp Store (`lampStore`) | c2 s0 | Switchboard on the back wall with its door open and one fuse carrier gone, store shelves, counter, generating set, oil drum, ladder; doorway to the kitchen | Hand lantern on a hook, beside the switchboard | none | `store-ledger` (ledger) on the counter, `switchboard` (bespoke cut-out, thrown open) on the board's ledge |
-| Kitchen (`kitchen`) | c1 s0 | Range with its fire in and its flue to the chimney, the wet Commission oilskin on its peg with a puddle under it, table with the engineer's readings, stool, plate shelf, coal scuttle, window; door to the boathouse | Pendant over the table | Ines Calder | `key-tag` (key tag) in the oilskin's pocket, `report` (bespoke typed sheaf) in the satchel under the table |
+| Kitchen (`kitchen`) | c1 s0 | Range with its fire in and its flue to the chimney, the wet Commission oilskin on its peg with a puddle under it, table with the engineer's readings, stool, plate shelf, coal scuttle, window; the door to the boathouse, open flat against the wall | Pendant over the table | Ines Calder | `key-tag` (key tag) in the oilskin's pocket, `report` (bespoke typed sheaf) in the satchel under the table |
 | Boathouse (`boathouse`) | c0 s0 | Open at its seaward end; the slip with the tender hauled out and chocked (canvas patch on her port bow, oars shipped), the winch with its handle shipped, the lifebuoy locker with a buoy on the wall above it, oars on brackets, rope, a keeper's shuttered lantern on the boards | Hand lantern on a hook, back wall | Wynn Tolley | `winch-tally` (bespoke slate) on the winch |
 
 Every tower room below the lantern has a ladder in its back right corner and a sash window in the outer wall;
@@ -150,8 +150,10 @@ stays reserved: nothing in the dressing or the envelope is brass.
   authored pose; while the stage is frozen (a pause, a screenshot) it stops where it is.
 - **The low roofs**: sea-green slates over the kitchen with the range's whitewashed chimney; tarred boards with
   battens over the boathouse, carried at the open end on two posts and a beam, the slip door slid back. Both
-  roofs are dark on purpose: the selection spot hangs over the figure it lights and has no shadow, so a pale
-  roof over a ground-floor figure showed a white disc.
+  roofs are dark and stop 1.2 m short of the open front (`roofCut`), with a whitewashed cut face: the selection
+  spot hangs above and in front of the figure it lights and casts no shadow, so a roof over the front of a
+  ground-floor room caught a white disc of it. Calder stands far enough forward for the spot to fall into the
+  kitchen.
 - **Sea and rock**: a block of sea 1.75 m beyond the wing's seaward end, from the plinth's base to just under
   the boathouse floor, with swells, foam and spray; the slip's stone ramp and rails run down into it. Tumbled
   black rock either side of the slip, along the back and round the tower's foot.
@@ -206,6 +208,17 @@ section 12.
 `ShotPlanner` is unchanged: the tall wing passes the existing framing tests and the new D25 test as it is, so
 the other five cases' shots are the same by construction. The new test in `ShotPlannerKitTests` covers every
 catalog diorama that has a tall wing.
+
+### Close-ups
+
+Three things were moved after looking at the close-ups, and should stay where they are:
+
+- Nobody stands on the line from the front to an item. The rider lies on the left half of the cot and the
+  Commodore stands to the right of it; before that the rider's close-up looked out of the Commodore's head.
+- Nothing hangs in the room where a close-up's camera backs up to: the quarters' lamp is a sconce on the wall,
+  and the yard door stands open flat against the partition.
+- Nothing tall stands between the front and something on the back wall: the engine's exhaust runs to the side
+  wall at 1.3 m, clear of the switchboard.
 
 ## 12. Measurements
 

@@ -876,11 +876,9 @@ enum FairweatherCupProps {
     /// The tender, hauled out and chocked on the slip, her bow to the sea (the prop's -X) and her port side to
     /// the front: a white clinker boat with a sea-green sheer strake, oak thwarts, her oars shipped inside and a
     /// grey canvas patch battened over the port bow. Her keel is `tenderKeel` above the slip.
-    static let tenderLength: Float = 2.4
-    static let tenderBeam: Float = 0.94
     static let tenderKeel: Float = 0.14
     static let tenderSheer: Float = 0.6
-    /// Half the plan outline from the transom to the stem, as (x, half beam).
+    /// Half the plan outline from the transom to the stem, as (x, half beam): 2.4 m long, 0.94 m in the beam.
     static let tenderHalf: [SIMD2<Float>] = [[1.05, 0.38], [0.6, 0.46], [0.0, 0.47], [-0.55, 0.38], [-1.0, 0.2], [-1.35, 0]]
     static func tender() -> Parts {
         var p = Parts()

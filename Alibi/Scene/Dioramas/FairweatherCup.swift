@@ -165,7 +165,7 @@ enum FairweatherCupDiorama {
     static let trunkYaw: Float = 8
     static let instrumentCaseAt = trunkAt + [0, Props.trunkTop, 0]
     static let fuseLinkAt = instrumentCaseAt + MeshMath.rotation(yaw: trunkYaw).act([0.09, Props.instrumentCaseFloor, 0.02])
-    static let faneAt = SIMD3<Float>(0.7, 0, -0.45)
+    static let faneAt = SIMD3<Float>(0.95, 0, -0.3)
 
     /// The keepers' bunks end-on at the left (the top one unslept in, its blanket folded square), the Commodore's
     /// cot under the dry oilskins, and the baggage by the front with the Commission's instrument case on the trunk.
@@ -192,8 +192,9 @@ enum FairweatherCupDiorama {
                 PropPlacement(parts: Props.hatBox(), at: [0.02, 0, 1.25]),
                 towerLadder(),
             ],
-            lamp: LampPlacement(lamp: PropBuilder.pendant(ceiling: RoomBuilder.height, drop: 0.55, shadeRadius: 0.22),
-                                at: [-0.15, 0, 0.5], intensity: lampIntensity),
+            // A sconce on the wall, not a pendant: a lamp hanging in the room stood in the corner of the close-ups
+            // of the rider and the instrument case when the camera pulled back under the ceiling.
+            lamp: LampPlacement(lamp: PropBuilder.sconce(), at: [0.84, 2.05, back], intensity: lampIntensity),
             anchors: ["figure": faneAt, "evidence0": fuseLinkAt, "evidence1": riderAt])
     }
 
@@ -266,8 +267,9 @@ enum FairweatherCupDiorama {
                 PropPlacement(parts: Props.kitchenTable(), at: kitchenTableAt),
                 satchel,
                 PropPlacement(parts: Props.stool(), at: kitchenTableAt + [0.1, 0, -0.62]),
-                PropPlacement(parts: Props.plankDoor(width: yardDoor.width, height: yardDoor.height, ajar: 24),
-                              at: [-half - partition / 2, 0, yardDoor.center + yardDoor.width / 2], yawDegrees: 90),
+                // The yard door, open flat against the partition behind its doorway, out of every close-up.
+                PropPlacement(parts: Props.plankDoor(width: yardDoor.width, height: yardDoor.height, ajar: -176),
+                              at: [-half + 0.03, 0, yardDoor.center - yardDoor.width / 2], yawDegrees: -90),
             ],
             lamp: LampPlacement(lamp: PropBuilder.pendant(ceiling: RoomBuilder.height, drop: 0.6), at: kitchenTableAt,
                                 intensity: lampIntensity),

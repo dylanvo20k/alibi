@@ -241,6 +241,7 @@ enum FairweatherCupEnvelope {
     // MARK: The lantern
 
     static let cupolaBase: Float = towerTop + 0.16
+    /// The tip of the lightning rod: the highest point of the model.
     static var lanternTop: Float { cupolaBase + cupolaRise + 0.75 }
 
     /// Glass in the lantern's three panes, the roof plate, and the lead cupola with its ball vent and rod.
