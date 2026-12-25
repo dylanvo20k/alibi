@@ -18,9 +18,10 @@ Status on 2026-12-25, after the first round of work on this list.
 
 - [x] Cases 1 to 5, each with its own diorama and a three-star walkthrough (`docs/FULL-GAME-REPORT.md`).
 - [x] Daily Cold Case with a seven-day shelf.
-- [ ] Case 6, The Fairweather Cup. Content done (`docs/specs/CASE-fairweather-cup.md`); open: the diorama
-      (D25) and dark rooms (D26).
-- [ ] Case 7, the newspaper printing house: content, diorama, torn evidence (D17).
+- [ ] Case 6, The Fairweather Cup. Content and diorama done and the case is playable
+      (`docs/specs/CASE-fairweather-cup.md`, `docs/specs/DIO-fairweather.md`); open: its three dark rooms
+      switched on (D26), a storm sky with no moon, five draws of headroom.
+- [ ] Case 7, The Ludgate Negative, at the Ludgate Print Works: content, diorama, torn evidence (D17, D33).
 - [ ] Case 8, the station house finale: content, diorama, working alone (D17).
 - [ ] Cold Case locations for the three new settings (stretch; cut first if time runs short).
 
@@ -32,11 +33,19 @@ Status on 2026-12-25, after the first round of work on this list.
 - [x] Tests and in-memory runs never write into the app's own Application Support (D23).
 - [x] Cold Case log: a verdict recorded during a refresh is kept; Reset Progress clears it (D22).
 - [x] Scripts make their own simulators (D20).
-- [ ] **P1: a live suspect whose session fails once answers from the fallback for the rest of the case.**
-      Seen in a live walkthrough of case 2; the failed session is kept and fails again at once every turn.
-- [ ] P2: the two commendations that need the whole campaign cannot be earned while case 6 is bundled but
-      hidden (D28).
-- [ ] The tap-through UI test suite (`PlaythroughUITests`) runs again (D31).
+- [x] A live suspect's failed session is replaced and the turn retried (D32).
+- [x] Campaign-wide rewards and Next Case count playable cases (D28).
+- [x] Case select at the largest text sizes keeps its action in view (D27). Open from it: the stage still
+      frames the diorama for the ordinary 28%.
+- [ ] **P1: on a phone, More > Restart Case never asks, and the case panel is gone until the app is
+      relaunched.** Found by the repaired tap-through tests; `testNavigation` fails on it.
+- [ ] The tap-through UI test suite (`PlaythroughUITests`): four scenarios run again, three pass (D31); the
+      other seven have not been run yet.
+- [ ] Live replies: the prompt's own "Detective: ..." line sometimes appears in the middle of a reply (four
+      of thirteen replies in a live play of case 5), and a model reply sometimes adds a sentence that
+      contradicts the admission before it.
+- [ ] On an iPhone 16 Pro Max the first tap on the question field brought no keyboard straight after a
+      suspect was chosen in the scene (seen by the UI tests only; not yet tried by hand).
 - [ ] In-case panel and chat visual pass, including the largest text sizes.
 - [ ] Scene framing pass over every case: two-wing wide shots (the second wing is cut and sits under the
       Duo's status clock on the title and case select), close-ups and the lineup on all three devices.
@@ -201,3 +210,37 @@ brought up to date and it runs again. Reason: deleting a suite because the scree
 
 Accepted deviations from round 1: on case select the stage may count the card for up to 72% of the height
 when framing (other panels stay at 60%), and the evidence chip carries an accessibility identifier.
+
+### 2026-12-25, during round 2
+
+Accepted so far in round 2: the live-session recovery and the five fixes that went with it, the Gull Rock
+Light diorama (case 6 is playable), and the first half of the dark-rooms work (the mechanic, proved on
+case 1 with two rooms forced dark). The tower stands on 3 m storeys, inside the tall envelope of D25.
+
+**D32. A live suspect who cannot answer falls back to the engine's words, for that case.** A turn that fails
+for an unclassified reason is retried once on a fresh session. If two turns in a row fail that way, the
+suspect answers in the authored words for the rest of the case, exactly as when the model is unavailable;
+questions count and replies can be pinned, so the case stays solvable. Any answer from the model clears the
+count. Reason: one bad session must never strand a suspect, and a model that fails four sessions running is
+not coming back within the case.
+
+**D33. Torn evidence.** An item may be authored as torn into two to four pieces.
+
+- Each piece sits in a different room and is found like any item (it glints, and it may be concealed).
+- A found piece is kept on a "Pieces" strip in the notebook with its own fragment of a description. It is
+  not a notebook entry: it cannot be shown to a suspect, compared or cited.
+- When the last piece is taken the pieces become the whole item, which then behaves like any other.
+- The evidence count on the scene counts the item once, when it is whole. Finding a piece is free, like
+  finding an item, so the validator and the planner treat the whole item as findable from the first second.
+- A decoy is never torn, and a case has at most two torn items.
+- In the case file the pieces are an optional list on the item; files without it load unchanged.
+
+Reason: case 7's new mechanic (D17). The pieces of its torn photograph lie along the route the culprit
+walked, so finding them is itself a deduction.
+
+**D34. Case 7 is *The Ludgate Negative*.** The Ludgate Print Works on the night of a big edition; the only
+glass negative of the front-page photograph is gone from the darkroom. Five suspects, six rooms in one wide
+wing, 4 pips. Its Morning Paper is the paper in the story, *The Ludgate Dispatch*.
+
+**D35. A dark-room hint is free.** When the Sergeant can only say that a room is still dark, it does not use
+one of the case's thoughts. Reason: lighting a lamp is free (D26), so being told to should be too.
