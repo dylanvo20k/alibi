@@ -6,27 +6,46 @@ import SwiftUI
 /// Regular width: the panel half beside the scene.
 struct FrontOfHousePanel: View {
     @Environment(FrontDesk.self) private var desk
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var height: CGFloat = 0
 
+    /// A short panel (the Duo's stacked split) uses the tighter card so the action stays in view.
+    private var short: Bool { height < 560 }
+
     var body: some View {
-        ScrollView {
-            VStack(spacing: 28) {
-                switch desk.screen {
-                case .title:
-                    Wordmark()
-                    TitleMenu()
-                        .frame(maxWidth: 420)
-                case .cases:
-                    // A short panel (the Duo's stacked split) uses the tighter card so the action stays in view.
-                    CaseSelectView(floating: height < 560)
+        Group {
+            if desk.screen == .cases, typeSize.isAccessibilitySize {
+                // The largest text sizes (decision D27): where the case select is taller than the panel its
+                // action stays in view under a scrolling card, instead of the whole panel scrolling it away.
+                ViewThatFits(in: .vertical) {
+                    CaseSelectView(floating: short)
+                        .padding(short ? 16 : 24)
+                        .fixedSize(horizontal: false, vertical: true)
+                    CaseSelectView(floating: short, pinsAction: true)
+                        .padding(short ? 16 : 24)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .transition(.opacity)
+            } else {
+                ScrollView {
+                    VStack(spacing: 28) {
+                        switch desk.screen {
+                        case .title:
+                            Wordmark()
+                            TitleMenu()
+                                .frame(maxWidth: 420)
+                        case .cases:
+                            CaseSelectView(floating: short)
+                        }
+                    }
+                    .padding(short ? 16 : 24)
+                    .frame(maxWidth: .infinity, minHeight: height, alignment: desk.screen == .title ? .center : .top)
+                    .transition(.opacity)
+                }
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .padding(height < 560 ? 16 : 24)
-            .frame(maxWidth: .infinity, minHeight: height, alignment: desk.screen == .title ? .center : .top)
-            .transition(.opacity)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-        .scrollBounceBehavior(.basedOnSize)
         .background(Theme.panel)
     }
 }
@@ -36,6 +55,7 @@ struct FrontOfHousePanel: View {
 struct FloatingFrontOfHouse: View {
     @Environment(FrontDesk.self) private var desk
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Binding var bottomHeight: CGFloat
     @Binding var topHeight: CGFloat
     @Binding var width: CGFloat
@@ -46,6 +66,19 @@ struct FloatingFrontOfHouse: View {
 
     static let sideMargin: CGFloat = 12
     static let bottomMargin: CGFloat = 8
+    /// Space above the wordmark on the title, under the top safe area.
+    static let wordmarkTopPadding: CGFloat = 28
+
+    /// The wordmark as it sits at the top of the title, padding included.
+    static var titleWordmark: some View {
+        Wordmark()
+            .padding(.top, wordmarkTopPadding)
+            .padding(.horizontal, 24)
+    }
+
+    /// How much of the top of the scene the title's wordmark covers, from the measured size of
+    /// `titleWordmark`. That size already holds the padding above the wordmark, so nothing is added to it.
+    static func wordmarkCover(measured size: CGSize) -> CGFloat { size.height }
 
     var body: some View {
         Group {
@@ -62,10 +95,8 @@ struct FloatingFrontOfHouse: View {
         GeometryReader { proxy in
             VStack(spacing: 0) {
                 if desk.screen == .title {
-                    Wordmark()
-                        .padding(.top, 28)
-                        .padding(.horizontal, 24)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height + 28 } action: { topHeight = $0 }
+                    Self.titleWordmark
+                        .onGeometryChange(for: CGFloat.self) { Self.wordmarkCover(measured: $0.size) } action: { topHeight = $0 }
                         .transition(.opacity)
                 }
                 Spacer(minLength: 24)
@@ -92,6 +123,9 @@ struct FloatingFrontOfHouse: View {
     /// The case select over the scene, in the first form that leaves the diorama its share of the screen
     /// (decision D21): the full card and drawer; else a tighter card with the drawer as one row; else that
     /// card scrolling. Once the player opens the past days, the row form is kept and may grow.
+    ///
+    /// At the largest text sizes (decision D27) the last form keeps its header and its action in place and
+    /// scrolls the card between them, so the action is in view however tall the card is.
     @ViewBuilder private var casesCard: some View {
         ViewThatFits(in: .vertical) {
             if !pastDaysOpen {
@@ -102,9 +136,14 @@ struct FloatingFrontOfHouse: View {
             CaseSelectView(floating: true, collapsedDrawer: $pastDaysOpen)
                 .padding(16)
                 .fixedSize(horizontal: false, vertical: true)
-            ScrollView {
-                CaseSelectView(floating: true, collapsedDrawer: $pastDaysOpen)
+            if CaseSelectFit.pinsAction(typeSize) {
+                CaseSelectView(floating: true, collapsedDrawer: $pastDaysOpen, pinsAction: true)
                     .padding(16)
+            } else {
+                ScrollView {
+                    CaseSelectView(floating: true, collapsedDrawer: $pastDaysOpen)
+                        .padding(16)
+                }
             }
         }
     }
@@ -114,7 +153,8 @@ struct FloatingFrontOfHouse: View {
         let insets = proxy.safeAreaInsets
         if pastDaysOpen { return max(proxy.size.height - 24 - Self.bottomMargin, 0) }
         return CaseSelectFit.cardBudget(safeHeight: proxy.size.height, topInset: insets.top, bottomInset: insets.bottom,
-                                        bottomMargin: Self.bottomMargin)
+                                        bottomMargin: Self.bottomMargin,
+                                        clearFraction: CaseSelectFit.clearFraction(for: typeSize))
     }
 
     private var besideLayout: some View {
@@ -166,15 +206,29 @@ private struct HeightCap: Layout {
     }
 }
 
-/// The rule that keeps the staged diorama in view on the case select (decision D21).
+/// The rule that keeps the staged diorama in view on the case select (decision D21), and its exception at
+/// the largest text sizes (decision D27).
 enum CaseSelectFit {
     /// The share of the screen's height that stays clear between the top safe area and the card.
     static let clearFraction: CGFloat = 0.28
+    /// The same share at the accessibility text sizes, where the action comes before the view (decision D27).
+    static let accessibilityClearFraction: CGFloat = 0.15
+    /// The least height the scrolling card keeps between the header and the pinned action.
+    static let minimumScrollingHeight: CGFloat = 96
+
+    /// The share of the screen kept clear above the card at this text size.
+    static func clearFraction(for typeSize: DynamicTypeSize) -> CGFloat {
+        typeSize.isAccessibilitySize ? accessibilityClearFraction : clearFraction
+    }
+
+    /// True at the text sizes where a case select too tall for its place keeps its action pinned under a
+    /// scrolling card. At ordinary sizes it scrolls as a whole, as before.
+    static func pinsAction(_ typeSize: DynamicTypeSize) -> Bool { typeSize.isAccessibilitySize }
 
     /// The tallest the floating card may be so that `clearFraction` of the screen stays clear above it.
     /// `safeHeight` is the height inside the safe area; the insets rebuild the screen's own height.
     static func cardBudget(safeHeight: CGFloat, topInset: CGFloat, bottomInset: CGFloat,
-                           bottomMargin: CGFloat) -> CGFloat {
+                           bottomMargin: CGFloat, clearFraction: CGFloat = CaseSelectFit.clearFraction) -> CGFloat {
         let screen = safeHeight + topInset + bottomInset
         return max(safeHeight - bottomMargin - (screen * clearFraction).rounded(.up), 0)
     }

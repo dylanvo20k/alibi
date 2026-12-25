@@ -45,8 +45,8 @@ struct CaseValidator: Sendable {
 
     /// `validate` plus the authoring rules an author may defer: every genuine item proves something
     /// (`unused:<evidenceID>`), the setting is at most 60 words (`setting-words`), and a campaign case
-    /// (`meta.order` 1...5) matches its row of PLAN-GAME 2.2 (`row:<knob>`). Waivers use the keys of a
-    /// walkthrough's `pending` list.
+    /// (a `meta.order` with a row in `DifficultyRow.campaign`) matches that row (`row:<knob>`). Waivers use
+    /// the keys of a walkthrough's `pending` list.
     func audit(_ caseFile: CaseFile, discoverable: Set<EvidenceID>, waivers: Set<String> = []) -> [String] {
         var errors = validate(caseFile, discoverable: discoverable)
         let playable = errors.isEmpty

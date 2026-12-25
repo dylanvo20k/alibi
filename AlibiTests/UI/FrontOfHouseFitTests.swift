@@ -86,6 +86,111 @@ struct FitDisplay: CustomStringConvertible, Sendable {
         #expect(share >= CaseSelectFit.clearFraction, "\(display): \(share) of the screen stays clear")
     }
 
+    // MARK: The largest text sizes (decision D27)
+
+    static let accessibilitySizes: [DynamicTypeSize] = [.accessibility1, .accessibility2, .accessibility3,
+                                                        .accessibility4, .accessibility5]
+
+    @Test func theActionComesFirstOnlyAtAccessibilitySizes() {
+        #expect(CaseSelectFit.clearFraction == 0.28)
+        #expect(CaseSelectFit.accessibilityClearFraction == 0.15)
+        for size in DynamicTypeSize.allCases {
+            // Nothing changes at ordinary sizes: the same share for the diorama, the same scrolling form.
+            #expect(CaseSelectFit.clearFraction(for: size) == (size.isAccessibilitySize ? 0.15 : 0.28), "\(size)")
+            #expect(CaseSelectFit.pinsAction(size) == size.isAccessibilitySize, "\(size)")
+        }
+        #expect(!CaseSelectFit.pinsAction(.xxxLarge) && CaseSelectFit.pinsAction(.accessibility1))
+    }
+
+    @Test(arguments: [FitDisplay.duoOuter, .phone17e, .proMax])
+    func atAccessibilitySizesTheBudgetLeavesFifteenPercent(_ display: Display) {
+        let ordinary = CaseSelectFit.cardBudget(safeHeight: display.safeHeight, topInset: display.top,
+                                                bottomInset: display.bottom, bottomMargin: 8)
+        let large = CaseSelectFit.cardBudget(safeHeight: display.safeHeight, topInset: display.top,
+                                             bottomInset: display.bottom, bottomMargin: 8,
+                                             clearFraction: CaseSelectFit.clearFraction(for: .accessibility3))
+        #expect(ordinary == CaseSelectFit.cardBudget(safeHeight: display.safeHeight, topInset: display.top,
+                                                     bottomInset: display.bottom, bottomMargin: 8,
+                                                     clearFraction: CaseSelectFit.clearFraction(for: .large)))
+        // The card gains exactly the 13% of the screen the diorama gives up (to the rounding of each).
+        #expect(abs((large - ordinary) - display.screen * 0.13) <= 1, "\(display): \(large - ordinary)")
+        let share = CaseSelectFit.clearShare(cardHeight: large, safeHeight: display.safeHeight, topInset: display.top,
+                                             bottomInset: display.bottom, bottomMargin: 8)
+        #expect(share >= 0.15 && share < 0.155, "\(display): \(share)")
+    }
+
+    /// The header (Back and the title; the star tally scrolls with the card) and the action are what stays
+    /// put around the scrolling card. On every display and at every accessibility size they fit the card's
+    /// budget with the scrolling part's least height to spare, for every kind of action: Open Case, Play
+    /// Again, Resume and the line that says what unlocks the case.
+    @Test(arguments: [FitDisplay.duoOuter, .phone17e, .proMax])
+    func thePinnedActionLeavesTheCardRoomToScroll(_ display: Display) throws {
+        let cases = try UIFixtures.campaign()
+        var progress = ProgressState()
+        progress.record(UIFixtures.result(cases[0].id, stars: 3))
+        let cards = CaseCards.make(cases: cases, progress: progress, hasSave: { $0 == cases[1].id })
+        // Closed (Play Again), a save (Resume), locked (the lock line); a fresh campaign gives Open Case.
+        let fresh = try #require(CaseCards.make(cases: cases, progress: ProgressState(), hasSave: { _ in false }).first)
+        let actions = [fresh] + cards
+        #expect(Set(actions.compactMap(\.actionTitle)) == ["Open Case", "Play Again", "Resume"])
+        #expect(actions.contains { $0.lockLine != nil })
+
+        let padding: CGFloat = 16, gap: CGFloat = 10
+        let inner = display.cardWidth - padding * 2
+        for size in Self.accessibilitySizes {
+            let budget = CaseSelectFit.cardBudget(safeHeight: display.safeHeight, topInset: display.top,
+                                                  bottomInset: display.bottom, bottomMargin: 8,
+                                                  clearFraction: CaseSelectFit.clearFraction(for: size))
+            let header = try height(of: CaseSelectHeader(stars: 0, maximum: 15, back: {}), width: inner, size: size)
+            #expect(header >= 44, "\(display) \(size): the header rendered \(header) pt")
+            // With the tally the header is taller at these sizes on the narrow displays: that is why it scrolls.
+            #expect(try height(of: CaseSelectHeader(stars: 15, maximum: 15, back: {}), width: inner, size: size) >= header)
+            for card in actions {
+                let action = try height(of: CaseActionView(card: card, open: {}), width: inner, size: size)
+                #expect(action >= 44, "\(display) \(size) \(card.id): the action is a full tap target")
+                let pinned = padding * 2 + header + gap + gap + action
+                #expect(pinned + CaseSelectFit.minimumScrollingHeight <= budget,
+                        "\(display) \(size) \(card.id): \(pinned) pinned of \(budget)")
+            }
+        }
+    }
+
+    @Test func theMoreCueShowsExactlyWhileSomethingIsBelow() {
+        // 600 pt of content in a 300 pt window.
+        #expect(MoreCue.hiddenBelow(contentHeight: 600, visibleBottom: 300) == 300)
+        #expect(MoreCue.isShown(hiddenBelow: 300))
+        // Scrolled to the end, or content that fits: nothing below, no cue (a bounce past the end included).
+        #expect(MoreCue.hiddenBelow(contentHeight: 600, visibleBottom: 600) == 0)
+        #expect(MoreCue.hiddenBelow(contentHeight: 600, visibleBottom: 640) == 0)
+        #expect(MoreCue.hiddenBelow(contentHeight: 200, visibleBottom: 300) == 0)
+        #expect(!MoreCue.isShown(hiddenBelow: 0))
+        #expect(!MoreCue.isShown(hiddenBelow: 0.5), "a rounding remainder is not a line of text")
+        #expect(MoreCue.isShown(hiddenBelow: 2), "any part of a line cut off at rest shows the cue")
+        // The button scrolls on by what was visible above the fade, and stops at the end.
+        #expect(MoreCue.nextOffset(from: 0, visibleHeight: 300, hiddenBelow: 300) == 300 - MoreCue.fadeHeight)
+        #expect(MoreCue.nextOffset(from: 256, visibleHeight: 300, hiddenBelow: 44) == 300)
+        #expect(MoreCue.nextOffset(from: 0, visibleHeight: 60, hiddenBelow: 500) == MoreCue.fadeHeight,
+                "a very short window still moves on")
+    }
+
+    // MARK: The title's wordmark
+
+    /// The stage frames the title's diorama under what the wordmark covers. That is the wordmark and the
+    /// space above it, once: the padding is inside the measured view and is not added again.
+    @Test(arguments: [DynamicTypeSize.large, .accessibility3])
+    func theWordmarkCoversItsOwnHeightOnce(_ size: DynamicTypeSize) throws {
+        for display in [FitDisplay.duoOuter, .phone17e, .proMax] {
+            let width = display.cardWidth + 24
+            let bare = try height(of: Wordmark(), width: width - 48, size: size)
+            let block = try height(of: FloatingFrontOfHouse.titleWordmark, width: width, size: size)
+            #expect(bare > 60, "\(display): the wordmark rendered \(bare) pt")
+            #expect(abs(block - (bare + FloatingFrontOfHouse.wordmarkTopPadding)) <= 1, "\(display): \(block) for \(bare)")
+            let cover = FloatingFrontOfHouse.wordmarkCover(measured: CGSize(width: width, height: block))
+            #expect(abs(cover - (bare + FloatingFrontOfHouse.wordmarkTopPadding)) <= 1,
+                    "\(display): covers \(cover) pt, the wordmark is \(bare) pt under \(FloatingFrontOfHouse.wordmarkTopPadding) pt")
+        }
+    }
+
     // MARK: The card's facts
 
     @Test func factsBreakOnlyBetweenFacts() throws {

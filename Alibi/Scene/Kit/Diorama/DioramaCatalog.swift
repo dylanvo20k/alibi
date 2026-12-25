@@ -5,7 +5,7 @@ import Foundation
 
 enum DioramaCatalog {
     /// Campaign cases that have, or will have, an authored diorama.
-    static let caseIDs = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart"]
+    static let caseIDs = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart", "fairweather-cup"]
 
     static func spec(for caseID: String) -> DioramaSpec? {
         switch caseID {
@@ -14,6 +14,7 @@ enum DioramaCatalog {
         case "prompt-book": promptBook()
         case "ghost-orchid": ghostOrchid()
         case "wren-chart": wrenChart()
+        case "fairweather-cup": fairweatherCup()
         default: nil
         }
     }

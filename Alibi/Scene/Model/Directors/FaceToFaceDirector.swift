@@ -91,6 +91,10 @@ enum FaceToFaceStaging {
     static let peakEase: Float = 1.5
     /// The longest a leap may take before the stage cross-fades instead.
     static let maxLeapDuration: Float = 2.6
+    /// The most a leap's control points rise above its ends. A leap of one storey never reaches it (its low end
+    /// pushes 4.8 m), so those are unchanged; in a tall wing (decision D25) a leap of two storeys or more would
+    /// otherwise shoot off its low end and take longer than the longest leap.
+    static let leapPush: Float = 5
 
     // MARK: Lookups
 
@@ -246,8 +250,10 @@ enum FaceToFaceStaging {
         for bulge in leapBulges {
             let forward = SIMD3<Float>(0, 0, bulge)
             var leap = Leg(from: lipA,
-                           control1: [lipA.x + (lipB.x - lipA.x) * 0.15, lipA.y + (peak - lipA.y) * 4 / 3, lipA.z] + forward,
-                           control2: [lipB.x - (lipB.x - lipA.x) * 0.15, lipB.y + (peak - lipB.y) * 4 / 3, lipB.z] + forward,
+                           control1: [lipA.x + (lipB.x - lipA.x) * 0.15, lipA.y + min((peak - lipA.y) * 4 / 3, leapPush), lipA.z]
+                               + forward,
+                           control2: [lipB.x - (lipB.x - lipA.x) * 0.15, lipB.y + min((peak - lipB.y) * 4 / 3, leapPush), lipB.z]
+                               + forward,
                            to: lipB, duration: baseDuration)
             // A long leap (a wide building, another floor) slows down so the figure never blurs across.
             let needed = leap.peakRate * peakEase / maxSpeed

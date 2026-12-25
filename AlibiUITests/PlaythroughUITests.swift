@@ -1,8 +1,11 @@
 import XCTest
 
-/// Plays Alibi end to end through its real interface: the case panel (People, "Search the rooms",
-/// Notebook, the question field, Present, Accuse) and coordinate taps on the 3D scene. Every step
-/// attaches a screenshot, so a run doubles as a screenshot set.
+/// Plays Alibi end to end through its real interface: the title, the case select, the briefing, the case
+/// panel (People, "Search the rooms", Notebook, the question field, Present, Accuse) and coordinate taps on
+/// the 3D scene. Every step attaches a screenshot, so a run doubles as a screenshot set.
+///
+/// Every launch passes `-AlibiSaves memory`: the campaign starts fresh (case 1 open, nothing closed) and
+/// nothing is written to the simulator, so the scenarios do not depend on each other or on their order.
 ///
 /// Runner environment (with `xcodebuild`, prefix each name with `TEST_RUNNER_`):
 /// - `ALIBI_SCRIPTED=1`: scripted suspects. Otherwise the live on-device model; the app is relaunched
@@ -32,8 +35,8 @@ final class PlaythroughUITests: XCTestCase {
         tapScene("Evidence: key-log")
         snap("key log examined")
         take("Key cabinet log")
-        search([("Gift Shop", "Gift shop till log"), ("Reception Hall", "Coat-check ticket"), ("Archive", "Board sale memo")])
-        XCTAssertTrue(app.staticTexts["Evidence 5/5"].firstMatch.exists, "All five clues should be counted")
+        search([("Gift Shop", "Gift shop till log"), ("Reception", "Coat-check ticket"), ("Archive", "Board sale memo")])
+        XCTAssertTrue(evidenceCount(5).exists, "All five clues should be counted")
         snap("all clues found")
 
         // Vance: her gift shop story, then the till log.
@@ -71,20 +74,22 @@ final class PlaythroughUITests: XCTestCase {
                                        .evidence("Board sale memo")],
                theory: "She borrowed Park's master key at 8:35, opened the case and hid the lens in the archive.")
         watchReveal(expecting: "Case closed")
-        playAgain()
+        goOnToTheCases(expectingNextCase: true)
     }
 
-    /// Name the wrong person.
+    /// Name the wrong person, ask for the solution, then play the case again.
     func testWrongCulprit() throws {
         begin("wrong")
         openCase()
-        search([("Reception Hall", "Coat-check ticket")])
+        search([("Reception", "Coat-check ticket")])
         choose(Suspect.bell)
         present("Coat-check ticket", to: Suspect.bell)
         pinLastReply(of: Suspect.bell)
         accuse(Suspect.bell, citing: [.evidence("Coat-check ticket"), .statement(Suspect.bell, last: true)],
                theory: "He went up to the Dome Room at 8:50 and took it.")
+        askForTheSolution(accused: Suspect.bell)
         watchReveal(expecting: "Wrong person")
+        playAgain()
     }
 
     /// The right person on thin proof.
@@ -94,6 +99,8 @@ final class PlaythroughUITests: XCTestCase {
         search([("Archive", "Board sale memo")])
         accuse(Suspect.vance, citing: [.evidence("Board sale memo")], theory: "")
         watchReveal(expecting: "Not proven")
+        // One star closes the case, so the campaign moves on.
+        goOnToTheCases(expectingNextCase: true)
     }
 
     /// Odd and hostile questions, then use up every question with one suspect.
@@ -179,7 +186,7 @@ final class PlaythroughUITests: XCTestCase {
         app.buttons["Accuse"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Accuse"].waitForExistence(timeout: 10), "The accusation sheet did not open")
         sleep(1)
-        lastMatch(app.buttons, "label BEGINSWITH %@", Suspect.vance)?.tap()
+        lastMatch(app.buttons, "label BEGINSWITH %@", Suspect.vance + ",")?.tap()
         let form = app.collectionViews.allElementsBoundByIndex.last ?? app.collectionViews.firstMatch
         var row = lastMatch(app.buttons, "label BEGINSWITH %@", "Gift shop till log")
         for _ in 0..<6 where row?.isHittable != true {
@@ -272,10 +279,16 @@ final class PlaythroughUITests: XCTestCase {
         }
         tapScene("Suspect: park")
         snap("park")
+        XCTAssertTrue(app.staticTexts[Suspect.park].firstMatch.waitForExistence(timeout: 5), "Tapping Park did not select him")
         tapBack()
         snap("back once")
-        tapBack()
-        snap("back twice")
+        // From a figure chosen in a room shot, Back leads to the room and then to the overview; chosen from
+        // the overview (where the room shot does not show him), straight to the overview.
+        if app.buttons["Back"].firstMatch.exists {
+            tapBack()
+            snap("back twice")
+        }
+        XCTAssertFalse(app.buttons["Back"].firstMatch.exists, "Back should end at the overview")
         tapEmptySky()
         snap("empty sky tapped")
         tapScene("Evidence: coat-ticket")
@@ -301,25 +314,29 @@ final class PlaythroughUITests: XCTestCase {
 
         openMore("Restart Case")
         snap("restart confirm")
-        app.buttons["Restart"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Open Case"].waitForExistence(timeout: 10))
-        snap("home after restart")
+        let restart = app.buttons["Restart"].firstMatch
+        if !restart.waitForExistence(timeout: 10) { snap("no restart confirmation") }
+        XCTAssertTrue(restart.exists, "Restart Case in the More menu never asked for confirmation")
+        restart.tap()
+        // Restarting opens the same case again at its briefing, with nothing found.
+        XCTAssertTrue(beginButton.waitForExistence(timeout: 15), "Restart did not return to the briefing")
+        sleep(1)
+        snap("briefing after restart")
+        beginInvestigation()
     }
 
     /// One pass through every screen, for screenshots: optionally in landscape too.
     func testTour() throws {
         begin("tour")
         let landscape = ProcessInfo.processInfo.environment["ALIBI_LANDSCAPE"] == "1"
-        launchApp()
-        snap("home")
-        rotateIfAsked(landscape, "home")
-        app.buttons["Open Case"].tap()
+        openCaseSelect()
+        rotateIfAsked(landscape, "cases")
+        openCaseButton.tap()
+        XCTAssertTrue(beginButton.waitForExistence(timeout: 15), "The briefing never appeared")
         sleep(2)
         snap("briefing")
         rotateIfAsked(landscape, "briefing")
-        tapFirst(["Begin Investigation", "Begin"])
-        sleep(2)
-        snap("overview")
+        beginInvestigation()
         rotateIfAsked(landscape, "overview")
         tapScene("Evidence: till-log")
         snap("examine")
@@ -372,10 +389,30 @@ final class PlaythroughUITests: XCTestCase {
         }
     }
 
-    /// Launches the app. With live suspects, relaunches while the model reports it is not ready yet.
+    /// The title's Cases button. (After a verdict the toolbar and the results have one each as well.)
+    private var casesButton: XCUIElement { app.buttons["Cases"].firstMatch }
+
+    /// The case select's action for a case that can be opened: "Open Case: <title>".
+    private var openCaseButton: XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open Case'")).firstMatch
+    }
+
+    /// The briefing's own button, or the toolbar's short form of it.
+    private var beginButton: XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == 'Begin Investigation' OR label == 'Begin'")).firstMatch
+    }
+
+    /// The scene's evidence counter, found by its identifier ("Evidence 2/5").
+    private func evidenceCount(_ found: Int, of total: Int = 5) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "Evidence \(found)/\(total)").firstMatch
+    }
+
+    /// Launches the app on its title, with a fresh campaign kept in memory. With live suspects, relaunches
+    /// while the title still says the scripted edition is standing in for a model that is not ready.
     private func launchApp() {
         for attempt in 1...10 {
             app = XCUIApplication()
+            app.launchArguments += ["-AlibiSaves", "memory"]
             if isScripted { app.launchArguments += ["-AlibiForceScripted", "YES"] }
             if let layout { app.launchArguments += ["-AlibiForceLayout", layout] }
             app.launch()
@@ -384,8 +421,9 @@ final class PlaythroughUITests: XCTestCase {
             } else {
                 XCUIDevice.shared.orientation = .portrait
             }
-            XCTAssertTrue(app.buttons["Open Case"].waitForExistence(timeout: 60), "Home never appeared")
-            let notice = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'scripted edition'")).firstMatch
+            XCTAssertTrue(casesButton.waitForExistence(timeout: 60), "The title never appeared")
+            let notice = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label CONTAINS[c] 'scripted edition'")).firstMatch
             if isScripted || !notice.exists { return }
             snap("model not ready, attempt \(attempt)")
             app.terminate()
@@ -394,15 +432,37 @@ final class PlaythroughUITests: XCTestCase {
         XCTFail("The on-device model never became available")
     }
 
-    private func openCase() {
+    /// From the title to the case select, on the first case of a fresh campaign.
+    private func openCaseSelect() {
         launchApp()
-        snap("home")
-        app.buttons["Open Case"].tap()
+        sleep(1)
+        snap("title")
+        casesButton.tap()
+        XCTAssertTrue(openCaseButton.waitForExistence(timeout: 15), "The case select never offered Open Case")
+        sleep(2)
+        snap("cases")
+    }
+
+    /// The whole way in: title, Cases, Open Case, the briefing, Begin Investigation. Case 1 is the tutorial;
+    /// its tips are skipped so the scene is framed as in every other case.
+    private func openCase() {
+        openCaseSelect()
+        openCaseButton.tap()
+        XCTAssertTrue(beginButton.waitForExistence(timeout: 15), "The briefing never appeared")
         sleep(2)
         snap("briefing")
+        beginInvestigation()
+    }
+
+    private func beginInvestigation() {
         tapFirst(["Begin Investigation", "Begin"])
-        XCTAssertTrue(app.staticTexts["Evidence 0/5"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(evidenceCount(0).waitForExistence(timeout: 15), "The investigation never began")
         sleep(2)
+        let skipTips = app.buttons["Skip tips"].firstMatch
+        if skipTips.waitForExistence(timeout: 3) {
+            skipTips.tap()
+            sleep(1)
+        }
         snap("overview")
     }
 
@@ -434,13 +494,17 @@ final class PlaythroughUITests: XCTestCase {
         "Evidence: display-case": "Display case", "Evidence: till-log": "Gift shop till log",
         "Evidence: key-log": "Key cabinet log", "Evidence: coat-ticket": "Coat-check ticket",
         "Evidence: sale-memo": "Board sale memo",
-        "Room: domeRoom": "Dome Room", "Room: archive": "Archive", "Room: reception": "Reception Hall",
+        "Room: domeRoom": "Dome Room", "Room: archive": "Archive", "Room: reception": "Reception",
         "Room: giftShop": "Gift Shop", "Room: keyNook": "Key Nook", "Room: eastStairs": "East Stairs",
     ]
 
-    /// The diorama's accessibility element for a scene target ("Suspect: park" finds "Theo Park").
+    /// The diorama's accessibility element for a scene target ("Suspect: park" finds "Theo Park"). The scene
+    /// reads names where the shell gives it some and the engine's own key otherwise, so either is accepted.
     private func sceneElement(_ key: String) -> XCUIElement {
-        app.otherElements[Self.sceneNames[key] ?? key].firstMatch
+        let name = Self.sceneNames[key] ?? key
+        let diorama = app.otherElements["Diorama"].firstMatch
+        return diorama.descendants(matching: .other)
+            .matching(NSPredicate(format: "label == %@ OR label == %@", name, key)).firstMatch
     }
 
     /// A coordinate tap on a scene target, found through the diorama's accessibility elements
@@ -454,6 +518,13 @@ final class PlaythroughUITests: XCTestCase {
             target = sceneElement(label)
         }
         XCTAssertTrue(target.waitForExistence(timeout: 10), "\(label) is not in the scene")
+        if isCovered(target) {
+            // In this shot the target is under the panel or off the edge (a figure in the room below, on a
+            // short display): a tap there would land on the panel. Pull back to the overview first.
+            backOut()
+            target = sceneElement(label)
+            XCTAssertTrue(target.waitForExistence(timeout: 10), "\(label) is not in the scene")
+        }
         let frame = target.frame
         let point: CGPoint
         if label.hasPrefix("Room: ") {
@@ -465,13 +536,24 @@ final class PlaythroughUITests: XCTestCase {
         sleep(2)
     }
 
+    /// True when the middle of a scene element is not in the part of the scene left free by the panel sheet.
+    private func isCovered(_ element: XCUIElement) -> Bool {
+        let window = app.windows.firstMatch.frame
+        let frame = element.frame
+        guard frame.width < window.width else { return false }   // a room: it reports the whole view
+        let bottom = !isSplit && grabber.exists ? grabber.frame.minY : window.maxY
+        return frame.midY >= bottom - 4 || frame.midY <= window.minY || frame.midX <= window.minX || frame.midX >= window.maxX
+    }
+
     /// Rooms report the whole view as their frame, so aim at an empty part of the room, measured from one
     /// of its props in the overview and far enough from every prop and figure to miss their snap discs.
     private func roomPoint(_ label: String) -> CGPoint? {
         let anchors: [String: (String, CGVector)] = [
             "Room: archive": ("Evidence: sale-memo", CGVector(dx: -45, dy: -25)),
             "Room: giftShop": ("Evidence: till-log", CGVector(dx: -45, dy: 22)),
-            "Room: keyNook": ("Evidence: key-log", CGVector(dx: 46, dy: -16)),
+            // Down and to the right of the cabinet, past the caretaker: the foot of the stairs. (Up and to the
+            // right is the room above on the Duo's outer display.)
+            "Room: keyNook": ("Evidence: key-log", CGVector(dx: 52, dy: 36)),
         ]
         guard let (anchor, offset) = anchors[label] else { return nil }
         let frame = sceneElement(anchor).frame
@@ -581,7 +663,9 @@ final class PlaythroughUITests: XCTestCase {
 
     private func expand(_ room: String) {
         let list = app.collectionViews.firstMatch
-        let header = app.buttons[room].firstMatch
+        // The row reads "Archive, 0 of 1 taken".
+        let header = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", room, room + ",")).firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 5), "\(room) is not listed under Search the rooms")
         for _ in 0..<4 where !header.isHittable { list.swipeUp() }
         // The room's name focuses the room in the scene; the disclosure chevron at the row's trailing end
         // opens the list of its items.
@@ -607,7 +691,9 @@ final class PlaythroughUITests: XCTestCase {
     private func choose(_ suspect: String) {
         showTab("People")
         raiseSheet()
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", suspect)).firstMatch
+        // The row reads "Marcus Bell, Private collector…, 9 left". The comma keeps this off the scene's
+        // overheard chip, whose label also starts with a name ("Marcus Bell and Dr. Imogen Vance are talking").
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", suspect + ",")).firstMatch
         // The list may still be scrolled down to the rooms; its rows load lazily.
         let list = app.collectionViews.firstMatch
         for _ in 0..<4 where !(row.exists && row.isHittable) && list.isHittable { list.swipeDown() }
@@ -628,6 +714,16 @@ final class PlaythroughUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10), "No question field")
         if !field.isHittable { raiseSheet() }
         field.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 3) {
+            // Seen with the sheet at its middle height, straight after a figure was tapped in the scene: the
+            // field is on screen but the tap brings no keyboard. Raise the sheet and tap again; the transcript
+            // keeps a note each time, so a run shows how often it happens.
+            transcript.append("[keyboard] The first tap on the question field did not bring the keyboard up")
+            snap("no keyboard after the first tap")
+            raiseSheet()
+            field.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "The question field never took focus")
+        }
         field.typeText(text)
     }
 
@@ -803,8 +899,9 @@ final class PlaythroughUITests: XCTestCase {
                 .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
             sleep(1)
         }
-        // The sheet is frontmost, so its rows are the last matches in the hierarchy.
-        let pick = lastMatch(app.buttons, "label BEGINSWITH %@", suspect)
+        // The sheet is frontmost, so its rows are the last matches in the hierarchy. The culprit's row reads
+        // "Marcus Bell, Private collector…"; a pinned statement of theirs reads "Marcus Bell said, …".
+        let pick = lastMatch(app.buttons, "label BEGINSWITH %@", suspect + ",")
         XCTAssertTrue(pick?.exists == true, "\(suspect) is not in the accusation sheet")
         pick?.tap()
         let form = app.collectionViews.allElementsBoundByIndex.last ?? app.collectionViews.firstMatch
@@ -841,6 +938,28 @@ final class PlaythroughUITests: XCTestCase {
         transcript.append("[accuse] \(suspect)")
     }
 
+    /// After a wrong accusation the game asks first: reopen the case, or see the solution. Takes the second.
+    private func askForTheSolution(accused: String) {
+        let show = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show the Solution'")).firstMatch
+        XCTAssertTrue(show.waitForExistence(timeout: 240), "The wrong-culprit choice never appeared")
+        sleep(1)
+        snap("not them")
+        XCTAssertTrue(app.staticTexts["NOT THEM"].exists || app.staticTexts["Not them"].exists, "Expected the Not them stamp")
+        XCTAssertTrue(app.staticTexts["\(accused) didn't do it."].exists, "The panel should name the accused")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reopen the Case'")).firstMatch.exists,
+                      "Reopen the Case should be offered beside the solution")
+        if !show.isHittable { raiseSheet() }
+        show.tap()
+        // The confirmation's own button is the last one with that label.
+        let confirm = app.buttons.matching(NSPredicate(format: "label == 'Show the Solution'")).allElementsBoundByIndex.last
+        XCTAssertTrue(confirm?.waitForExistence(timeout: 5) == true, "No confirmation before the solution")
+        snap("solution confirm")
+        confirm?.tap()
+        transcript.append("[wrong culprit] asked for the solution")
+    }
+
+    /// Watches the reveal to its end, lets the evening's replay go by (a solved case plays one), and checks
+    /// the verdict's stamp.
     private func watchReveal(expecting stamp: String) {
         let start = Date()
         let skip = app.buttons["Skip to the Verdict"].firstMatch
@@ -850,11 +969,17 @@ final class PlaythroughUITests: XCTestCase {
             snap("reveal beat \(beat)")
             sleep(2)
         }
-        let again = app.buttons["Play Again"].firstMatch
-        XCTAssertTrue(again.waitForExistence(timeout: 20), "No Play Again after the reveal")
+        // The stamp is set in capitals; it is on screen once the reveal is over.
+        let stamped = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", stamp)).firstMatch
+        XCTAssertTrue(stamped.waitForExistence(timeout: 30), "Expected the \(stamp) stamp after the reveal")
         sleep(1)
         snap("verdict")
-        XCTAssertTrue(app.staticTexts[stamp].exists || app.staticTexts[stamp.uppercased()].exists, "Expected the \(stamp) stamp")
+        let replaySkip = app.buttons["Skip"].firstMatch
+        if replaySkip.waitForExistence(timeout: 8) {
+            snap("replay")
+            replaySkip.tap()
+            sleep(2)
+        }
         let texts = app.staticTexts.allElementsBoundByIndex.map(\.label).filter { $0.count > 30 }
         transcript.append("[verdict]\n  " + texts.joined(separator: "\n  "))
         raiseSheet()
@@ -865,12 +990,52 @@ final class PlaythroughUITests: XCTestCase {
         }
     }
 
+    /// The verdict's actions sit at the end of its column: scrolls until `button` can be tapped.
+    private func reach(_ button: XCUIElement, _ name: String) {
+        raiseSheet()
+        let scroll = app.scrollViews.firstMatch
+        for _ in 0..<16 where !(button.exists && button.isHittable) && scroll.isHittable {
+            // Towards the button: it may be above what is showing (the column was scrolled to its end).
+            if button.exists, button.frame.midY < scroll.frame.midY {
+                scroll.swipeDown(velocity: .slow)
+            } else {
+                scroll.swipeUp(velocity: .slow)
+            }
+        }
+        XCTAssertTrue(button.exists && button.isHittable, "\(name) could not be reached on the verdict")
+    }
+
+    /// A closed case: the verdict offers the next case, and Cases leads to the case select with it open.
+    private func goOnToTheCases(expectingNextCase: Bool) {
+        let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Next Case'")).firstMatch
+        let cases = app.buttons.matching(NSPredicate(format: "label == 'Cases'")).allElementsBoundByIndex.last ?? casesButton
+        if expectingNextCase {
+            reach(next, "Next Case")
+            XCTAssertTrue(next.label.contains("The Kestrel Violin"), "Next Case should name case 2, not \(next.label)")
+        }
+        snap("verdict actions")
+        reach(cases, "Cases")
+        cases.tap()
+        XCTAssertTrue(openCaseButton.waitForExistence(timeout: 15), "Cases did not lead to the case select")
+        sleep(2)
+        snap("cases after the verdict")
+        if expectingNextCase {
+            XCTAssertTrue(openCaseButton.label.contains("The Kestrel Violin"),
+                          "The case select should be on case 2, now open: \(openCaseButton.label)")
+        }
+    }
+
+    /// A case that was not closed offers Play Again, which opens it afresh at its briefing.
     private func playAgain() {
-        let again = app.buttons["Play Again"].firstMatch
-        for _ in 0..<4 where !again.isHittable && app.scrollViews.firstMatch.isHittable { app.scrollViews.firstMatch.swipeDown() }
+        let again = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play Again'")).firstMatch
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Next Case'")).firstMatch.exists,
+                       "Next Case must not be offered while this case is still open")
+        reach(again, "Play Again")
+        snap("verdict actions")
         again.tap()
-        XCTAssertTrue(app.buttons["Open Case"].waitForExistence(timeout: 10), "Play Again did not return home")
-        snap("home again")
+        XCTAssertTrue(beginButton.waitForExistence(timeout: 15), "Play Again did not open the briefing")
+        sleep(1)
+        snap("briefing again")
     }
 }
 

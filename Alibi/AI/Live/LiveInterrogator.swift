@@ -24,10 +24,15 @@ actor LiveInterrogator: Interrogating {
     private var budgetChecked = false
     /// Pressure and rapport: one line of voice direction per turn (Features/Pressure).
     private var stance: PressureStance = .steady
-    /// Set when a turn timed out: the session may still be generating, so the next turn starts a fresh one.
+    /// Set when the session was given up (a timeout, a failure with no class, two transient failures): the
+    /// next turn starts a fresh one, rebuilt with the recap of what the suspect has said.
     private var needsFreshSession = false
+    /// Turns that ended with no reply because generation failed on two sessions (`fallback(other)`), with no
+    /// answer from the model since.
+    private var failedTurns = 0
 
-    /// True once the model became unusable for this suspect (assets or locale); replies are then engine text.
+    /// True once the model became unusable for this suspect (assets, locale, or failures on fresh sessions
+    /// turn after turn); replies are then engine text.
     private(set) var isDegraded = false
     /// Number of sessions built so far (first build plus every reset). Exposed for tests.
     private(set) var sessionBuilds = 0
@@ -65,7 +70,10 @@ actor LiveInterrogator: Interrogating {
 
     func prewarm() async {
         guard !isDegraded else { return }
-        if ledger.shouldReset { await resetSession() }
+        if ledger.shouldReset || needsFreshSession {
+            needsFreshSession = false
+            await resetSession()
+        }
         ensureSession().prewarm(promptPrefix: LiveTuning.promptPrefix)
     }
 
@@ -133,6 +141,7 @@ actor LiveInterrogator: Interrogating {
         var guardFailures = 0
         var retriedOverflow = false
         var retriedTransient = false
+        var retriedOther = false
         let clock = ContinuousClock()
         let ends = clock.now.advanced(by: deadline.total)
         while true {
@@ -152,8 +161,7 @@ actor LiveInterrogator: Interrogating {
             } catch is ReplyTimedOut {
                 if Task.isCancelled { return try await cancelTurn() }
                 // The stalled session may still be generating; abandon it and refund the question.
-                session = nil
-                needsFreshSession = true
+                abandonSession()
                 return await fallbackReply(p, reason: .busy, line: suspect.fallbackLines.deflect)
             } catch {
                 let failure: TurnFailure = Task.isCancelled ? .cancelled : classify(error)
@@ -181,16 +189,40 @@ actor LiveInterrogator: Interrogating {
                         do { try await Task.sleep(for: retryDelay) } catch { return try await cancelTurn() }
                         continue
                     }
+                    // Busy twice running: nothing says this session will ever answer, so it is not kept.
+                    abandonSession()
                     return await fallbackReply(p, reason: .busy, line: suspect.fallbackLines.deflect)
                 case .unavailable:
                     isDegraded = true
                     session = nil
                     return await degradedReply(p)
                 case .other:
+                    // A session that failed this way is never used again: seen live, it then failed at once on
+                    // every later turn while the other suspects' sessions went on answering.
+                    LiveDiagnostics.emit(LiveDiagnostics.errorLine(who: suspect.id.rawValue, attempt: retriedOther ? 2 : 1,
+                                                                   error: error))
+                    abandonSession()
+                    if !retriedOther {
+                        retriedOther = true
+                        needsFreshSession = false
+                        await resetSession()
+                        continue
+                    }
+                    // The fresh session failed too. Once: an in-character line, refunded, and the next turn starts
+                    // on another fresh session. Twice running: the model is not answering for this suspect, so
+                    // they speak the engine's words from here on and the case stays solvable.
+                    failedTurns += 1
+                    if failedTurns >= LiveTuning.failedTurnsBeforeDegraded {
+                        isDegraded = true
+                        LiveDiagnostics.emit(LiveDiagnostics.degradedLine(
+                            who: suspect.id.rawValue, reason: "\(failedTurns) turns running failed on fresh sessions"))
+                        return await degradedReply(p)
+                    }
                     return await fallbackReply(p, reason: .other, line: suspect.fallbackLines.deflect)
                 }
             }
 
+            failedTurns = 0
             await recordUsage(output, driver: driver)
             if Task.isCancelled { return try await cancelTurn() }
 
@@ -198,13 +230,14 @@ actor LiveInterrogator: Interrogating {
             let text = Self.tidy(output.text)
             let story = StoryGuard.Context(served: p.claims.map(\.text), said: await mind.saidSoFar().map(\.text),
                                            isAdmission: p.isBrokenPresentation)
-            if PromptEcho.isEcho(text)
-                || claimGuard.violations(in: text, allowed: allowed, caseEntities: caseEntities) != nil
-                || storyGuard.problems(in: text, context: story) != nil {
+            if let trip = guardTrip(text, allowed: allowed, story: story) {
                 guardFailures += 1
                 driver.discardLastTurn()
                 // An admission gets pinned and cited: when in doubt, use the engine's words at once.
-                if guardFailures >= 2 || p.isBrokenPresentation {
+                let replaces = guardFailures >= 2 || p.isBrokenPresentation
+                LiveDiagnostics.emit(LiveDiagnostics.guardLine(who: suspect.id.rawValue, tripped: trip.tripped,
+                                                               action: replaces ? .replaced : .regenerate, detail: trip.detail))
+                if replaces {
                     consecutiveBlocks = 0
                     let text = p.claims.isEmpty ? p.emptyLine : Self.verbatim(p.claims)
                     return await finish(p, text: text, origin: .fallback(.guardFailed), counts: true, pinnable: !p.claims.isEmpty)
@@ -289,6 +322,17 @@ actor LiveInterrogator: Interrogating {
         return await finish(p, text: text, origin: .fallback(.unavailable), counts: true, pinnable: !p.claims.isEmpty)
     }
 
+    /// The first check a model reply fails, with what it objected to; nil when the reply stands.
+    private func guardTrip(_ text: String, allowed: Set<String>,
+                           story: StoryGuard.Context) -> (tripped: LiveDiagnostics.GuardTrip, detail: [String])? {
+        if PromptEcho.isEcho(text) { return (.promptEcho, []) }
+        if let terms = claimGuard.violations(in: text, allowed: allowed, caseEntities: caseEntities) {
+            return (.claimGuard, terms)
+        }
+        if let problems = storyGuard.problems(in: text, context: story) { return (.storyGuard, problems) }
+        return nil
+    }
+
     private func cancelTurn() async throws -> SuspectReply {
         _ = await mind.endTurn()
         throw CancellationError()
@@ -315,6 +359,13 @@ actor LiveInterrogator: Interrogating {
         sessionBuilds += 1
         checkBudgetOnce(driver)
         return driver
+    }
+
+    /// Gives the session up. It may be broken or still generating, so nothing more is asked of it; the next
+    /// turn (or the retry within this one) builds another from the recap.
+    private func abandonSession() {
+        session = nil
+        needsFreshSession = true
     }
 
     private func resetSession() async {

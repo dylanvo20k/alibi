@@ -7,7 +7,7 @@ import Testing
 
 @MainActor @Suite("Save and resume walkthroughs", .serialized)
 struct SaveResumeWalkthroughTests {
-    nonisolated static let cases = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart"]
+    nonisolated static let cases = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart", "fairweather-cup"]
 
     struct Outcome: Equatable {
         var notebook: [String]

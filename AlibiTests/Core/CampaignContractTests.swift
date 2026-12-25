@@ -113,7 +113,7 @@ import Testing
         #expect(store.features.all.count == 7)
         #expect(Set(store.features.all.map { type(of: $0).saveKey }).count == 7)
         store.emit(.phaseChanged)
-        #expect(StagePlugins.make().count == 4)
+        #expect(StagePlugins.make().count == 5)
     }
 
     @Test func tellFollowsTheCase() throws {

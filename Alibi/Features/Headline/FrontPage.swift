@@ -109,7 +109,11 @@ struct HeadlineBrief: Sendable, Hashable {
 
     /// The masthead when a case has no location.
     static let defaultMasthead = "The Morning Ledger"
-    static let mastheadTitles = ["Ledger", "Courier", "Gazette", "Herald", "Chronicle"]
+    /// One title per campaign case, by `meta.order`: the eight cases of the campaign each get their own.
+    static let mastheadTitles = ["Ledger", "Courier", "Gazette", "Herald", "Chronicle", "Beacon", "Dispatch", "Examiner"]
+    /// A generated case picks among the first five by its ID, as it always has, so no paper already printed
+    /// for a cold case changes its name.
+    static let generatedMastheadTitles = 5
 
     /// The local paper of the case's town: the first word of its location's place name, and a title that
     /// changes from case to case. "Pinecrest Observatory" -> "The Pinecrest Ledger";
@@ -121,7 +125,7 @@ struct HeadlineBrief: Sendable, Hashable {
         guard let town = words.first, town.count >= 3 else { return defaultMasthead }
         let index = meta.order > 0
             ? (meta.order - 1) % mastheadTitles.count
-            : caseID.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF } % mastheadTitles.count
+            : caseID.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF } % generatedMastheadTitles
         return "The \(town) \(mastheadTitles[index])"
     }
 

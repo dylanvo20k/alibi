@@ -85,6 +85,7 @@ par. The Python simulation in `caselib.simulate` mirrors it for fast authoring.
 | 3 | The Prompt Book | Hugo Marchetti, producer | 4, 7+1, 2, depth 1, 8 q, 2 of 3, par 18, guarded 2 (0), concealed 2, conflicts 1 |
 | 4 | The Ghost Orchid | Dr. Anton Reyes, judge | 4, 8+2, 2, depth 2, 8 q, 3 of 3, tell off, par 20, guarded 3 (1), concealed 3, conflicts 1 |
 | 5 | The Wren Chart | Mina Sorel, cataloguer | 5, 9+3, 3, depth 2 twice, 7 q, 3 of 3, tell off, par 24, guarded 4 (2), concealed 4, conflicts 0 |
+| 6 | The Fairweather Cup | Ines Calder, lighting engineer | 4, 8+2, 2, depth 1, 8 q, 3 of 3, tell off, par 18, guarded 3 (1), concealed 3, conflicts 1 (`docs/specs/CASE-fairweather-cup.md`) |
 
 ## 5. Deviations from PLAN-GAME section 3, with reasons
 

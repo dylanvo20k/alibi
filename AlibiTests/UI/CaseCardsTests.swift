@@ -9,7 +9,7 @@ import Testing
         let cases = try UIFixtures.campaign()
         let cards = CaseCards.make(cases: cases.reversed(), progress: ProgressState(), hasSave: { _ in false })
         #expect(cards.map(\.id) == UIFixtures.campaignIDs)
-        #expect(cards.map(\.number) == [1, 2, 3, 4, 5])
+        #expect(cards.map(\.number) == [1, 2, 3, 4, 5, 6])
     }
 
     @Test func onlyTheFirstCaseIsOpenAtTheStart() throws {
@@ -20,6 +20,7 @@ import Testing
         #expect(cards[1].actionTitle == nil)
         #expect(cards[1].lockLine == "Close The Halley Lens to unlock")
         #expect(cards[4].status == .locked("Close The Ghost Orchid to unlock"))
+        #expect(cards[5].status == .locked("Close The Wren Chart to unlock"))
         #expect(cards.dropFirst().allSatisfy { $0.isLocked })
     }
 

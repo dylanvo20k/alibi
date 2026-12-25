@@ -24,7 +24,9 @@ extension GameStore {
         phase = .title
     }
 
-    func isUnlocked(_ caseID: String) -> Bool { progress.isUnlocked(caseID, in: catalog) }
+    /// Linear unlock over the cases that can be played (decision D28), as the case select and the Next Case
+    /// button count it: a bundled case that is still hidden neither opens nor holds up the case after it.
+    func isUnlocked(_ caseID: String) -> Bool { progress.isUnlocked(caseID, in: availableCases()) }
 
     func hasSave(_ caseID: String) -> Bool {
         if case .saved = saveStatuses[caseID] { return true }
@@ -56,12 +58,18 @@ extension GameStore {
         try play(caseID: summary.caseID, resume: true)
     }
 
-    /// The next case in campaign order after the one just played, resumed if it has a save.
+    /// The next playable case in campaign order after the one just played, resumed if it has a save. It
+    /// opens what the Next Case button offers (decision D28): a bundled case whose diorama is not built is
+    /// passed over, and after the last playable case there is nothing to open.
     func playNextCase() throws {
-        guard let current = caseFile?.id ?? lastResult?.caseID,
-              let next = progress.nextCase(after: current, in: catalog)
-        else { throw CaseError.unknown(caseFile?.id ?? "") }
+        guard let current = caseFile?.id ?? lastResult?.caseID else { throw CaseError.unknown("") }
+        guard let next = nextPlayableCase(after: current) else { throw CaseError.unknown(current) }
         try play(caseID: next.id, resume: true)
+    }
+
+    /// The case Next Case leads to after `caseID`: the next one in campaign order that can be played.
+    func nextPlayableCase(after caseID: String) -> CaseFile? {
+        progress.nextCase(after: caseID, in: availableCases())
     }
 
     /// Pause menu: saves the case and goes to the case select, on the case just left.

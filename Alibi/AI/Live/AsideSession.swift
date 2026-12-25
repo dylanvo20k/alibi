@@ -5,7 +5,8 @@
 // The session's instructions hold the role frame and the visitor's persona; the prompt holds only the one
 // claim being used. Never memories, facts or another suspect's knowledge. Every line goes through
 // `AsideComposer.accepts` (ClaimGuard over the claim's own terms); a line that fails twice, any model error
-// or a slow model becomes the authored line.
+// or a slow model becomes the authored line. The session is made for the one aside and never kept; after an
+// error with no class it is dropped and the line is tried once more on a fresh one, inside the same deadline.
 import Foundation
 
 struct AsideDialogue: AsideSpeaking {
@@ -44,9 +45,12 @@ struct AsideDialogue: AsideSpeaking {
     private func line(for request: AsideRequest,
                       partial: @escaping @Sendable (String) -> Void) async throws -> SuspectReply {
         let fallback = AsideComposer.fallback(for: request)
-        let session = makeSession(AsidePrompt.instructions(for: request))
-        let attempt: @Sendable () async throws -> SuspectReply = { [caseEntities, classify] in
-            for strict in [false, true] {
+        let attempt: @Sendable () async throws -> SuspectReply = { [caseEntities, classify, makeSession] in
+            let who = request.visitor.id.rawValue
+            var session = makeSession(AsidePrompt.instructions(for: request))
+            var retriedOther = false
+            var strict = false
+            while true {
                 try Task.checkCancellation()
                 let output: SessionTurnOutput
                 do {
@@ -54,14 +58,22 @@ struct AsideDialogue: AsideSpeaking {
                                                        onPartial: { _ in })
                 } catch {
                     if Task.isCancelled { throw CancellationError() }
-                    let origin: FallbackReason = switch classify(error) {
+                    let origin: FallbackReason
+                    switch classify(error) {
                     case .cancelled: throw CancellationError()
-                    case .guardrail: .guardrail
-                    case .refusal: .refusal
-                    case .contextOverflow: .contextOverflow
-                    case .transient: .busy
-                    case .unavailable: .unavailable
-                    case .other: .other
+                    case .guardrail: origin = .guardrail
+                    case .refusal: origin = .refusal
+                    case .contextOverflow: origin = .contextOverflow
+                    case .transient: origin = .busy
+                    case .unavailable: origin = .unavailable
+                    case .other:
+                        LiveDiagnostics.emit(LiveDiagnostics.errorLine(who: who, attempt: retriedOther ? 2 : 1, error: error))
+                        if !retriedOther {
+                            retriedOther = true
+                            session = makeSession(AsidePrompt.instructions(for: request))
+                            continue
+                        }
+                        origin = .other
                     }
                     return AsideComposer.reply(fallback, for: request, origin: .fallback(origin))
                 }
@@ -69,7 +81,11 @@ struct AsideDialogue: AsideSpeaking {
                 if AsideComposer.accepts(text, for: request, caseEntities: caseEntities) {
                     return AsideComposer.reply(text, for: request, origin: .model)
                 }
+                LiveDiagnostics.emit(LiveDiagnostics.guardLine(who: who, tripped: .claimGuard,
+                                                               action: strict ? .replaced : .regenerate, detail: []))
                 session.discardLastTurn()
+                if strict { break }
+                strict = true
             }
             return AsideComposer.reply(fallback, for: request, origin: .fallback(.guardFailed))
         }

@@ -73,8 +73,15 @@ struct ResultsCard: View {
 
     private func commendations(result: CaseResult, caseFile: CaseFile) -> [Commendation] {
         guard let state = store.state else { return [] }
-        return Commendations.earned(caseFile: caseFile, state: state, result: result,
-                                    progress: desk.campaign.progress, campaign: store.catalogCases())
+        return Self.commendations(result: result, caseFile: caseFile, state: state, campaign: desk.campaign)
+    }
+
+    /// What a finished game earns. The two commendations for the whole campaign count the cases that can be
+    /// played (decision D28): a case that is bundled but still hidden never puts them out of reach.
+    static func commendations(result: CaseResult, caseFile: CaseFile, state: GameState,
+                              campaign: any CampaignSource) -> [Commendation] {
+        Commendations.earned(caseFile: caseFile, state: state, result: result,
+                             progress: campaign.progress, campaign: campaign.cases)
     }
 
     private func commendationSentence(result: CaseResult, caseFile: CaseFile) -> String {

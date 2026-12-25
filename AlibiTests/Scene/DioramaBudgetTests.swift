@@ -35,22 +35,67 @@ import Testing
         }
     }
 
-    @Test func wingsHoldSixRoomsAndFitTheEnvelope() throws {
+    /// The cases whose wings were built for the wide envelope before a wing could be tall (decision D25).
+    static let wideCases: Set<String> = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart",
+                                         KitFixtures.caseID]
+
+    /// A wing fits the wide envelope (13 x 7 x 5.5 m) or, with at most three columns and a storey of 2.6 m or
+    /// more, the tall one (11 x 12.5 x 5.5 m). The rule is the builder's, so a wing that fits neither never builds.
+    @Test func wingsHoldSixRoomsAndFitTheirEnvelope() throws {
         let specs = DioramaCatalog.all + [KitFixtures.spec()]
+        var envelopes: [String: SIMD3<Float>] = [:]
         for spec in specs {
             #expect((1...DioramaBuilder.maxWings).contains(spec.wings.count), "\(spec.caseID)")
             for wing in spec.wings {
-                #expect(wing.rooms.count <= DioramaBuilder.maxRoomsPerWing, "\(spec.caseID)/\(wing.id.rawValue)")
-                #expect(wing.width <= DioramaBuilder.wingEnvelope.x, "\(spec.caseID)/\(wing.id.rawValue) width")
-                #expect(wing.height <= DioramaBuilder.wingEnvelope.y, "\(spec.caseID)/\(wing.id.rawValue) height")
+                let label = "\(spec.caseID)/\(wing.id.rawValue)"
+                #expect(wing.rooms.count <= DioramaBuilder.maxRoomsPerWing, "\(label)")
+                let envelope = try #require(DioramaBuilder.envelope(for: wing), "\(label) fits an envelope")
+                envelopes["\(spec.caseID)/\(wing.id.rawValue)"] = envelope
+                #expect(wing.width <= envelope.x + 1e-4, "\(label) width")
+                #expect(wing.height <= envelope.y + 1e-4, "\(label) height")
+                if Self.wideCases.contains(spec.caseID) {
+                    #expect(envelope == DioramaBuilder.wingEnvelope, "\(label) keeps the wide envelope")
+                }
+                if DioramaBuilder.isTall(wing) {
+                    #expect(wing.columnWidths.count <= DioramaBuilder.tallWingColumns, "\(label) columns")
+                    #expect(wing.storeyHeight >= DioramaBuilder.tallWingStorey, "\(label) storey")
+                }
             }
         }
         for b in try Self.everything() {
             for (wing, box) in b.layout.wingBounds {
-                #expect(box.size.x <= DioramaBuilder.wingEnvelope.x + 0.5 && box.size.y <= DioramaBuilder.wingEnvelope.y + 0.5
-                        && box.size.z <= DioramaBuilder.wingEnvelope.z, "\(b.caseID)/\(wing.rawValue): \(box.size)")
+                let label = "\(b.caseID)/\(wing.rawValue)"
+                let envelope = try #require(envelopes[label], "\(label)")
+                #expect(box.size.x <= envelope.x + 0.5 && box.size.y <= envelope.y + 0.5 && box.size.z <= envelope.z,
+                        "\(label): \(box.size)")
             }
         }
+    }
+
+    /// The rule itself, on bare grids: what is wide, what is tall, and what is neither.
+    @Test func theEnvelopeRuleKnowsWideFromTall() throws {
+        func wing(_ columns: [Float], storeys: Int, storey: Float = 3) -> WingSpec {
+            WingSpec(id: WingID("w"), title: "W", origin: .zero, columnWidths: columns, storeys: storeys,
+                     storeyHeight: storey, rooms: [])
+        }
+        let wide = DioramaBuilder.wingEnvelope, tall = DioramaBuilder.tallWingEnvelope
+        #expect(wide == SIMD3<Float>(13, 7, 5.5) && tall == SIMD3<Float>(11, 12.5, 5.5))
+        #expect(DioramaBuilder.envelope(for: wing([4.5, 4, 4.5], storeys: 2)) == wide)
+        #expect(DioramaBuilder.envelope(for: wing([3.25, 3.25, 3.25, 3.25], storeys: 2)) == wide, "four columns, wide")
+        // Tall: four storeys of 3 m, or of 2.6 m; at most three columns and 11 m.
+        #expect(DioramaBuilder.envelope(for: wing([3.6, 3.2, 3.4], storeys: 4)) == tall)
+        #expect(DioramaBuilder.envelope(for: wing([3.5, 3.5, 3.5], storeys: 4, storey: 2.6)) == tall)
+        #expect(DioramaBuilder.isTall(wing([3.4], storeys: 3)) && !DioramaBuilder.isTall(wing([3.4], storeys: 2)))
+        // Neither: too tall for anything, tall and too wide, tall with four columns, tall on a squat storey.
+        #expect(DioramaBuilder.envelope(for: wing([3.4], storeys: 5)) == nil)
+        #expect(DioramaBuilder.envelope(for: wing([4, 4, 4], storeys: 3)) == nil)
+        #expect(DioramaBuilder.envelope(for: wing([2.5, 2.5, 2.5, 2.5], storeys: 3)) == nil)
+        #expect(DioramaBuilder.envelope(for: wing([3.4, 3.4, 3.4], storeys: 4, storey: 2.5)) == nil)
+        // A wing that fits neither stops the build.
+        var spec = try #require(DioramaCatalog.halleyLens())
+        spec.wings[0].storeys = 3
+        #expect(DioramaBuilder.problems(in: spec).contains { $0.contains("envelope") })
+        #expect(DioramaBuilder.blueprint(for: spec, caseFile: try EngineFixtures.shippedHalley()) == nil)
     }
 
     @MainActor @Test func onlyTheActiveWingsLampsAreLit() throws {
@@ -67,15 +112,11 @@ import Testing
         }
     }
 
+    /// Decision D29: the limit is on the thread's processor time, best of three.
     @Test func buildsFast() throws {
         let file = try EngineFixtures.shippedHalley()
         let spec = try #require(DioramaCatalog.halleyLens())
-        var best = Double.infinity
-        for _ in 0..<3 {
-            let start = Date()
-            _ = DioramaBuilder.blueprint(for: spec, caseFile: file)
-            best = min(best, Date().timeIntervalSince(start))
-        }
-        #expect(best < 0.3, "build took \(best) s")
+        let best = BuildClock.best { _ = DioramaBuilder.blueprint(for: spec, caseFile: file) }
+        #expect(best < 0.3, "build took \(best) s of processor time")
     }
 }

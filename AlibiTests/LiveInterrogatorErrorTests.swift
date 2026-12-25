@@ -350,13 +350,21 @@ struct LiveInterrogatorErrorTests {
 
     // MARK: Other
 
+    /// An error with no class costs the session and is retried once on a fresh one (see
+    /// `LiveSessionRecoveryTests`); when the retry fails the same way the turn falls back, refunded.
     @Test func toolAndParsingErrorsFallBack() async throws {
-        let h = Self.make([
-            .fail(LanguageModelSession.ToolCallError(tool: DummyTool(), underlyingError: CancellationError())),
-            .fail(GeneratedContent.ParsingError(rawContent: "", debugDescription: "x")),
-        ])
-        #expect(try await Self.ask(h.interrogator, "Hm?").origin == .fallback(.other))
-        #expect(try await Self.ask(h.interrogator, "Hm?").origin == .fallback(.other))
+        let errors: [any Error] = [
+            LanguageModelSession.ToolCallError(tool: DummyTool(), underlyingError: CancellationError()),
+            GeneratedContent.ParsingError(rawContent: "", debugDescription: "x"),
+        ]
+        for error in errors {
+            let h = Self.make([.fail(error), .fail(error)])
+            let r = try await Self.ask(h.interrogator, "Hm?")
+            #expect(r.origin == .fallback(.other))
+            #expect(r.text == F.ada.fallbackLines.deflect)
+            #expect(!r.countsAgainstLimit && !r.isPinnable)
+            #expect(h.script.prompts.count == 2)
+        }
     }
 
     // MARK: ClaimGuard

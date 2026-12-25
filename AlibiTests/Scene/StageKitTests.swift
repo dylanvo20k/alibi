@@ -150,7 +150,7 @@ import Testing
 
     @Test func pluginsRunInTheirFixedOrder() {
         let names = StagePlugins.make().map { String(describing: type(of: $0)) }
-        #expect(names == ["OpeningsPlugin", "FigureTravelPlugin", "FacadePlugin", "DarkRoomsPlugin"])
+        #expect(names == ["OpeningsPlugin", "FigureTravelPlugin", "FacadePlugin", "BeaconPlugin", "DarkRoomsPlugin"])
     }
 
     /// A plugin with nothing to do moves nothing. (Attaching may add its own disabled nodes, such as the

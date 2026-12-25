@@ -15,8 +15,9 @@ import RealityKit
 }
 
 @MainActor enum StagePlugins {
-    /// The fixed order: openings (KIT), figure travel (INT), façade (DEV), dark rooms.
+    /// The fixed order: openings (KIT), figure travel (INT), façade (DEV), the beacon (DIO-fairweather), dark
+    /// rooms.
     static func make() -> [any StagePlugin] {
-        [OpeningsPlugin(), FigureTravelPlugin(), FacadePlugin(), DarkRoomsPlugin()]
+        [OpeningsPlugin(), FigureTravelPlugin(), FacadePlugin(), BeaconPlugin(), DarkRoomsPlugin()]
     }
 }
