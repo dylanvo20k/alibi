@@ -142,8 +142,10 @@ extension GameStore {
 
 #if DEBUG
 /// Debug only: `-AlibiDarkRooms room1,room2` makes those rooms of the opened case start dark, so the mechanic
-/// can be played and photographed on any case. `-AlibiDarkRoomsLit room1` lights those as the investigation
-/// opens, and `-AlibiDarkRoomsFocus room1` frames a room without lighting it (both for screenshots).
+/// can be played and photographed on any case. For screenshots, once any autoplay or walkthrough has run:
+/// `-AlibiDarkRoomsLit room1` lights those rooms, and `-AlibiDarkRoomsFocus` frames something without lighting
+/// anything: a room (`boathouse`), a suspect (`suspect:tolley`) or the whole house (`overview`). Either one
+/// also begins the investigation of a case still at its briefing (`-AlibiWalk <case> -AlibiWalkStop 0`).
 @MainActor enum DarkRoomsSwitch {
     static let key = "AlibiDarkRooms"
     static let litKey = "AlibiDarkRoomsLit"
@@ -158,9 +160,21 @@ extension GameStore {
 
     /// Applies the two screenshot switches once the investigation is open.
     static func stage(_ store: GameStore, defaults: UserDefaults = .standard) {
+        let lit = rooms(defaults.string(forKey: litKey))
+        let focus = defaults.string(forKey: focusKey).flatMap { $0.isEmpty ? nil : $0 }
+        guard !lit.isEmpty || focus != nil else { return }
+        if store.phase == .briefing { store.beginInvestigation() }
         guard store.phase == .investigation else { return }
-        for room in rooms(defaults.string(forKey: litKey)) { store.lightLamp(in: room) }
-        if let room = rooms(defaults.string(forKey: focusKey)).first { store.focusRoom(room) }
+        for room in lit { store.lightLamp(in: room) }
+        guard let focus else { return }
+        if focus == "overview" {
+            store.handleSceneTap(.background)
+            store.handleSceneTap(.background)
+        } else if focus.hasPrefix("suspect:") {
+            store.select(SuspectID(rawValue: String(focus.dropFirst("suspect:".count))))
+        } else {
+            store.focusRoom(RoomID(focus))
+        }
     }
 }
 #endif

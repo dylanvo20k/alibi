@@ -167,7 +167,7 @@ in that pose, so a card crosses the fold onto a figure. No DEV view draws across
 | `-AlibiDropDemo <suspect>` | Shows the drop ring on that figure. |
 | `-AlibiDarkRooms <room>,<room>` | Those rooms of the opened case start dark (decision D26), on any case. See 4.3. |
 | `-AlibiDarkRoomsLit <room>,<room>` | Lights those rooms as soon as the investigation is open (screenshots of a lamp just lit). |
-| `-AlibiDarkRoomsFocus <room>` | Frames that room once the investigation is open, without lighting it. |
+| `-AlibiDarkRoomsFocus <room> / suspect:<id> / overview` | Frames that room, selects that suspect or steps back to the whole house once the investigation is open, without lighting anything. With `-AlibiWalk <case> -AlibiWalkStop 0` either switch also begins the investigation, which is how a case with dark rooms of its own is photographed as it opens. |
 | `-AlibiPanelDetent medium / large` | Raises the compact sheet once any autoplay has run, so the panel can be photographed on a phone. |
 | `-AlibiPeopleScroll <room>` | Scrolls the People tab to that room's row under "Search the rooms". |
 
