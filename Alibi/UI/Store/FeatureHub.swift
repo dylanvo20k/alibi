@@ -9,10 +9,16 @@ import Observation
 @MainActor @Observable final class FeatureHub {
     let faceToFace = FaceToFaceModel()       // INT
     let confession = ConfessionModel()       // SGT
-    let coldCases = ColdCaseModel()          // GEN
+    let coldCases: ColdCaseModel             // GEN
     let device = DeviceModel()               // DEV: hinge opening, drag in flight
     let voice = VoiceModel()                 // DEV
     let meta = MetaModel()                   // UI: tutorial step, seals, commendations
+
+    /// The cold cases are kept where the store's saves say: beside file saves, or in a scratch directory
+    /// when the saves are in memory, so tests and `-AlibiSaves memory` runs leave nothing behind (D23).
+    init(saves: any SaveStoring) {
+        coldCases = ColdCaseModel(saves: saves)
+    }
 
     /// Every feature in the fixed order events are delivered and scene input is contributed. The store adds
     /// the merged features and registered ones after these (`GameStore.participants`).

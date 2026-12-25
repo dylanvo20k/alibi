@@ -175,12 +175,14 @@ extension GameStore {
 
     // MARK: Reset
 
-    /// Deletes progress and every save, and returns to the title. Settings are kept.
+    /// Deletes progress, every save and the Cold Case results, streak and unlock (D22), and returns to the
+    /// title. Settings are kept, and so are the generated case files.
     func resetProgress() {
         cancelTurn()
         resetCaseState()
         saveWriter.resetAll()
         progress = ProgressState()
+        features.coldCases.resetRecords(store: self)
         lastResult = nil
         browsingCaseID = nil
         saveStatuses = [:]

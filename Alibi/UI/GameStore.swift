@@ -139,7 +139,7 @@ final class GameStore {
     /// One generation at a time: background talk yields to suspect turns and the judge.
     let generations = GenerationLane()
     /// The models of features that live beside the store (PLAN-GAME 8.2 seams). They hear `emit(_:)`.
-    let features = FeatureHub()
+    let features: FeatureHub
     let revealBeatDuration: Duration
     /// Rebuilding the minds of a resumed game. Every turn waits for it; tests await it.
     var mindsReady: Task<Void, Never>?
@@ -176,6 +176,7 @@ final class GameStore {
         self.repository = repository
         self.saves = saves
         self.saveWriter = SaveWriter(saves: saves)
+        self.features = FeatureHub(saves: saves)
         self.settingsStore = settings ?? SettingsStore(defaults: nil)
         self.mode = provider.mode
         self.revealBeatDuration = revealBeatDuration

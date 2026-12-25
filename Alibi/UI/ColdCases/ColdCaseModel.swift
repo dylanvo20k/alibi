@@ -38,7 +38,10 @@ import Observation
     /// Whether the drawer shows (see `unlockRule(playableCampaignCases:)`), settled on each refresh.
     private(set) var isUnlocked = false
 
-    @ObservationIgnored private let directory: URL?
+    /// Where the cases and the log are kept; nil is Application Support (`ColdCaseStore`).
+    @ObservationIgnored let directory: URL?
+    /// The directory is this model's own scratch space (in-memory saves) and goes when the model does.
+    @ObservationIgnored private let ownsDirectory: Bool
     @ObservationIgnored private let now: @Sendable () -> Date
     @ObservationIgnored private var library: ColdCaseLibrary?
     @ObservationIgnored private var writingTask: Task<Void, Never>?
@@ -47,10 +50,24 @@ import Observation
     @ObservationIgnored private var recordedVerdict: String?
     /// A refresh or writing start is already scheduled from `contribute`.
     @ObservationIgnored private var kickScheduled = false
+    /// Raised by `resetRecords`, so a refresh that was loading the old log does not bring it back.
+    @ObservationIgnored private var logEpoch = 0
 
-    init(directory: URL? = nil, now: @escaping @Sendable () -> Date = { Date() }) {
+    init(directory: URL? = nil, ownsDirectory: Bool = false, now: @escaping @Sendable () -> Date = { Date() }) {
         self.directory = directory
+        self.ownsDirectory = ownsDirectory && directory != nil
         self.now = now
+    }
+
+    /// The model for a game with these saves: beside file saves, or in a scratch directory of its own when
+    /// the saves are kept in memory (D23).
+    convenience init(saves: any SaveStoring, now: @escaping @Sendable () -> Date = { Date() }) {
+        let location = ColdCaseStore.location(for: saves)
+        self.init(directory: location.directory, ownsDirectory: location.isTemporary, now: now)
+    }
+
+    deinit {
+        if ownsDirectory, let directory { try? FileManager.default.removeItem(at: directory) }
     }
 
     // MARK: Days and unlock
@@ -86,9 +103,8 @@ import Observation
     func refresh(store: GameStore) async {
         guard status != .loading else { return }
         status = .loading
-        let campaign = store.availableCases().filter { $0.meta.order > 0 }
-        let caseThreeClosed = campaign.first { $0.meta.order == Self.unlockAfterCase }.map { store.progress.isClosed($0.id) } ?? false
-        isUnlocked = unlockRule(playableCampaignCases: campaign.count, caseThreeClosed: caseThreeClosed)
+        settleUnlock(store: store)
+        let epoch = logEpoch
         let directory = self.directory
         let day = todayDay
         let result: (entries: [Entry], log: ColdCaseLog)? = await Task.detached(priority: .utility) {
@@ -97,29 +113,46 @@ import Observation
             let days = day.shelf(length: Self.shelfLength)
             store.prune(keeping: Set(days))
             let log = store.loadLog()
-            let entries = days.compactMap { d in library.prepare(d).map { Entry(day: d, stored: $0, record: log.record(for: d)) } }
+            let entries = days.compactMap { d in library.prepare(d).map { Entry(day: d, stored: $0, record: nil) } }
             return (entries, log)
         }.value
         library = Self.makeLibrary(directory: directory)
-        guard let result, let first = result.entries.first, first.day == day else {
+        guard let result, result.entries.first?.day == day else {
             status = .unavailable
             return
         }
-        log = result.log
+        // The log was read a while ago. A verdict recorded since is in `log` already: merge, never assign,
+        // or the older copy would win and the next save would drop that verdict. After a reset the copy
+        // read from disk is the one that was just cleared, so it is left out.
+        let loaded = epoch == logEpoch ? result.log : ColdCaseLog()
+        log = loaded.merging(log)
+        if log != loaded { try? ColdCaseStore(directory: directory).saveLog(log) }
         // The rule reads the log, which was still empty above: a case 3 closed in an earlier launch counts now.
-        isUnlocked = unlockRule(playableCampaignCases: campaign.count, caseThreeClosed: caseThreeClosed)
-        today = first
-        shelf = Array(result.entries.dropFirst())
+        settleUnlock(store: store)
+        let entries = result.entries.map { entry in
+            var entry = entry
+            entry.record = log.record(for: entry.day)
+            return entry
+        }
+        today = entries.first
+        shelf = Array(entries.dropFirst())
         status = .ready
         #if DEBUG
         // Screenshots and play tests: `-AlibiColdCaseOpen briefing` (or `investigation`) opens today's file.
-        if let step = UserDefaults.standard.string(forKey: "AlibiColdCaseOpen"), store.caseFile == nil {
+        if let step = UserDefaults.standard.string(forKey: "AlibiColdCaseOpen"), store.caseFile == nil, let first = today {
             open(first, in: store)
             if step == "investigation" { store.beginInvestigation() }
             return
         }
         #endif
         startWriting(store: store)
+    }
+
+    /// Settles whether the drawer shows, from the campaign's record and the log as they stand.
+    private func settleUnlock(store: GameStore) {
+        let campaign = store.availableCases().filter { $0.meta.order > 0 }
+        let caseThreeClosed = campaign.first { $0.meta.order == Self.unlockAfterCase }.map { store.progress.isClosed($0.id) } ?? false
+        isUnlocked = unlockRule(playableCampaignCases: campaign.count, caseThreeClosed: caseThreeClosed)
     }
 
     nonisolated private static func makeLibrary(directory: URL?) -> ColdCaseLibrary? {
@@ -200,9 +233,9 @@ import Observation
     }
 
     func record(_ result: CaseResult, caseFile: CaseFile) {
-        // Before the first refresh the log in memory is empty: start from the one on disk, so a verdict
-        // reached early never overwrites the days and closures already recorded.
-        var log = status == .ready ? self.log : ColdCaseStore(directory: directory).loadLog()
+        // Until a refresh has finished the log in memory is not the whole story: start from the one on disk
+        // as well, so a verdict reached early never overwrites the days and closures already recorded.
+        var log = status == .ready ? self.log : self.log.merging(ColdCaseStore(directory: directory).loadLog())
         if let day = ColdCaseID.day(of: caseFile.id) {
             log.record(ColdCaseLog.Record(outcome: result.outcome, stars: result.stars, questions: result.questionsUsed), for: day)
         } else if caseFile.meta.order > 0, result.outcome != .wrongCulprit {
@@ -219,6 +252,24 @@ import Observation
         }
         // A few hundred bytes, once per verdict: written at once so a quit right after cannot lose it.
         try? ColdCaseStore(directory: directory).saveLog(log)
+    }
+
+    /// Reset Progress (D22): every result, the streak and the unlock go with the campaign's progress. The
+    /// generated case files stay, so today's case does not have to be written again. Call it after the
+    /// store's own progress has been cleared.
+    func resetRecords(store: GameStore) {
+        logEpoch += 1
+        log = ColdCaseLog()
+        recordedVerdict = nil
+        activeDay = nil
+        ColdCaseStore(directory: directory).removeLog()
+        today?.record = nil
+        shelf = shelf.map { entry in
+            var entry = entry
+            entry.record = nil
+            return entry
+        }
+        settleUnlock(store: store)
     }
 
     // MARK: GameFeature

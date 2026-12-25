@@ -77,13 +77,18 @@ struct AppEnvironment {
     nonisolated static let continueArgument = "-AlibiContinue"
 
     /// Saves live in Application Support. Debug only: `-AlibiSaves memory` keeps them in memory (UI tests,
-    /// screenshots; the default with `-AlibiAutoplay` unless `-AlibiSaves file`), `-AlibiResetProgress YES`
-    /// starts from a clean slate, and `-AlibiContinue YES` opens the newest save at launch.
+    /// screenshots, device walkthroughs; the default with `-AlibiAutoplay` unless `-AlibiSaves file`), and the
+    /// store then keeps its cold cases and their log in a temporary directory, so nothing the player owns is
+    /// read or written. `-AlibiResetProgress YES` starts from a clean slate (Cold Case results included), and
+    /// `-AlibiContinue YES` opens the newest save at launch.
     static func saveStore(_ arguments: [String], isDebugBuild: Bool) -> any SaveStoring {
         guard isDebugBuild else { return FileSaveStore() }
         if usesMemorySaves(arguments) { return MemorySaveStore() }
         let files = FileSaveStore()
-        if value(after: resetArgument, in: arguments).map(isTruthy) == true { files.resetAll() }
+        if value(after: resetArgument, in: arguments).map(isTruthy) == true {
+            files.resetAll()
+            ColdCaseStore(directory: ColdCaseStore.location(for: files).directory).removeLog()
+        }
         return files
     }
 

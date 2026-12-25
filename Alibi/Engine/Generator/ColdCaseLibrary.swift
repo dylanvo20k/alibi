@@ -145,6 +145,18 @@ struct ColdCaseLog: Codable, Sendable, Equatable {
     }
 
     var totalStars: Int { records.values.reduce(0) { $0 + $1.stars } }
+
+    /// Both logs in one: each day's better result and every closed campaign case. Two copies of the log
+    /// (the one in memory and the one just read from disk) never lose each other's verdicts this way.
+    func merging(_ other: ColdCaseLog) -> ColdCaseLog {
+        var merged = self
+        for (key, record) in other.records {
+            if let mine = merged.records[key], !record.isBetter(than: mine) { continue }
+            merged.records[key] = record
+        }
+        merged.closedCampaignOrders.formUnion(other.closedCampaignOrders)
+        return merged
+    }
 }
 
 // MARK: - Store
@@ -153,10 +165,29 @@ struct ColdCaseLog: Codable, Sendable, Equatable {
 /// Writes are atomic. Anything unreadable, from another schema or generator version, or failing the
 /// validator is treated as missing.
 struct ColdCaseStore: Sendable {
+    static let folderName = "Generated"
+
     let directory: URL
 
     init(directory: URL? = nil) {
-        self.directory = directory ?? URL.applicationSupportDirectory.appending(path: "Alibi/Generated", directoryHint: .isDirectory)
+        self.directory = directory ?? Self.defaultDirectory
+    }
+
+    /// Beside the saves in Application Support.
+    static var defaultDirectory: URL {
+        FileSaveStore.defaultDirectory.appending(path: folderName, directoryHint: .isDirectory)
+    }
+
+    /// Where a game with these saves keeps its cold cases. File saves keep them beside the saves. Any other
+    /// save store keeps nothing (in memory: tests, `-AlibiSaves memory`), so its cold cases and their log
+    /// go to a directory of their own under the temporary folder and Application Support is never touched.
+    static func location(for saves: any SaveStoring) -> (directory: URL, isTemporary: Bool) {
+        if let files = saves as? FileSaveStore {
+            return (files.directory.appending(path: folderName, directoryHint: .isDirectory), false)
+        }
+        let scratch = FileManager.default.temporaryDirectory
+            .appending(path: "alibi-generated-\(UUID().uuidString)", directoryHint: .isDirectory)
+        return (scratch, true)
     }
 
     func url(for day: ColdCaseDay) -> URL { directory.appending(path: ColdCaseID.make(day) + ".json") }
@@ -198,6 +229,9 @@ struct ColdCaseStore: Sendable {
             try? FileManager.default.removeItem(at: directory.appending(path: name))
         }
     }
+
+    /// Forgets every result, the streak and the unlock. The cached cases stay.
+    func removeLog() { try? FileManager.default.removeItem(at: logURL) }
 
     func removeAll() { try? FileManager.default.removeItem(at: directory) }
 
