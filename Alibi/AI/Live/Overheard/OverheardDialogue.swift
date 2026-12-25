@@ -6,6 +6,10 @@ import Foundation
 /// Runs an `OverheardPlan` with one session per speaker. Each session gets its own persona and, per line,
 /// only the claims the planner allowed for that line plus what its partner just said. Every line goes
 /// through `ClaimGuard`; a line that fails twice, or any model error, becomes the engine's fallback text.
+///
+/// A speaker's session lasts for the conversation, so a failed one is never kept: after an error with no
+/// class the line is tried once more on a fresh session, and after any error but a guardrail or a refusal
+/// (which say something about the line, not the session) the speaker's next line starts on a fresh one.
 struct OverheardDialogue: Eavesdropping {
     private let caseFile: CaseFile
     private let makeSession: SessionFactory
@@ -42,11 +46,11 @@ struct OverheardDialogue: Eavesdropping {
             guard let speaker = suspect(beat.speaker), let listener = suspect(beat.listener) else { continue }
             let builder = OverheardPromptBuilder(speaker: speaker, listener: listener, setting: caseFile.setting)
             let session = sessions[beat.speaker] ?? makeSession(builder.instructions())
-            sessions[beat.speaker] = session
-            let (text, origin) = try await line(for: beat, plan: plan, builder: builder, session: session,
-                                                partner: previous, heard: heard) { partial in
+            let (text, origin, kept) = try await line(for: beat, plan: plan, builder: builder, session: session,
+                                                      partner: previous, heard: heard) { partial in
                 continuation.yield(.partial(beat: index, text: partial))
             }
+            sessions[beat.speaker] = kept
             let line = OverheardLine(id: UUID(), speaker: beat.speaker, text: text,
                                      claims: beat.claims.map(\.id), origin: origin)
             continuation.yield(.line(beat: index, line))
@@ -55,13 +59,19 @@ struct OverheardDialogue: Eavesdropping {
         }
     }
 
-    /// Throws only `CancellationError`.
+    /// The line, where it came from, and the session the speaker keeps for their next line (nil when the one
+    /// used here failed and must not be asked again). Throws only `CancellationError`.
     private func line(for beat: OverheardBeat, plan: OverheardPlan, builder: OverheardPromptBuilder,
-                      session: any SessionDriving, partner: String?, heard: [String],
-                      partial: @escaping @Sendable (String) -> Void) async throws -> (String, ReplyOrigin) {
+                      session first: any SessionDriving, partner: String?, heard: [String],
+                      partial: @escaping @Sendable (String) -> Void
+    ) async throws -> (String, ReplyOrigin, (any SessionDriving)?) {
         let allowed = builder.allowedTerms(claims: beat.claims, heard: heard)
         let guardrail = ClaimGuard()
-        for attempt in 0..<2 {
+        let who = beat.speaker.rawValue
+        var session = first
+        var retriedOther = false
+        var attempt = 0
+        while attempt < 2 {
             try Task.checkCancellation()
             let prompt = builder.linePrompt(claims: beat.claims, topicLabel: plan.topicLabel,
                                             partnerLine: partner, strict: attempt > 0)
@@ -72,23 +82,36 @@ struct OverheardDialogue: Eavesdropping {
                 let failure: TurnFailure = Task.isCancelled ? .cancelled : classify(error)
                 switch failure {
                 case .cancelled: throw CancellationError()
-                case .guardrail: return (beat.fallback, .fallback(.guardrail))
-                case .refusal: return (beat.fallback, .fallback(.refusal))
-                case .contextOverflow: return (beat.fallback, .fallback(.contextOverflow))
-                case .transient: return (beat.fallback, .fallback(.busy))
-                case .unavailable: return (beat.fallback, .fallback(.unavailable))
-                case .other: return (beat.fallback, .fallback(.other))
+                case .guardrail: return (beat.fallback, .fallback(.guardrail), session)
+                case .refusal: return (beat.fallback, .fallback(.refusal), session)
+                case .contextOverflow: return (beat.fallback, .fallback(.contextOverflow), nil)
+                case .transient: return (beat.fallback, .fallback(.busy), nil)
+                case .unavailable: return (beat.fallback, .fallback(.unavailable), nil)
+                case .other:
+                    LiveDiagnostics.emit(LiveDiagnostics.errorLine(who: who, attempt: retriedOther ? 2 : 1, error: error))
+                    guard !retriedOther else { return (beat.fallback, .fallback(.other), nil) }
+                    retriedOther = true
+                    session = makeSession(builder.instructions())
+                    continue
                 }
             }
             let text = output.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !text.isEmpty, !PromptEcho.isEcho(text, speakers: speakers(beat), partnerLine: partner),
-               guardrail.violations(in: text, allowed: allowed, caseEntities: caseEntities) == nil {
-                return (text, .model)
+            let trip: (LiveDiagnostics.GuardTrip, [String])?
+            if text.isEmpty || PromptEcho.isEcho(text, speakers: speakers(beat), partnerLine: partner) {
+                trip = (.promptEcho, text.isEmpty ? ["empty line"] : [])
+            } else if let terms = guardrail.violations(in: text, allowed: allowed, caseEntities: caseEntities) {
+                trip = (.claimGuard, terms)
+            } else {
+                trip = nil
             }
+            guard let trip else { return (text, .model, session) }
+            attempt += 1
+            LiveDiagnostics.emit(LiveDiagnostics.guardLine(who: who, tripped: trip.0,
+                                                           action: attempt < 2 ? .regenerate : .replaced, detail: trip.1))
             session.discardLastTurn()
         }
         partial(beat.fallback)
-        return (beat.fallback, .fallback(.guardFailed))
+        return (beat.fallback, .fallback(.guardFailed), session)
     }
 
     /// The first names the line prompts use as labels.

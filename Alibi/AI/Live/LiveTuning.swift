@@ -25,6 +25,12 @@ enum LiveTuning {
 
     static let retryDelay: Duration = .seconds(1)
 
+    /// A generation error with no class costs the session: the turn retries once on a fresh one. A turn whose
+    /// retry fails too is refunded with an in-character line. After this many such turns in a row the suspect
+    /// stops asking the model and answers in the engine's words for the rest of the case, like the scripted
+    /// edition, so every authored claim can still be heard.
+    static let failedTurnsBeforeDegraded = 2
+
     /// A reply whose first text has not arrived by then falls back to an in-character line, refunded.
     static let firstTokenTimeout: Duration = .seconds(25)
     /// Cap on a whole turn, regenerations included.
