@@ -160,12 +160,14 @@ enum FairweatherCupDiorama {
     // MARK: Quarters
 
     static let cotAt = SIMD3<Float>(0.1, 0, back)
-    static let riderAt = cotAt + [-0.1, Props.cotTop, 0.36]
+    static let riderAt = cotAt + [-0.2, Props.cotTop, 0.36]
     static let trunkAt = SIMD3<Float>(-0.7, 0, 1.3)
     static let trunkYaw: Float = 8
     static let instrumentCaseAt = trunkAt + [0, Props.trunkTop, 0]
     static let fuseLinkAt = instrumentCaseAt + MeshMath.rotation(yaw: trunkYaw).act([0.09, Props.instrumentCaseFloor, 0.02])
-    static let faneAt = SIMD3<Float>(0.95, 0, -0.3)
+    /// Right of the line to the rider, and no nearer the outer wall: his close-up is taken from the right, and
+    /// from further right it looks through the end of that wall.
+    static let faneAt = SIMD3<Float>(0.7, 0, -0.45)
 
     /// The keepers' bunks end-on at the left (the top one unslept in, its blanket folded square), the Commodore's
     /// cot under the dry oilskins, and the baggage by the front with the Commission's instrument case on the trunk.

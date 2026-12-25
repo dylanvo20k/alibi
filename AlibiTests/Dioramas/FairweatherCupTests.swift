@@ -741,6 +741,70 @@ import Testing
         }
     }
 
+    /// The aspects close-ups are checked at: two phones upright, the Duo's outer display, and its split stage pane.
+    static let closeUpAspects: [Float] = [390.0 / 844.0, 440.0 / 956.0, 466.0 / 678.0, 466.0 / 363.0]
+    static let closeUpCoverings = [ShotPlanner.Covered(), ShotPlanner.Covered(bottom: 0.45), ShotPlanner.Covered(bottom: 0.6)]
+
+    /// Whether the segment from `a` to `b` passes through `box`.
+    static func segment(_ a: SIMD3<Float>, _ b: SIMD3<Float>, crosses box: Box) -> Bool {
+        let lo = box.center - box.size / 2, hi = box.center + box.size / 2
+        var t0: Float = 0, t1: Float = 1
+        for axis in 0..<3 {
+            let d = b[axis] - a[axis]
+            if abs(d) < 1e-6 {
+                if a[axis] < lo[axis] || a[axis] > hi[axis] { return false }
+                continue
+            }
+            let u = (lo[axis] - a[axis]) / d, v = (hi[axis] - a[axis]) / d
+            t0 = max(t0, min(u, v))
+            t1 = min(t1, max(u, v))
+            if t0 > t1 { return false }
+        }
+        return true
+    }
+
+    /// A suspect's close-up sees the whole figure: no wall, floor or piece of furniture stands between the
+    /// camera and the figure's head, chest or either shoulder. (The Commodore stood nearer the tower's outer wall
+    /// once, and his close-up, taken from the right, looked through the end of it.)
+    @Test func suspectCloseUpsSeeTheWholeFigure() {
+        let supports = supportMeshes()
+        for (id, box) in layout.suspects {
+            let top = box.center.y + box.size.y / 2
+            let points: [SIMD3<Float>] = [
+                [box.center.x, top - 0.25, box.center.z], [box.center.x, box.center.y, box.center.z],
+                [box.center.x - box.size.x * 0.4, box.center.y, box.center.z],
+                [box.center.x + box.size.x * 0.4, box.center.y, box.center.z],
+            ]
+            for aspect in Self.closeUpAspects { for covered in Self.closeUpCoverings {
+                let shot = ShotPlanner.shot(for: .suspect(id), layout: layout, aspect: aspect, covered: covered)
+                let camera = ShotPlanner.cameraPosition(shot)
+                for point in points {
+                    let length = simd_distance(camera, point)
+                    let direction = (point - camera) / length
+                    let hit = supports.compactMap { MeshMath.raycast(origin: camera, direction: direction, mesh: $0) }.min()
+                    #expect(hit == nil || hit! > length - 0.45,
+                            "\(id.rawValue) at \(aspect), \(covered.bottom): something \(length - (hit ?? 0)) m in front of the figure")
+                }
+            } }
+        }
+    }
+
+    /// An item's close-up never looks through a suspect: the line from the camera to the item misses every
+    /// figure. (The rider lay behind the Commodore once, and its close-up was taken from inside his head.)
+    @Test func itemCloseUpsNeverLookThroughASuspect() {
+        for (item, box) in layout.evidence {
+            for aspect in Self.closeUpAspects { for covered in Self.closeUpCoverings {
+                let shot = ShotPlanner.shot(for: .evidence(item), layout: layout, aspect: aspect, covered: covered)
+                let camera = ShotPlanner.cameraPosition(shot)
+                for (suspect, body) in layout.suspects {
+                    #expect(!Self.segment(camera, box.center, crosses: body),
+                            "\(item.rawValue) at \(aspect), \(covered.bottom): the close-up looks through \(suspect.rawValue)")
+                    #expect(!Self.contains(body, camera, slack: 0.1), "\(item.rawValue): the camera is inside \(suspect.rawValue)")
+                }
+            } }
+        }
+    }
+
     /// PLAN-GAME 8.6: on the Duo's outer display every suspect, item and container is on screen in the overview
     /// and at least 44 pt to the finger, and every guest spot is on screen. The same on the phones' portrait
     /// aspects, and the whole tower with its cupola is in frame.

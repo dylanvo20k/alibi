@@ -201,7 +201,11 @@ section 12.
 11. Shots: close-ups clear the ceiling; on the Duo's outer display and two phone aspects every target is on
     screen and at least 44 pt in the overview and the whole model is in frame; in viewports wider than they are
     tall every room is itself a 44 pt target (D25; also in `ShotPlannerKitTests` for any tall wing).
-12. Façade: two panels authored closed, hinged at the outer edges, under 300 triangles.
+12. Close-ups: no wall or furniture stands between the camera and a suspect's head, chest or shoulders, and no
+    item's close-up looks through a suspect, at four aspects and three sheet heights.
+13. Face to Face: the leaps between the kitchen or the boathouse and the watch room exist and stay inside the
+    longest leap; every leap in the five wide dioramas keeps its curve.
+14. Façade: two panels authored closed, hinged at the outer edges, under 300 triangles.
 
 ## 11. Shots
 
@@ -222,5 +226,27 @@ Three things were moved after looking at the close-ups, and should stay where th
 
 ## 12. Measurements
 
-See `build/review/r2a/REPORT.md` of the round that built it for the screenshots. Built on the simulator test
-host:
+Built on the simulator test host: 223 nodes, 149 draws, 47,056 triangles, 17 materials, 10 lights (moon and hero
+shadowed). The single wing is always active, so these are also the visible-at-once figures (budget 350, 150,
+60,000, 20, 10). Draws were 160 in the first build. To fit: the satchel's flap and the two lids are one material
+each, the boathouse uses no serge (the tender's sheer strake and the buoy's bands are sea green), the slate's
+tally is gilt like its frame, the rain is merged into the grey batch, the lens and its cage are static, the beam
+is one emissive mesh, and the seaward façade panel has no lit windows. One draw is left.
+
+The wing's grid is 10.2 x 12 m; its built bounds are 10.32 x 12.0 x 5.08 m (tall envelope 11 x 12.5 x 5.5 m).
+What the wide shots frame, with the plinth, the sea, the gallery, the cupola and the beam, is 12.67 m wide,
+14.51 m tall and 6.27 m deep. A build takes about 0.17 s of processor time in a Debug build on the simulator
+(limit 0.3 s).
+
+## Contract change requests
+
+None required. Notes for other workstreams:
+
+- Dark rooms (D26): read `FairweatherCupDiorama.darkRooms`. Tolley's lantern on the boathouse floor has an
+  emissive slit and belongs to the room's static batch, so it does not dim with the room lamp.
+- UI: `HeadlineBrief.mastheadTitles` has five titles, so this case's paper takes the first; `CaseSelectView`
+  says there are five cards at most (CASE-fairweather-cup section 10).
+- The selection spot has no shadow and hangs above and in front of the figure it lights. In a storey with a room
+  above, it lights a patch of that room's floor; here it made a disc on the low roofs until they were cut back.
+- Face to Face: `FaceToFaceStaging.leapPush` caps how far a leap's control points rise above its ends, so a
+  leap of two storeys stays inside the longest leap. A leap of one storey is unchanged.
