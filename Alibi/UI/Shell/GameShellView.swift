@@ -45,7 +45,7 @@ struct GameShellView: View {
         .environment(rewind)
         .background(Theme.night)
         .sheet(isPresented: Binding(get: { showsSheet }, set: { _ in })) {
-            PanelHost(hostsExamineCard: true)
+            PanelHost(hostsExamineCard: true, isPeeking: detent == Self.peek)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sheetHeight = $0 }
                 .presentationDetents(detents, selection: $detent)
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
