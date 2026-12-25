@@ -108,7 +108,7 @@ import Testing
         for strength in [HintStrength.nudge, .direction, .answer] {
             let brief = MonologuePlanner.brief(caseFile: file, state: state, strength: strength, rooms: rooms,
                                                darkRooms: rooms)
-            #expect(brief.darkRoom == "archive", "\(strength)")
+            #expect(brief.darkRoom == "archive" && brief.isFree, "\(strength)")
             #expect(brief.strength <= max(strength, .nudge) && brief.strength != .answer, "\(strength): never an answer")
             #expect(!brief.lead.plainText.contains(title) && !brief.lead.anchors.contains(title), "\(strength)")
             #expect(!brief.sourceText.contains(title), "\(strength): the voice is never told the item")
@@ -132,7 +132,7 @@ import Testing
         for darkRooms in elsewhere {
             let answer = MonologuePlanner.brief(caseFile: file, state: state, strength: .answer, rooms: [item: "archive"],
                                                 darkRooms: darkRooms)
-            #expect(answer.darkRoom == nil)
+            #expect(answer.darkRoom == nil && !answer.isFree)
             #expect(answer.lead == .take(item: title, room: "archive"))
             let thought = ScriptedMonologue.thought(for: answer, hintNumber: 1)
             #expect(answer.settled(thought) == thought, "an ordinary thought is the voice's own")

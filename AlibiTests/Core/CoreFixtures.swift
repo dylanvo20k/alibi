@@ -121,6 +121,11 @@ enum StoreDriver {
         switch move.move {
         case "take":
             let id = EvidenceID(rawValue: try #require(move.evidence))
+            // A room that starts dark is lit first, with the tap a player makes (decision D26): a free step.
+            if let room = store.features.darkRooms.darkRoom(of: .evidence(id), in: store) {
+                store.handleSceneTap(.room(room))
+                #expect(!store.features.darkRooms.isDark(room, in: store), "\(label): \(room.rawValue) stayed dark")
+            }
             store.take(id)
             #expect(store.hasTaken(id), "\(label): not taken")
         case "ask":

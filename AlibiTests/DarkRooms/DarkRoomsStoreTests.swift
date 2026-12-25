@@ -292,12 +292,21 @@ import Testing
         let store = CoreFixtures.store()
         store.features.darkRooms.forced = [.archive, .giftShop]
         try store.startCase(id: CoreFixtures.halley)
+        DarkRoomsSwitch.stage(store, defaults: UIFixtures.defaults("no-switch"))
+        #expect(store.phase == .briefing, "without a switch nothing happens")
         DarkRoomsSwitch.stage(store, defaults: defaults)
-        #expect(store.features.darkRooms.lit.isEmpty, "nothing happens before the investigation")
-        store.beginInvestigation()
-        DarkRoomsSwitch.stage(store, defaults: defaults)
+        #expect(store.phase == .investigation, "a switch begins the investigation of a case at its briefing")
         #expect(store.features.darkRooms.dark(in: store) == [.giftShop])
         #expect(store.focusedRoom == .giftShop, "framed, and still dark")
+        // A suspect, and the whole house.
+        defaults.removeObject(forKey: DarkRoomsSwitch.litKey)
+        defaults.set("suspect:park", forKey: DarkRoomsSwitch.focusKey)
+        DarkRoomsSwitch.stage(store, defaults: defaults)
+        #expect(store.selectedSuspect == SuspectID(rawValue: "park"))
+        defaults.set("overview", forKey: DarkRoomsSwitch.focusKey)
+        DarkRoomsSwitch.stage(store, defaults: defaults)
+        #expect(store.selectedSuspect == nil && store.focusedRoom == nil)
+        #expect(store.features.darkRooms.dark(in: store) == [.giftShop])
     }
 
     @Test func autoplayLightsARoomBeforeItTakesFromIt() async throws {
