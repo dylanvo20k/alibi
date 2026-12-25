@@ -284,7 +284,7 @@ enum FairweatherCupEnvelope {
     static func beamRadius(_ t: Float) -> Float { 0.26 + 0.62 * max(t - 0.5, 0) / (beamLength - 0.5) }
 
     /// The beam. Authored out to sea (-x), over the roofs at the tower's foot, with a short stub landward. It has
-    /// no skin (a lit transparent cone reads as a brown solid): it is the rain it catches, about 150 lit streaks
+    /// no skin (a lit transparent cone reads as a brown solid): it is the rain it catches, about 190 lit streaks
     /// thick near the lens and thinning out to sea, with the mantle of the standby burner at its root. It lights
     /// the weather. One emissive draw.
     static func beacon() -> NodeSpec {
@@ -293,7 +293,7 @@ enum FairweatherCupEnvelope {
         glow.append(MeshMath.lathe(profile: [[0, 0], [0.06, 0.02], [0.08, 0.1], [0.05, 0.2], [0, 0.22]], segments: 8)
             .translated([0, mid - 0.12, 0]))
         var rng = SeededRandom(seed: 2_113)
-        let drop = MeshMath.box(size: [0.013, 0.14, 0.013], bevel: 0)
+        let drop = MeshMath.box(size: [0.014, 0.16, 0.014], bevel: 0)
         /// A lit streak `t` metres out along -x (or +x landward), somewhere in the beam's width.
         func streak(_ t: Float, seaward: Bool) {
             let r = beamRadius(t) * 0.95 * sqrt(rng.next()), a = rng.next() * 2 * .pi
@@ -301,7 +301,7 @@ enum FairweatherCupEnvelope {
             glow.append(drop.transformed(by: MeshMath.transform(position: [seaward ? -t : t, mid + r * cos(a), r * sin(a)],
                                                                 rotation: MeshMath.rotation(roll: rainSlant), scale: scale)))
         }
-        for _ in 0..<132 { streak(0.75 + powf(rng.next(), 1.5) * (beamLength - 0.75), seaward: true) }
+        for _ in 0..<170 { streak(0.75 + powf(rng.next(), 1.4) * (beamLength - 0.75), seaward: true) }
         for _ in 0..<16 { streak(0.75 + rng.next() * 1.35, seaward: false) }
         return NodeSpec(name: beaconName, position: beaconAt, castsShadow: false, children: [
             NodeSpec(name: "\(beaconName).glow", shape: glow.shape, material: P.glow, castsShadow: false),

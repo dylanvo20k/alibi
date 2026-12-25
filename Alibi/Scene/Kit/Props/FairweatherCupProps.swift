@@ -868,7 +868,7 @@ enum FairweatherCupProps {
 
     /// The tender, hauled out and chocked on the slip, her bow to the sea (the prop's -X) and her port side to
     /// the front: a white clinker boat with a sea-green sheer strake, oak thwarts, her oars shipped inside and a
-    /// canvas patch on the port bow. Her keel is `tenderKeel` above the slip.
+    /// grey canvas patch battened over the port bow. Her keel is `tenderKeel` above the slip.
     static let tenderLength: Float = 2.4
     static let tenderBeam: Float = 0.94
     static let tenderKeel: Float = 0.14
@@ -904,9 +904,13 @@ enum FairweatherCupProps {
         let a = port[3], b = port[4]
         let mid = (a + b) / 2, d = b - a
         let out = simd_normalize(SIMD2<Float>(-d.y, d.x)) * (d.x < 0 ? -1 : 1)
-        p.add(MeshMath.box(size: [0.34, 0.2, 0.012], bevel: 0), P.paper,
-              at: [mid.x + out.x * 0.026, k + 0.2, mid.y + out.y * 0.026],
-              rotation: simd_quatf(angle: atan2(-d.y, d.x), axis: [0, 1, 0]))
+        let along = simd_quatf(angle: atan2(-d.y, d.x), axis: [0, 1, 0])
+        p.add(MeshMath.box(size: [0.36, 0.22, 0.012], bevel: 0), P.trim,
+              at: [mid.x + out.x * 0.026, k + 0.2, mid.y + out.y * 0.026], rotation: along)
+        for dy: Float in [-0.1, 0.1] {
+            p.add(MeshMath.box(size: [0.4, 0.03, 0.02], bevel: 0), P.wood,
+                  at: [mid.x + out.x * 0.036, k + 0.2 + dy, mid.y + out.y * 0.036], rotation: along)
+        }
         // Chocks under the bilges.
         for x: Float in [-0.6, 0.6] {
             p.box([0.12, k, 0.7], P.wood, at: [x, k / 2, 0], bevel: 0.01)

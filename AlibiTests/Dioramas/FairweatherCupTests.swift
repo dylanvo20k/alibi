@@ -587,6 +587,36 @@ import Testing
         #expect(idle.angle == 0)
     }
 
+    // MARK: Face to Face across storeys
+
+    /// A visitor leaps from the kitchen to the watch room, two storeys up, and back, inside the longest leap.
+    /// The cap that makes that possible (`FaceToFaceStaging.leapPush`) is never reached by a leap of one storey,
+    /// so every trip in the five wide dioramas keeps the curve it had.
+    @Test func twoStoreyLeapsStayLeapsAndOneStoreyLeapsAreUnchanged() throws {
+        typealias F = FaceToFaceStaging
+        func route(_ visitor: SuspectID, _ host: SuspectID, _ l: SceneLayout) throws -> F.Route? {
+            let home = try #require(F.feet(of: visitor, in: l)), spot = try #require(F.guestSpot(for: host, in: l))
+            return F.route(from: home, in: l.suspectRoom[visitor], to: spot, in: l.suspectRoom[host], layout: l,
+                           ignoring: [visitor])
+        }
+        for (a, b) in [("calder", "marrow"), ("marrow", "calder"), ("tolley", "marrow"), ("marrow", "tolley")] {
+            let r = try #require(try route(D.who(a), D.who(b), layout), "\(a) to \(b)")
+            #expect(r.legs.count == 3 && r.legs[1].duration < F.maxLeapDuration, "\(a) to \(b): \(r.legs[1].duration) s")
+            #expect(abs(r.legs[1].to.y - r.legs[1].from.y) > 5, "two storeys apart")
+        }
+        for id in DioramaBudgetTests.wideCases where id != KitFixtures.caseID {
+            let other = try CaseRepository().loadCase(id: id)
+            let l = try #require(DioramaCatalog.blueprint(for: other)).layout
+            for visitor in other.suspects { for host in other.suspects where host.id != visitor.id {
+                guard let r = try route(visitor.id, host.id, l), r.legs.count == 3 else { continue }
+                let leap = r.legs[1]
+                let peak = max(leap.from.y, leap.to.y) + F.leapLift
+                #expect(abs(leap.control1.y - (leap.from.y + (peak - leap.from.y) * 4 / 3)) < 1e-4, "\(id) \(visitor.id.rawValue)")
+                #expect(abs(leap.control2.y - (leap.to.y + (peak - leap.to.y) * 4 / 3)) < 1e-4, "\(id) \(host.id.rawValue)")
+            } }
+        }
+    }
+
     // MARK: 6. Room modules (SF5)
 
     @Test func everyRoomIsAModule() throws {
