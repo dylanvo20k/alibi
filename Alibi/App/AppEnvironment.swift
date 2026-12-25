@@ -57,7 +57,17 @@ struct AppEnvironment {
     @discardableResult
     func adoptModelIfReady(arguments: [String] = ProcessInfo.processInfo.arguments) -> Bool {
         guard awaitsModel, !store.hasPendingProvider, case .scripted = store.mode else { return true }
-        guard ModelAvailability.currentMode(forceScripted: false) == .live else { return false }
+        return Self.adoptLiveModel(into: store, arguments: arguments)
+    }
+
+    /// What the model allows right now, whatever the store was given at launch.
+    static func modelMode() -> AIMode { ModelAvailability.currentMode(forceScripted: false) }
+
+    /// Hands `store` live suspects if the model is ready now (at once when no case is open, otherwise from
+    /// the next case). False while the model is not ready.
+    @discardableResult
+    static func adoptLiveModel(into store: GameStore, arguments: [String] = ProcessInfo.processInfo.arguments) -> Bool {
+        guard modelMode() == .live else { return false }
         let provider = LiveAIProvider(fallbackJudge: { ScriptedJudge(caseFile: $0) })
         store.adoptProvider(provider) { store in
             Self.installOverheard(on: store, live: true, arguments: arguments)

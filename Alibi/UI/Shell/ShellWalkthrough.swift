@@ -6,12 +6,25 @@ import Foundation
 /// its verdict on a simulator without touching the screen.
 ///
 /// - `-AlibiWalk <case id>` opens the case and plays its walkthrough to the end (the accusation).
+/// - `-AlibiWalk list` prints `ALIBI_WALK cases a,b,...` (every bundled case with a diorama, in campaign
+///   order) and plays nothing.
 /// - `-AlibiWalkStop <n>` stops after the first `n` moves (0 stops at the briefing, 1 or more begins the
 ///   investigation first), for save, resume and mid-case screenshots.
 /// - `-AlibiWalkSkipReveal YES` skips the reveal after the accusation.
+/// - `-AlibiWalkLive YES` insists on live suspects: if the model is not ready the walkthrough waits for it
+///   (`-AlibiWalkLiveWait <seconds>`, 120 by default) and then fails, rather than play the scripted ones.
 ///
 /// Saves follow the normal rules (files unless `-AlibiSaves memory`), so a walked case counts towards
 /// campaign progress like a played one.
+///
+/// What it prints, one line each, for `scripts/device-walk.sh` and anyone reading the console:
+/// - `ALIBI_MODE live` or `ALIBI_MODE scripted(<reason>)`, once, before the case opens.
+/// - `ALIBI_REPLY kind=<ask|present|confront> suspect=<id> seconds=<send to finished reply>
+///   source=<model|scripted|fallback(<reason>)|none> refunded=<yes|no> text=<the reply on one line>` after
+///   every question and presentation. `source=none` means no reply was recorded (the turn was refunded).
+/// - `ALIBI_WALK ...` progress, `ALIBI_WALK verdict <outcome> stars <n>` and, when the walkthrough file says
+///   what it should end with, `ALIBI_WALK expected <outcome> stars <n>`; then `ALIBI_WALK done`, or
+///   `ALIBI_WALK FAILED <why>` in place of all that.
 @MainActor
 enum ShellWalkthrough {
     struct Move: Decodable {
@@ -27,11 +40,17 @@ enum ShellWalkthrough {
     }
 
     struct Staging: Decodable { var containers: [String: String] }
-    struct File: Decodable { var caseID: String; var staging: Staging; var moves: [Move] }
+    /// What the walkthrough's author says it ends with.
+    struct Expected: Decodable { var outcome: Outcome; var stars: Int }
+    struct File: Decodable { var caseID: String; var staging: Staging; var moves: [Move]; var expected: Expected? }
 
     struct Failure: Error, CustomStringConvertible { var description: String }
 
     static let argument = "-AlibiWalk"
+    static let listRequest = "list"
+    static let liveArgument = "-AlibiWalkLive"
+    static let liveWaitArgument = "-AlibiWalkLiveWait"
+    static let defaultLiveWait = 120
 
     static func requestedCase(_ arguments: [String] = ProcessInfo.processInfo.arguments) -> String? {
         value(after: argument, in: arguments)
@@ -48,11 +67,21 @@ enum ShellWalkthrough {
     /// Opens `caseID` and plays its walkthrough, printing `ALIBI_WALK` lines as it goes.
     static func run(_ store: GameStore, caseID: String, pause: Duration = .milliseconds(400),
                     arguments: [String] = ProcessInfo.processInfo.arguments) async {
+        if caseID == listRequest {
+            emit("cases \(store.availableCases().map(\.id).joined(separator: ","))")
+            return emit("done")
+        }
         do {
+            let wantsLive = value(after: liveArgument, in: arguments).map(isTruthy) ?? false
+            if wantsLive { try await awaitModel(store, arguments: arguments) }
+            line("ALIBI_MODE \(describe(store.mode))")
             let file = try load(caseID)
             let stop = value(after: "-AlibiWalkStop", in: arguments).flatMap(Int.init) ?? file.moves.count
-            let skipReveal = value(after: "-AlibiWalkSkipReveal", in: arguments).map { ["yes", "true", "1"].contains($0.lowercased()) } ?? false
+            let skipReveal = value(after: "-AlibiWalkSkipReveal", in: arguments).map(isTruthy) ?? false
             try store.startCase(id: caseID)
+            if wantsLive, store.mode != .live {
+                throw Failure(description: "the case opened with \(describe(store.mode)) suspects, not live ones")
+            }
             emit("open \(caseID)")
             guard stop > 0 else { return emit("stopped at the briefing") }
             try await Task.sleep(for: pause)
@@ -67,11 +96,69 @@ enum ShellWalkthrough {
                 if skipReveal { store.skipReveal() }
                 let outcome = store.state?.verdict?.rules.outcome.rawValue ?? "none"
                 emit("verdict \(outcome) stars \(store.lastResult?.stars ?? -1)")
+                if let expected = file.expected { emit("expected \(expected.outcome.rawValue) stars \(expected.stars)") }
             }
             emit("done")
         } catch {
             emit("FAILED \(error)")
         }
+    }
+
+    /// Live suspects were asked for: adopts the model as soon as it is ready, waiting a bounded time for it.
+    /// Throws, after printing the mode, when it is still not there, so a live run never plays scripted.
+    private static func awaitModel(_ store: GameStore, arguments: [String]) async throws {
+        if AppEnvironment.forcesScripted(arguments, isDebugBuild: true) {
+            line("ALIBI_MODE \(describe(store.mode))")
+            throw Failure(description: "live suspects were asked for together with -AlibiForceScripted")
+        }
+        let limit = max(0, value(after: liveWaitArgument, in: arguments).flatMap(Int.init) ?? defaultLiveWait)
+        let clock = ContinuousClock()
+        let start = clock.now
+        var announced = false
+        while store.mode != .live {
+            if AppEnvironment.adoptLiveModel(into: store, arguments: arguments), store.mode == .live { break }
+            let reason = describe(store.hasPendingProvider ? store.mode : AppEnvironment.modelMode())
+            if clock.now - start >= .seconds(limit) {
+                line("ALIBI_MODE \(reason)")
+                throw Failure(description: "the model was not ready after \(limit) s (\(reason)); not walking with scripted suspects")
+            }
+            if !announced {
+                emit("waiting up to \(limit) s for the model (\(reason))")
+                announced = true
+            }
+            try await Task.sleep(for: .seconds(2))
+        }
+    }
+
+    static func describe(_ mode: AIMode) -> String {
+        switch mode {
+        case .live: "live"
+        case .scripted(let reason): "scripted(\(reason.rawValue))"
+        }
+    }
+
+    /// One `ALIBI_REPLY` line for the turn just finished: who, how long from send to the finished reply,
+    /// where the text came from, whether the question was refunded, and the text.
+    private static func report(_ kind: String, suspect: SuspectID, since start: ContinuousClock.Instant,
+                               known: Int, store: GameStore) {
+        let seconds = (ContinuousClock.now - start) / .seconds(1)
+        let reply = store.transcript(for: suspect).dropFirst(known).last { $0.reply != nil }?.reply
+        line(replyLine(kind: kind, suspect: suspect, seconds: seconds, reply: reply))
+    }
+
+    static func replyLine(kind: String, suspect: SuspectID, seconds: Double, reply: SuspectReply?) -> String {
+        let source: String
+        switch reply?.origin {
+        case .model?: source = "model"
+        case .scripted?: source = "scripted"
+        case .fallback(let reason)?: source = "fallback(\(reason.rawValue))"
+        case nil: source = "none"
+        }
+        let refunded = reply.map { !$0.countsAgainstLimit } ?? true
+        let text = (reply?.text ?? "").split(whereSeparator: \.isNewline).joined(separator: " ")
+        let time = String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), seconds)
+        return "ALIBI_REPLY kind=\(kind) suspect=\(suspect.rawValue) seconds=\(time) source=\(source) "
+            + "refunded=\(refunded ? "yes" : "no") text=\(text)"
     }
 
     private static func perform(_ move: Move, file: File, store: GameStore) async throws {
@@ -90,13 +177,18 @@ enum ShellWalkthrough {
             store.select(suspect)
             store.chosenApproach = move.tone ?? .neutral
             store.draft = try required(move.text, "text")
+            let known = store.transcript(for: suspect).count
+            let start = ContinuousClock.now
             store.send()
             await store.activeTurn?.value
+            report(move.move, suspect: suspect, since: start, known: known, store: store)
         case "present", "confront":
             let suspect = SuspectID(rawValue: try required(move.suspect, "suspect"))
             let proof = try required(move.proof, "proof")
             let entry = try entry(for: proof, in: store)
             store.chosenApproach = move.tone ?? .neutral
+            let known = store.transcript(for: suspect).count
+            let start = ContinuousClock.now
             if move.move == "confront" {
                 store.confront(suspect, with: entry)
             } else {
@@ -104,6 +196,7 @@ enum ShellWalkthrough {
                 store.present(entry)
             }
             await store.activeTurn?.value
+            report(move.move, suspect: suspect, since: start, known: known, store: store)
         case "pin":
             let claim = ClaimID(rawValue: try required(move.claim, "claim"))
             let messages = (store.caseFile?.suspects ?? []).flatMap { store.transcript(for: $0.id) }
@@ -149,8 +242,16 @@ enum ShellWalkthrough {
         return arguments[index + 1]
     }
 
-    private static func emit(_ line: String) {
-        print("ALIBI_WALK \(line)")
+    private static func isTruthy(_ value: String) -> Bool {
+        ["yes", "true", "1"].contains(value.lowercased())
+    }
+
+    private static func emit(_ text: String) {
+        line("ALIBI_WALK \(text)")
+    }
+
+    private static func line(_ text: String) {
+        print(text)
         fflush(stdout)
     }
 }
