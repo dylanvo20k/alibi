@@ -56,8 +56,28 @@ struct CaseCard: Identifiable, Hashable, Sendable {
 
     var caseLabel: String { "Case \(number)" }
 
-    var facts: String {
-        "\(suspects) suspects · \(clues) clues · \(questionsPerSuspect) questions each"
+    /// The counts, one fact each. The card sets them on a line and breaks only between facts.
+    var factList: [String] {
+        ["\(suspects) suspects", "\(clues) clues", "\(questionsPerSuspect) questions each"]
+    }
+
+    var facts: String { factList.joined(separator: Self.factSeparator) }
+
+    static let factSeparator = " \u{B7} "
+
+    /// Every way to set `facts` on lines without breaking inside one, fewest lines first: all on one line,
+    /// then two lines (the longer run first), then one fact per line. A separator never starts or ends a line.
+    static func factLines(_ facts: [String]) -> [[String]] {
+        guard facts.count > 1 else { return [facts] }
+        var arrangements = [[facts.joined(separator: factSeparator)]]
+        if facts.count > 2 {
+            for split in stride(from: facts.count - 1, through: 1, by: -1) {
+                arrangements.append([facts[..<split].joined(separator: factSeparator),
+                                     facts[split...].joined(separator: factSeparator)])
+            }
+        }
+        arrangements.append(facts)
+        return arrangements
     }
 
     /// The card as one VoiceOver sentence.

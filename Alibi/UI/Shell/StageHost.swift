@@ -140,8 +140,11 @@ struct StageHost: View {
         // In compact width the accusation sheet opens at its medium detent over the lineup.
         let accusing = !isSplit && store.accusationOpen
             ? (store.accusationSheetHeight > 0 ? store.accusationSheetHeight + insets.bottom : full.height * 0.5) : 0
-        let panel = min(max(sheetHeight > 0 ? sheetHeight + insets.bottom : 0, floating, accusing, examining),
-                        full.height * 0.6)
+        // The case select keeps the diorama its share of the screen (D21), so shots frame all of what is
+        // left above its card; every other panel counts for at most 60%.
+        let homeLimit = desk.screen == .cases ? 1 - CaseSelectFit.clearFraction : 0.6
+        let panel = max(min(max(sheetHeight > 0 ? sheetHeight + insets.bottom : 0, accusing, examining), full.height * 0.6),
+                        min(floating, full.height * homeLimit))
         let rewindBar = isRewinding ? rewindBarHeight + 4 : 0
         let wordmark = home && !homeCardBeside && desk.screen == .title ? wordmarkHeight : 0
         // While a tutorial tip is up, shots frame below the HUD so the tip never covers the subject.

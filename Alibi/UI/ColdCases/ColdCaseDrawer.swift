@@ -2,12 +2,18 @@
 // Case select extra: the cold-case drawer (SF5). Owned by GEN. Today's file as a card (the day, the location,
 // difficulty, counts, best stars, the streak, the typing line while the model writes it) and the six days
 // before it as a strip. Lays out to nothing while locked or loading, so the host never shows a hole.
+// Where the display is too short for the case card, the drawer and the diorama (decision D21), the host asks
+// for the drawer as one row: today's file, its place and Open, with the past days a tap away.
 import SwiftUI
 
 struct ColdCaseDrawer: View {
     @Environment(GameStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Floating over the scene on a narrow display: the card without the tagline.
     var compact = false
+    /// Set to show the drawer as one row; the flag is whether the past days are open under it.
+    var pastDaysOpen: Binding<Bool>?
 
     private var model: ColdCaseModel { store.features.coldCases }
 
@@ -15,29 +21,146 @@ struct ColdCaseDrawer: View {
     var body: some View {
         Group {
             if model.isUnlocked, model.status == .ready, let today = model.today {
-                VStack(alignment: .leading, spacing: compact ? 10 : 14) {
-                    if compact {
-                        CompactToday(entry: today, streak: model.streak, writing: model.writingProgress) {
-                            model.open(today, in: store)
+                if let pastDaysOpen {
+                    row(today, pastDaysOpen: pastDaysOpen)
+                } else {
+                    VStack(alignment: .leading, spacing: compact ? 10 : 14) {
+                        if compact {
+                            CompactToday(entry: today, streak: model.streak, writing: model.writingProgress) {
+                                model.open(today, in: store)
+                            }
+                        } else {
+                            TodayCard(entry: today, streak: model.streak, writing: model.writingProgress) {
+                                model.open(today, in: store)
+                            }
                         }
-                    } else {
-                        TodayCard(entry: today, streak: model.streak, writing: model.writingProgress) {
-                            model.open(today, in: store)
+                        if !model.shelf.isEmpty {
+                            PastDays(entries: model.shelf, compact: compact) { model.open($0, in: store) }
                         }
                     }
-                    if !model.shelf.isEmpty {
-                        PastDays(entries: model.shelf, compact: compact) { model.open($0, in: store) }
-                    }
+                    .cardStyle()
+                    .transition(.opacity)
                 }
-                .cardStyle()
-                .transition(.opacity)
             }
         }
         .animation(.easeOut(duration: 0.25), value: model.status)
     }
+
+    /// The drawer as one row, and the past days under it once asked for.
+    private func row(_ today: ColdCaseModel.Entry, pastDaysOpen: Binding<Bool>) -> some View {
+        let open = pastDaysOpen.wrappedValue && !model.shelf.isEmpty
+        return VStack(alignment: .leading, spacing: 8) {
+            TodayRow(entry: today, writing: model.writingProgress,
+                     pastDays: model.shelf.isEmpty ? nil : pastDaysOpen.wrappedValue,
+                     onTogglePastDays: {
+                         withAnimation(reduceMotion ? nil : .snappy) { pastDaysOpen.wrappedValue.toggle() }
+                     },
+                     onOpen: { model.open(today, in: store) })
+            if open {
+                PastDays(entries: model.shelf, compact: true) { model.open($0, in: store) }
+                    .padding(.bottom, 6)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, typeSize.isAccessibilitySize ? 12 : 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 14))
+        .transition(.opacity)
+    }
 }
 
 // MARK: - Today
+
+/// The whole drawer on one line: today's file and its place on the left (a tap there opens or closes the
+/// past days), Open on the right.
+private struct TodayRow: View {
+    let entry: ColdCaseModel.Entry
+    let writing: Double?
+    /// Whether the past days are open; nil when there are none to show.
+    let pastDays: Bool?
+    let onTogglePastDays: () -> Void
+    let onOpen: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 10) { summary; TodayButton(entry: entry, onOpen: onOpen) }
+            } else {
+                HStack(alignment: .center, spacing: 10) {
+                    summary
+                    TodayButton(entry: entry, onOpen: onOpen).fixedSize()
+                }
+            }
+            if let writing {
+                ProgressView(value: writing)
+                    .tint(Theme.accent)
+                    .accessibilityLabel("Typing up the file")
+                    .accessibilityValue("\(Int((writing * 100).rounded())) percent")
+            }
+        }
+    }
+
+    @ViewBuilder private var summary: some View {
+        if let pastDays {
+            Button(action: onTogglePastDays) { summaryLabel(pastDays: pastDays) }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Cold case, \(entry.day.longTitle): \(entry.caseFile.title), \(entry.location)")
+                .accessibilityValue(pastDays ? "Past days shown" : "Past days hidden")
+                .accessibilityHint(pastDays ? "Hides the past days" : "Shows the past days")
+        } else {
+            summaryLabel(pastDays: nil)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Cold case, \(entry.day.longTitle): \(entry.caseFile.title), \(entry.location)")
+        }
+    }
+
+    private func summaryLabel(pastDays: Bool?) -> some View {
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(entry.caseFile.title)
+                    .font(.system(.subheadline, design: .serif).weight(.semibold))
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    .minimumScaleFactor(0.8)
+                Text("Cold case \u{B7} \(entry.location)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    .minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 0)
+            if let pastDays {
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(pastDays ? 180 : 0))
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+}
+
+/// Opens today's file; once it has been played, its stars, and a tap replays it.
+private struct TodayButton: View {
+    let entry: ColdCaseModel.Entry
+    let onOpen: () -> Void
+
+    var body: some View {
+        if let record = entry.record {
+            Button(action: onOpen) { ColdStarRow(stars: record.stars) }
+                .buttonStyle(.bordered)
+                .tint(Theme.accent)
+                .accessibilityLabel("Replay today's file, \(record.stars) of 3 stars")
+        } else {
+            Button("Open", systemImage: "archivebox", action: onOpen)
+                .buttonStyle(.lamp)
+                .accessibilityLabel("Open today's file")
+        }
+    }
+}
 
 /// Floating over the scene on a narrow display: one row, so the diorama stays in view.
 private struct CompactToday: View {
@@ -60,11 +183,11 @@ private struct CompactToday: View {
                 }
             }
             if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 10) { summary; button }
+                VStack(alignment: .leading, spacing: 10) { summary; TodayButton(entry: entry, onOpen: onOpen) }
             } else {
                 HStack(alignment: .center, spacing: 12) {
                     summary.frame(maxWidth: .infinity, alignment: .leading)
-                    button.fixedSize()
+                    TodayButton(entry: entry, onOpen: onOpen).fixedSize()
                 }
             }
             if let writing { TypingLine(progress: writing) }
@@ -81,19 +204,6 @@ private struct CompactToday: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-        }
-    }
-
-    @ViewBuilder private var button: some View {
-        if let record = entry.record {
-            Button(action: onOpen) { ColdStarRow(stars: record.stars) }
-                .buttonStyle(.bordered)
-                .tint(Theme.accent)
-                .accessibilityLabel("Replay today's file, \(record.stars) of 3 stars")
-        } else {
-            Button("Open", systemImage: "archivebox", action: onOpen)
-                .buttonStyle(.lamp)
-                .accessibilityLabel("Open today's file")
         }
     }
 }
