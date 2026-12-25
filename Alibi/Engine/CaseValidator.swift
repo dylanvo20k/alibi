@@ -372,15 +372,15 @@ struct CaseValidator: Sendable {
         }
     }
 
-    /// Campaign cases match their row of PLAN-GAME 2.2. `concealed` is diorama data and is checked where
-    /// the staging lives.
+    /// Campaign cases match their row of PLAN-GAME 2.2, pips included (a case's difficulty is its row's,
+    /// not its place in the order). `concealed` is diorama data and is checked where the staging lives.
     private func checkRow(_ c: CaseFile, measure m: CaseMeasure, waivers: Set<String>, _ errors: inout [String]) {
         guard let row = DifficultyRow.campaign[c.meta.order] else { return }
         func check<T: Equatable>(_ knob: String, _ got: T, _ want: T) {
             guard got != want, !waivers.contains("row:\(knob)") else { return }
             errors.append("Difficulty: \(knob) is \(got), row \(c.meta.order) says \(want).")
         }
-        check("difficulty", c.meta.difficulty, c.meta.order)
+        check("difficulty", c.meta.difficulty, row.difficulty)
         check("suspects", m.suspects, row.suspects)
         check("rooms", m.rooms, row.rooms)
         check("genuine", m.genuine, row.genuine)
@@ -465,9 +465,11 @@ struct CaseMeasure: Sendable, Hashable {
     var cheapest: Int?
 }
 
-/// One column of PLAN-GAME 2.2, the campaign's difficulty ramp. `rooms` is the diorama's room count,
+/// One column of PLAN-GAME 2.2, the campaign's difficulty ramp (rows 6 and up: docs/DECISIONS.md, D16).
+/// `difficulty` is the case's pips, checked against `meta.difficulty`; `rooms` is the diorama's room count,
 /// checked against `meta.audio.rooms`; `deepGroups` is set only where the table says "twice".
 struct DifficultyRow: Sendable, Hashable {
+    var difficulty: Int
     var suspects: Int, rooms: Int, genuine: Int, decoys: Int, redHerrings: Int
     var chainDepth: Int, deepGroups: Int?
     var questions: Int, groupsNeeded: Int, tell: Bool, tutorial: Bool, par: Int
@@ -475,20 +477,29 @@ struct DifficultyRow: Sendable, Hashable {
 
     /// By `CaseMeta.order`.
     static let campaign: [Int: DifficultyRow] = [
-        1: .init(suspects: 3, rooms: 6, genuine: 5, decoys: 0, redHerrings: 1, chainDepth: 0, deepGroups: nil,
+        1: .init(difficulty: 1, suspects: 3, rooms: 6, genuine: 5, decoys: 0, redHerrings: 1,
+                 chainDepth: 0, deepGroups: nil,
                  questions: 10, groupsNeeded: 2, tell: true, tutorial: true, par: 14,
                  guarded: 1, guardedRequired: 0, concealed: 0, freeConflicts: 2),
-        2: .init(suspects: 3, rooms: 5, genuine: 6, decoys: 1, redHerrings: 1, chainDepth: 0, deepGroups: nil,
+        2: .init(difficulty: 2, suspects: 3, rooms: 5, genuine: 6, decoys: 1, redHerrings: 1,
+                 chainDepth: 0, deepGroups: nil,
                  questions: 9, groupsNeeded: 2, tell: true, tutorial: false, par: 15,
                  guarded: 2, guardedRequired: 0, concealed: 1, freeConflicts: 2),
-        3: .init(suspects: 4, rooms: 6, genuine: 7, decoys: 1, redHerrings: 2, chainDepth: 1, deepGroups: nil,
+        3: .init(difficulty: 3, suspects: 4, rooms: 6, genuine: 7, decoys: 1, redHerrings: 2,
+                 chainDepth: 1, deepGroups: nil,
                  questions: 8, groupsNeeded: 2, tell: true, tutorial: false, par: 18,
                  guarded: 2, guardedRequired: 0, concealed: 2, freeConflicts: 1),
-        4: .init(suspects: 4, rooms: 8, genuine: 8, decoys: 2, redHerrings: 2, chainDepth: 2, deepGroups: nil,
+        4: .init(difficulty: 4, suspects: 4, rooms: 8, genuine: 8, decoys: 2, redHerrings: 2,
+                 chainDepth: 2, deepGroups: nil,
                  questions: 8, groupsNeeded: 3, tell: false, tutorial: false, par: 20,
                  guarded: 3, guardedRequired: 1, concealed: 3, freeConflicts: 1),
-        5: .init(suspects: 5, rooms: 10, genuine: 9, decoys: 3, redHerrings: 3, chainDepth: 2, deepGroups: 2,
+        5: .init(difficulty: 5, suspects: 5, rooms: 10, genuine: 9, decoys: 3, redHerrings: 3,
+                 chainDepth: 2, deepGroups: 2,
                  questions: 7, groupsNeeded: 3, tell: false, tutorial: false, par: 24,
                  guarded: 4, guardedRequired: 2, concealed: 4, freeConflicts: 0),
+        6: .init(difficulty: 4, suspects: 4, rooms: 6, genuine: 8, decoys: 2, redHerrings: 2,
+                 chainDepth: 1, deepGroups: nil,
+                 questions: 8, groupsNeeded: 3, tell: false, tutorial: false, par: 18,
+                 guarded: 3, guardedRequired: 1, concealed: 3, freeConflicts: 1),
     ]
 }

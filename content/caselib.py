@@ -29,25 +29,29 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# PLAN-GAME 2.2, one row per campaign position. `rooms` is the diorama's room count (it is
+# PLAN-GAME 2.2, one row per campaign position (rows 6 and up: docs/DECISIONS.md, D16). `difficulty`
+# is the case's pips, checked against meta.difficulty; `rooms` is the diorama's room count (it is
 # checked against meta.audio.rooms); `chainDepth` is the depth the cheapest solution is forced
 # through, and `deepGroups` how many needed groups sit at that depth ("2, twice" is 2 and 2).
 DIFFICULTY = {
-    1: dict(suspects=3, rooms=6, genuine=5, decoys=0, redHerrings=1, chainDepth=0, deepGroups=None,
-            questions=10, groupsNeeded=2, tell=True, tutorial=True, par=14, guarded=1, guardedRequired=0,
-            concealed=0, freeConflicts=2),
-    2: dict(suspects=3, rooms=5, genuine=6, decoys=1, redHerrings=1, chainDepth=0, deepGroups=None,
-            questions=9, groupsNeeded=2, tell=True, tutorial=False, par=15, guarded=2, guardedRequired=0,
-            concealed=1, freeConflicts=2),
-    3: dict(suspects=4, rooms=6, genuine=7, decoys=1, redHerrings=2, chainDepth=1, deepGroups=None,
-            questions=8, groupsNeeded=2, tell=True, tutorial=False, par=18, guarded=2, guardedRequired=0,
-            concealed=2, freeConflicts=1),
-    4: dict(suspects=4, rooms=8, genuine=8, decoys=2, redHerrings=2, chainDepth=2, deepGroups=None,
-            questions=8, groupsNeeded=3, tell=False, tutorial=False, par=20, guarded=3, guardedRequired=1,
-            concealed=3, freeConflicts=1),
-    5: dict(suspects=5, rooms=10, genuine=9, decoys=3, redHerrings=3, chainDepth=2, deepGroups=2,
-            questions=7, groupsNeeded=3, tell=False, tutorial=False, par=24, guarded=4, guardedRequired=2,
-            concealed=4, freeConflicts=0),
+    1: dict(difficulty=1, suspects=3, rooms=6, genuine=5, decoys=0, redHerrings=1, chainDepth=0,
+            deepGroups=None, questions=10, groupsNeeded=2, tell=True, tutorial=True, par=14, guarded=1,
+            guardedRequired=0, concealed=0, freeConflicts=2),
+    2: dict(difficulty=2, suspects=3, rooms=5, genuine=6, decoys=1, redHerrings=1, chainDepth=0,
+            deepGroups=None, questions=9, groupsNeeded=2, tell=True, tutorial=False, par=15, guarded=2,
+            guardedRequired=0, concealed=1, freeConflicts=2),
+    3: dict(difficulty=3, suspects=4, rooms=6, genuine=7, decoys=1, redHerrings=2, chainDepth=1,
+            deepGroups=None, questions=8, groupsNeeded=2, tell=True, tutorial=False, par=18, guarded=2,
+            guardedRequired=0, concealed=2, freeConflicts=1),
+    4: dict(difficulty=4, suspects=4, rooms=8, genuine=8, decoys=2, redHerrings=2, chainDepth=2,
+            deepGroups=None, questions=8, groupsNeeded=3, tell=False, tutorial=False, par=20, guarded=3,
+            guardedRequired=1, concealed=3, freeConflicts=1),
+    5: dict(difficulty=5, suspects=5, rooms=10, genuine=9, decoys=3, redHerrings=3, chainDepth=2,
+            deepGroups=2, questions=7, groupsNeeded=3, tell=False, tutorial=False, par=24, guarded=4,
+            guardedRequired=2, concealed=4, freeConflicts=0),
+    6: dict(difficulty=4, suspects=4, rooms=6, genuine=8, decoys=2, redHerrings=2, chainDepth=1,
+            deepGroups=None, questions=8, groupsNeeded=3, tell=False, tutorial=False, par=18, guarded=3,
+            guardedRequired=1, concealed=3, freeConflicts=1),
 }
 
 ROOM_TONES = {"hall", "study", "service", "machinery", "stage", "glass", "vault", "carriage", "outdoors"}
@@ -479,6 +483,7 @@ def measure(c):
     required_guarded = [g for g in guarded_ids if not solvable(c, unopenable={g})]
     rooms = c["meta"]["audio"]["rooms"]
     return {
+        "difficulty": c["meta"]["difficulty"],
         "suspects": len(c["suspects"]),
         "rooms": len(rooms),
         "genuine": sum(1 for e in c["evidence"] if not e["isDecoy"]),

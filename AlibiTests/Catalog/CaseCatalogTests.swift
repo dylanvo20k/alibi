@@ -10,7 +10,7 @@ import Testing
 @MainActor
 struct CaseCatalogTests {
     /// Campaign order, as PLAN-GAME section 3 names the cases.
-    static let campaign = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart"]
+    static let campaign = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart", "fairweather-cup"]
 
     @Test func catalogIsTheCampaignInOrder() throws {
         let ids = Catalog.ids()

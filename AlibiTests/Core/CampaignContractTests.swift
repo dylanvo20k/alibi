@@ -5,7 +5,7 @@ import Testing
 @testable import Alibi
 
 @MainActor @Suite struct CampaignContractTests {
-    static let campaign = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart"]
+    static let campaign = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart", "fairweather-cup"]
 
     func store() -> GameStore {
         GameStore(provider: ScriptedAIProvider(reason: .forced), repository: CaseRepository())
@@ -14,7 +14,7 @@ import Testing
     @Test func catalogFollowsMetaOrder() {
         let catalog = store().catalogCases()
         #expect(catalog.map(\.id) == Self.campaign)
-        #expect(catalog.map(\.meta.order) == [1, 2, 3, 4, 5])
+        #expect(catalog.map(\.meta.order) == [1, 2, 3, 4, 5, 6])
         #expect(catalog.first?.meta.isTutorial == true)
     }
 

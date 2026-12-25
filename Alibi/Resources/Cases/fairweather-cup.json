@@ -1,0 +1,1885 @@
+{
+  "id": "fairweather-cup",
+  "title": "The Fairweather Cup",
+  "briefing": "On the eve of the Fairweather Regatta a storm has cut Gull Rock Light off from the shore. The regatta's silver cup was kept overnight in the watch room, in its travelling case. At 9:10 pm the lamp went dark for the first time in forty years. When it was relit at 9:21 the case was empty. No one was hurt and nothing else was touched. Four people had the chance to take it. Question them, collect their statements, and show who took the cup and how.",
+  "setting": "Gull Rock Light is cut off by a storm on the eve of the Fairweather Regatta, whose silver cup was kept overnight in the watch room. At 9:10 pm the lamp went dark for the first time in forty years; when it was relit at 9:21 the cup's travelling case was empty. A detective is asking everyone about the evening.",
+  "meta": {
+    "order": 6,
+    "revision": 1,
+    "location": "Gull Rock Light",
+    "tagline": "The lamp goes dark, and the regatta cup goes with it.",
+    "difficulty": 4,
+    "tellAllowed": false,
+    "parQuestions": 18,
+    "isTutorial": false,
+    "clockStart": 1230,
+    "clockEnd": 1320,
+    "audio": {
+      "rooms": {
+        "lanternRoom": "glass",
+        "watchRoom": "study",
+        "quarters": "hall",
+        "lampStore": "machinery",
+        "kitchen": "service",
+        "boathouse": "outdoors"
+      },
+      "voices": {
+        "calder": "viola",
+        "marrow": "bassoon",
+        "tolley": "clarinet",
+        "fane": "horn"
+      }
+    }
+  },
+  "topics": [
+    {
+      "id": "whereabouts",
+      "label": "Where they were",
+      "keywords": [
+        "where were you",
+        "where did you go",
+        "what were you doing",
+        "whereabouts",
+        "alibi",
+        "where",
+        "were you",
+        "all evening",
+        "the whole time",
+        "between",
+        "went",
+        "go",
+        "leave",
+        "stay",
+        "stayed",
+        "doing",
+        "movements",
+        "this evening",
+        "tonight",
+        "nine",
+        "half past",
+        "9:00",
+        "9:30",
+        "10:00"
+      ]
+    },
+    {
+      "id": "cup",
+      "label": "The Fairweather Cup",
+      "keywords": [
+        "cup",
+        "fairweather cup",
+        "fairweather",
+        "silver",
+        "trophy",
+        "prize",
+        "missing",
+        "gone",
+        "took",
+        "taken",
+        "who took",
+        "who did it",
+        "culprit",
+        "stole",
+        "steal",
+        "stolen",
+        "thief",
+        "theft",
+        "valuable",
+        "supper"
+      ]
+    },
+    {
+      "id": "travelling-case",
+      "label": "The travelling case",
+      "keywords": [
+        "travelling case",
+        "traveling case",
+        "case",
+        "baize",
+        "lining",
+        "catch",
+        "finial",
+        "lid",
+        "glue",
+        "glued",
+        "mend",
+        "mended",
+        "repair",
+        "repaired",
+        "dropped",
+        "drop",
+        "damage",
+        "damaged",
+        "perfect order",
+        "scratch"
+      ]
+    },
+    {
+      "id": "watch",
+      "label": "The watch room",
+      "keywords": [
+        "watch room",
+        "watch",
+        "on watch",
+        "keeping watch",
+        "guard",
+        "guarding",
+        "post",
+        "left your post",
+        "orders",
+        "against orders",
+        "unattended",
+        "empty",
+        "left the cup",
+        "watch log",
+        "log",
+        "logged",
+        "9:02",
+        "9:05",
+        "9:06"
+      ]
+    },
+    {
+      "id": "lamp",
+      "label": "The lamp",
+      "keywords": [
+        "lamp",
+        "light",
+        "lantern room",
+        "beam",
+        "went out",
+        "went dark",
+        "failed",
+        "fail",
+        "failure",
+        "relit",
+        "relight",
+        "standby",
+        "standby burner",
+        "burner",
+        "mantle",
+        "mantles",
+        "vapour",
+        "forty years",
+        "9:10",
+        "9:21"
+      ]
+    },
+    {
+      "id": "dark",
+      "label": "The eleven dark minutes",
+      "keywords": [
+        "dark",
+        "darkness",
+        "blackout",
+        "eleven minutes",
+        "lantern",
+        "lanterns",
+        "hand lantern",
+        "storm lantern",
+        "torch",
+        "match",
+        "matches",
+        "see anything",
+        "saw anything",
+        "hear",
+        "heard",
+        "steps",
+        "footsteps",
+        "stair",
+        "stairs",
+        "anyone",
+        "someone",
+        "passed"
+      ]
+    },
+    {
+      "id": "switchboard",
+      "label": "The switchboard",
+      "keywords": [
+        "switchboard",
+        "board",
+        "cut out",
+        "cutout",
+        "tripped",
+        "trip",
+        "circuit",
+        "circuits",
+        "fuse",
+        "fuse link",
+        "link",
+        "carrier",
+        "wiring",
+        "electric",
+        "electrical",
+        "readings",
+        "reading",
+        "meter",
+        "meters",
+        "instrument",
+        "instruments",
+        "instrument case",
+        "six"
+      ]
+    },
+    {
+      "id": "key",
+      "label": "The switchboard key",
+      "keywords": [
+        "key",
+        "keys",
+        "key ring",
+        "ring",
+        "tag",
+        "key tag",
+        "brass tag",
+        "lent",
+        "lend",
+        "borrowed",
+        "borrow",
+        "loan",
+        "lock",
+        "locked",
+        "unlocked",
+        "8:50"
+      ]
+    },
+    {
+      "id": "store",
+      "label": "The lamp store",
+      "keywords": [
+        "lamp store",
+        "store",
+        "ledger",
+        "store ledger",
+        "signed out",
+        "sign out",
+        "drawn",
+        "spares",
+        "paraffin",
+        "9:07"
+      ]
+    },
+    {
+      "id": "boathouse",
+      "label": "The boathouse and the slip",
+      "keywords": [
+        "boathouse",
+        "slip",
+        "slipway",
+        "tender",
+        "boat",
+        "boats",
+        "winch",
+        "winch tally",
+        "tally",
+        "slate",
+        "patch",
+        "patching",
+        "plank",
+        "holed",
+        "hull",
+        "yard",
+        "locker",
+        "lifebuoy",
+        "lifebuoys",
+        "buoy",
+        "buoys",
+        "buoy locker",
+        "bundle",
+        "covered",
+        "hide",
+        "hid",
+        "hidden",
+        "hiding",
+        "where is it",
+        "where is the cup",
+        "where is the cup now",
+        "9:18"
+      ]
+    },
+    {
+      "id": "report",
+      "label": "The survey report",
+      "keywords": [
+        "report",
+        "survey",
+        "satchel",
+        "typed",
+        "typewriter",
+        "dated",
+        "date",
+        "written",
+        "wrote",
+        "sentinel",
+        "automatic",
+        "automation",
+        "contract",
+        "firm",
+        "company",
+        "director",
+        "motive",
+        "why",
+        "money",
+        "profit",
+        "gain"
+      ]
+    },
+    {
+      "id": "keepers",
+      "label": "The keepers",
+      "keywords": [
+        "keeper",
+        "keepers",
+        "marrow",
+        "silas",
+        "head keeper",
+        "tolley",
+        "wynn",
+        "assistant",
+        "lad",
+        "retire",
+        "retired",
+        "retires",
+        "retirement",
+        "dismissed",
+        "stood down",
+        "pension",
+        "grievance",
+        "job",
+        "posting",
+        "service"
+      ]
+    },
+    {
+      "id": "commission",
+      "label": "The Harbour Commission",
+      "keywords": [
+        "commission",
+        "harbour commission",
+        "harbour",
+        "engineer",
+        "calder",
+        "ines",
+        "surveyor",
+        "inspection",
+        "standing orders",
+        "rules",
+        "manned",
+        "unmanned"
+      ]
+    },
+    {
+      "id": "regatta",
+      "label": "The regatta and the insurance",
+      "keywords": [
+        "regatta",
+        "race",
+        "races",
+        "racing",
+        "yacht",
+        "yachts",
+        "club",
+        "commodore",
+        "fane",
+        "aubrey",
+        "chairman",
+        "committee",
+        "tomorrow",
+        "insurance",
+        "insured",
+        "rider",
+        "policy",
+        "guineas",
+        "value",
+        "worth"
+      ]
+    },
+    {
+      "id": "storm",
+      "label": "The storm",
+      "keywords": [
+        "storm",
+        "gale",
+        "weather",
+        "sea",
+        "wind",
+        "rain",
+        "cut off",
+        "landed",
+        "landing",
+        "supply boat",
+        "relief boat",
+        "tide",
+        "wet",
+        "oilskin",
+        "oilskins",
+        "soaked",
+        "dry"
+      ]
+    },
+    {
+      "id": "gallery",
+      "label": "The lantern gallery",
+      "keywords": [
+        "gallery",
+        "rail",
+        "line",
+        "heaving line",
+        "rope",
+        "coil",
+        "lowered",
+        "lower",
+        "window",
+        "outside",
+        "flagstaff"
+      ]
+    },
+    {
+      "id": "quarters",
+      "label": "The quarters",
+      "keywords": [
+        "quarters",
+        "bunk",
+        "bunks",
+        "bed",
+        "asleep",
+        "sleep",
+        "sleeping",
+        "slept",
+        "rest",
+        "rested",
+        "resting",
+        "turned in",
+        "baggage",
+        "blanket"
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "id": "f-watch",
+      "minute": 0,
+      "place": "Watch room",
+      "text": "Silas Marrow takes the watch. The Fairweather Cup is set in its travelling case on the watch room table.",
+      "topics": [
+        "watch",
+        "cup"
+      ],
+      "room": "watchRoom",
+      "who": [
+        "marrow"
+      ]
+    },
+    {
+      "id": "f-tender",
+      "minute": 10,
+      "place": "Boathouse",
+      "text": "Wynn Tolley hauls the tender up the slip and begins patching the plank he sprang that afternoon.",
+      "topics": [
+        "boathouse"
+      ],
+      "room": "boathouse",
+      "who": [
+        "tolley"
+      ]
+    },
+    {
+      "id": "f-key",
+      "minute": 20,
+      "place": "Watch room",
+      "text": "Ines Calder asks Silas Marrow for the switchboard key, for readings, and he gives it to her off his ring.",
+      "topics": [
+        "key"
+      ],
+      "room": "watchRoom",
+      "who": [
+        "calder",
+        "marrow"
+      ]
+    },
+    {
+      "id": "f-fane-up",
+      "minute": 32,
+      "place": "Watch room",
+      "text": "Commodore Fane comes up through the watch room on his way to the lantern, saying he wants a look at the weather.",
+      "topics": [
+        "watch"
+      ],
+      "room": "watchRoom",
+      "who": [
+        "fane"
+      ]
+    },
+    {
+      "id": "f-marrow-leaves",
+      "minute": 35,
+      "place": "Watch room",
+      "text": "Silas Marrow leaves the watch room and the cup to fetch a mantle from the lamp store, against orders.",
+      "topics": [
+        "watch",
+        "store"
+      ],
+      "room": "watchRoom",
+      "who": [
+        "marrow"
+      ]
+    },
+    {
+      "id": "f-fane-cup",
+      "minute": 36,
+      "place": "Watch room",
+      "text": "Commodore Fane finds the watch room empty and lifts the lid of the travelling case. The cup is there and its glued finial has held.",
+      "topics": [
+        "watch",
+        "travelling-case"
+      ],
+      "room": "watchRoom",
+      "who": [
+        "fane"
+      ]
+    },
+    {
+      "id": "f-mantle",
+      "minute": 37,
+      "place": "Lamp store",
+      "text": "Silas Marrow signs a mantle out of the lamp store ledger.",
+      "topics": [
+        "store"
+      ],
+      "room": "lampStore",
+      "who": [
+        "marrow"
+      ]
+    },
+    {
+      "id": "f-dark",
+      "minute": 40,
+      "place": "Lamp store",
+      "text": "Ines Calder unlocks the switchboard, trips the lamp's cut-out and draws its fuse link. The lamp and the stair lights go out.",
+      "topics": [
+        "switchboard",
+        "lamp",
+        "dark"
+      ],
+      "room": "lampStore",
+      "who": [
+        "calder"
+      ]
+    },
+    {
+      "id": "f-burner",
+      "minute": 40,
+      "place": "Lantern room",
+      "text": "Silas Marrow, in the lantern room with his hand lantern, starts warming the standby burner.",
+      "topics": [
+        "lamp"
+      ],
+      "room": "lanternRoom",
+      "who": [
+        "marrow"
+      ]
+    },
+    {
+      "id": "f-taken",
+      "minute": 43,
+      "place": "Watch room",
+      "text": "Ines Calder lifts the cup out of its travelling case in the dark and puts it under her oilskin.",
+      "topics": [
+        "cup",
+        "dark"
+      ],
+      "room": "watchRoom",
+      "who": [
+        "calder"
+      ]
+    },
+    {
+      "id": "f-seen",
+      "minute": 48,
+      "place": "Boathouse",
+      "text": "Wynn Tolley, under the tender, watches Ines Calder cross the yard without a lantern, lift the lid of the lifebuoy locker and put a bundle inside.",
+      "topics": [
+        "boathouse",
+        "dark"
+      ],
+      "room": "boathouse",
+      "who": [
+        "calder",
+        "tolley"
+      ]
+    },
+    {
+      "id": "f-back",
+      "minute": 50,
+      "place": "Kitchen",
+      "text": "Ines Calder is back at the kitchen table by the stove.",
+      "topics": [
+        "whereabouts"
+      ],
+      "room": "kitchen",
+      "who": [
+        "calder"
+      ]
+    },
+    {
+      "id": "f-relit",
+      "minute": 51,
+      "place": "Lantern room",
+      "text": "The standby burner comes to light and the lamp shows again.",
+      "topics": [
+        "lamp"
+      ],
+      "room": "lanternRoom",
+      "who": [
+        "marrow"
+      ]
+    },
+    {
+      "id": "f-discovered",
+      "minute": 53,
+      "place": "Watch room",
+      "text": "Silas Marrow comes down to the watch room and finds the travelling case empty.",
+      "topics": [
+        "cup"
+      ],
+      "room": "watchRoom",
+      "who": [
+        "marrow"
+      ]
+    },
+    {
+      "id": "f-report",
+      "minute": null,
+      "place": null,
+      "text": "Ines Calder's survey report was typed before she landed and already describes tonight's failure of the watch. She is a director of the company it recommends.",
+      "topics": [
+        "report"
+      ],
+      "room": null,
+      "who": []
+    },
+    {
+      "id": "f-finial",
+      "minute": null,
+      "place": null,
+      "text": "Commodore Fane dropped the cup at the spring dinner and glued its finial back himself.",
+      "topics": [
+        "travelling-case"
+      ],
+      "room": null,
+      "who": []
+    },
+    {
+      "id": "f-plank",
+      "minute": null,
+      "place": null,
+      "text": "Wynn Tolley sprang a plank of the tender against the landing that afternoon and has told nobody.",
+      "topics": [
+        "boathouse"
+      ],
+      "room": null,
+      "who": []
+    },
+    {
+      "id": "f-retired",
+      "minute": null,
+      "place": null,
+      "text": "The Harbour Commission retires Silas Marrow the day after the regatta.",
+      "topics": [
+        "keepers"
+      ],
+      "room": null,
+      "who": []
+    }
+  ],
+  "suspects": [
+    {
+      "id": "calder",
+      "name": "Ines Calder",
+      "role": "Lighting engineer to the Harbour Commission",
+      "persona": {
+        "voice": "Cool and exact, an engineer who speaks in readings, circuits and clauses and finishes every sentence she begins.",
+        "demeanor": "Composed and faintly impatient, as though each question were a form to be filled in.",
+        "openers": [
+          "Detective.",
+          "To be precise,",
+          "As I noted,",
+          "Plainly:"
+        ],
+        "temperament": "steady"
+      },
+      "memories": [
+        {
+          "id": "calder-survey",
+          "topic": "commission",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "I am lighting engineer to the Harbour Commission. I landed at four to survey the lamp before the regatta. Gull Rock is the last manned light on this stretch of coast."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "calder-whereabouts",
+          "topic": "whereabouts",
+          "about": "f-taken",
+          "policy": {
+            "lie": {
+              "cover": "I was at the kitchen table by the stove from nine o'clock, writing up my readings, until the lamp came back. I did not leave the kitchen.",
+              "admission": "Very well. At ten past nine I left the kitchen, went up the tower in the dark and came down with the cup. I was in the boathouse at eighteen minutes past and back by the stove before the lamp was relit.",
+              "brokenBy": [
+                {
+                  "claim": {
+                    "_0": "tolley-saw/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "calder",
+              "room": "kitchen",
+              "from": 30,
+              "to": 51
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "calder",
+              "room": "kitchen",
+              "from": 30,
+              "to": 39
+            },
+            {
+              "who": "calder",
+              "room": "lampStore",
+              "from": 40,
+              "to": 40
+            },
+            {
+              "who": "calder",
+              "room": "watchRoom",
+              "from": 43,
+              "to": 43
+            },
+            {
+              "who": "calder",
+              "room": "boathouse",
+              "from": 48,
+              "to": 48
+            },
+            {
+              "who": "calder",
+              "room": "kitchen",
+              "from": 50,
+              "to": 90
+            }
+          ]
+        },
+        {
+          "id": "calder-yard",
+          "topic": "boathouse",
+          "about": "f-seen",
+          "policy": {
+            "lie": {
+              "cover": "I have not crossed the yard since I landed. The boathouse is Mr Tolley's concern, not the Commission's.",
+              "admission": "Yes. I crossed the yard at eighteen minutes past nine with no lantern and a bundle under my oilskin. I did not know Mr Tolley was under the tender.",
+              "brokenBy": [
+                {
+                  "claim": {
+                    "_0": "tolley-saw/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "calder",
+              "room": "boathouse",
+              "from": 48,
+              "to": 48
+            },
+            {
+              "who": "tolley",
+              "room": "boathouse",
+              "from": 48,
+              "to": 48
+            }
+          ]
+        },
+        {
+          "id": "calder-locker",
+          "topic": "boathouse",
+          "about": "f-seen",
+          "policy": {
+            "withhold": {
+              "deflection": "I would not know where to begin looking. I survey lamps, Detective. I do not find silver.",
+              "admission": "The cup is in the lifebuoy locker in the boathouse, under the buoys, wrapped in a towel. It has not a mark on it. It was never going any further than that.",
+              "unlockedBy": [
+                {
+                  "claim": {
+                    "_0": "calder-whereabouts/admission"
+                  }
+                },
+                {
+                  "claim": {
+                    "_0": "calder-yard/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "calder",
+              "room": "boathouse",
+              "from": 48,
+              "to": 48
+            }
+          ]
+        },
+        {
+          "id": "calder-key",
+          "topic": "key",
+          "about": "f-key",
+          "policy": {
+            "lie": {
+              "cover": "I carry no keys on this rock. A surveyor is shown what she asks to see, by a keeper, and that is all.",
+              "admission": "Mr Marrow lent me the switchboard key at ten to nine, for readings. It was in my oilskin pocket. I do not dispute it.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "key-tag"
+                  }
+                },
+                {
+                  "claim": {
+                    "_0": "marrow-key/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "calder",
+              "room": "watchRoom",
+              "from": 20,
+              "to": 20
+            },
+            {
+              "who": "marrow",
+              "room": "watchRoom",
+              "from": 20,
+              "to": 20
+            }
+          ]
+        },
+        {
+          "id": "calder-fuse",
+          "topic": "switchboard",
+          "about": "f-dark",
+          "policy": {
+            "lie": {
+              "cover": "I took my readings at the switchboard at six, with Mr Marrow at my elbow. I have not touched the board since.",
+              "admission": "That is the lamp circuit's fuse link, and it was in my instrument case. I drew it. Without it the cut-out will not close again from the board.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "fuse-link"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "calder-lamp",
+          "topic": "lamp",
+          "about": "f-dark",
+          "policy": {
+            "lie": {
+              "cover": "Lamps of that age fail. Salt gets into the contacts and one night they go. I have been telling the Commission so for two years.",
+              "admission": "No. It did not fail. The cut-out was tripped by hand and the fuse link drawn. Any engineer would see that in a moment.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "switchboard"
+                  }
+                },
+                {
+                  "evidence": {
+                    "_0": "fuse-link"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "calder-report",
+          "topic": "report",
+          "about": "f-report",
+          "policy": {
+            "withhold": {
+              "deflection": "My report is the Commission's property until it is filed. I do not discuss a survey before it is finished.",
+              "admission": "It was typed in my office before I sailed, and it is dated tonight. With a failure of the watch on the Commission's table, the keepers are stood down and my company's automatic lamp is ordered.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "report"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "calder-dark",
+          "topic": "dark",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "The stair lights are on the lamp's circuit. When the lamp goes, the stair goes dark from top to bottom. I noted that as a weakness this afternoon."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "calder-keepers",
+          "topic": "keepers",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Mr Marrow is retired after the regatta whatever I write. Mr Tolley is young. A shore posting would be found for him."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "calder-cup",
+          "topic": "cup",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "A silver cup for gentlemen who race yachts. I saw it at supper. I am told it is valuable, and I am sure it is well insured."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "calder-storm",
+          "topic": "storm",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Nothing has landed since the supply boat put me ashore at four, and nothing will before the morning tide."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "That is outside my survey. I have nothing to tell you about it.",
+        "deflect": "Shall we keep to the evening, Detective? I can account for mine.",
+        "noEffect": "I do not see what that has to do with me."
+      }
+    },
+    {
+      "id": "marrow",
+      "name": "Silas Marrow",
+      "role": "Head keeper of Gull Rock Light",
+      "persona": {
+        "voice": "Slow and weathered, a keeper of forty years who speaks in watches, bearings and the state of the glass.",
+        "demeanor": "Proud and stiff-backed about his light, though he gives ground when he is pushed hard.",
+        "openers": [
+          "Aye.",
+          "I'll say this:",
+          "Forty years,",
+          "Mark it down:"
+        ],
+        "temperament": "yieldsToPressure"
+      },
+      "memories": [
+        {
+          "id": "marrow-watch",
+          "topic": "watch",
+          "about": "f-marrow-leaves",
+          "policy": {
+            "withhold": {
+              "deflection": "I took the watch at half past eight and I kept it. That cup was in my charge, and I do not walk away from a charge.",
+              "admission": "At five past nine I went down to the store for a mantle, against orders, with the Commodore still up in the lantern. I was back in the lantern room when the lamp went, and the standby burner kept me there until 9:21.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "store-ledger"
+                  }
+                },
+                {
+                  "claim": {
+                    "_0": "fane-rest/admission"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "marrow",
+              "room": "watchRoom",
+              "from": 0,
+              "to": 35
+            },
+            {
+              "who": "marrow",
+              "room": "lampStore",
+              "from": 37,
+              "to": 39
+            },
+            {
+              "who": "marrow",
+              "room": "lanternRoom",
+              "from": 40,
+              "to": 52
+            }
+          ]
+        },
+        {
+          "id": "marrow-visitor",
+          "topic": "watch",
+          "about": "f-fane-up",
+          "policy": {
+            "truthful": {
+              "text": "The Commodore came up through the watch room at two minutes past nine and went on up to the lantern. For a look at the weather, he said. I logged it."
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "fane",
+              "room": "watchRoom",
+              "from": 32,
+              "to": 32
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "fane",
+              "room": "watchRoom",
+              "from": 32,
+              "to": 32
+            }
+          ]
+        },
+        {
+          "id": "marrow-key",
+          "topic": "key",
+          "about": "f-key",
+          "policy": {
+            "withhold": {
+              "deflection": "The switchboard key lives on my ring, and my ring lives on my belt. Nobody else on this rock has call to touch it.",
+              "admission": "At ten to nine Miss Calder came up to the watch room and asked for the switchboard key, for readings. I took it off my ring and gave it to her. I have not had it back.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "key-tag"
+                  }
+                },
+                {
+                  "evidence": {
+                    "_0": "switchboard"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "marrow",
+              "room": "watchRoom",
+              "from": 20,
+              "to": 20
+            },
+            {
+              "who": "calder",
+              "room": "watchRoom",
+              "from": 20,
+              "to": 20
+            }
+          ]
+        },
+        {
+          "id": "marrow-lamp",
+          "topic": "lamp",
+          "about": "f-burner",
+          "policy": {
+            "truthful": {
+              "text": "At ten past nine the lamp went black, and the stair lights with it. I lit the standby burner by my hand lantern. It takes ten minutes to warm and you do not leave it. It showed at 9:21."
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "marrow",
+              "room": "lanternRoom",
+              "from": 40,
+              "to": 52
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "marrow",
+              "room": "lanternRoom",
+              "from": 40,
+              "to": 52
+            }
+          ]
+        },
+        {
+          "id": "marrow-burner",
+          "topic": "lamp",
+          "about": null,
+          "policy": {
+            "withhold": {
+              "deflection": "Supper talk is supper talk. I do not carry it to detectives.",
+              "admission": "At supper Miss Calder asked how long the standby burner takes to light. Ten minutes, I told her, and no keeper leaves it while it warms. She wrote that down.",
+              "unlockedBy": []
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [],
+          "guarded": {
+            "opensAt": 2
+          }
+        },
+        {
+          "id": "marrow-retire",
+          "topic": "keepers",
+          "about": "f-retired",
+          "policy": {
+            "truthful": {
+              "text": "Forty years I have kept this light, and the Commission retires me the day after the regatta. They sent a letter. Not a man; a letter."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "marrow-cup",
+          "topic": "cup",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "The cup sits in the watch room the night before the regatta because that is the one room on the rock with a keeper awake in it. Forty years, and it has never gone astray."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "marrow-case",
+          "topic": "travelling-case",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "An oak case lined in green baize, with a brass catch and no lock. The Commodore lets nobody else lift the lid. He is very particular about that lid."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "marrow-storm",
+          "topic": "storm",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Nothing has come on or off this rock since four o'clock. Whoever has the cup is still here, and so is the cup."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "marrow-gallery",
+          "topic": "gallery",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "That line has hung off the gallery rail since the spring gales took the flagstaff. It would not bear the weight of a teacup."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "marrow-boathouse",
+          "topic": "boathouse",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Tolley has charge of the boathouse and the tender. The lifebuoy locker is by the slip door and is never locked. That is the whole point of it."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "marrow-switchboard",
+          "topic": "switchboard",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "The switchboard is in the lamp store behind a locked door. The lamp, the stair lights and the fog bell all run from it."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "marrow-store",
+          "topic": "store",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Every mantle and every gallon is signed out of the store ledger with the time. The Commission counts mantles like sovereigns."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "I could not tell you. I keep a light, not a notebook.",
+        "deflect": "Ask me about the light or the rock. Those I know.",
+        "noEffect": "That is nothing to me."
+      }
+    },
+    {
+      "id": "tolley",
+      "name": "Wynn Tolley",
+      "role": "Assistant keeper",
+      "persona": {
+        "voice": "Young and quick, a fisherman's son who runs his words together and calls the tender 'her'.",
+        "demeanor": "Friendly and anxious to be liked; he goes quiet the moment a voice is raised.",
+        "openers": [
+          "Right, so,",
+          "Thing is,",
+          "Truth is,",
+          "Lord,"
+        ],
+        "temperament": "opensToWarmth"
+      },
+      "memories": [
+        {
+          "id": "tolley-bunk",
+          "topic": "whereabouts",
+          "about": "f-tender",
+          "policy": {
+            "lie": {
+              "cover": "I turned in at half past eight, straight after supper. I was in my bunk till Mr Marrow shouted down the stair that the cup was gone.",
+              "admission": "I wasn't in my bunk. I was on the slip from twenty to nine, under the tender, patching a plank. I stove it in against the landing this afternoon, and I haven't told Mr Marrow.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "winch-tally"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "tolley",
+              "room": "quarters",
+              "from": 0,
+              "to": 53
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "tolley",
+              "room": "boathouse",
+              "from": 10,
+              "to": 65
+            },
+            {
+              "who": "tolley",
+              "room": "quarters",
+              "from": 70,
+              "to": 90
+            }
+          ]
+        },
+        {
+          "id": "tolley-saw",
+          "topic": "boathouse",
+          "about": "f-seen",
+          "policy": {
+            "withhold": {
+              "deflection": "The boathouse has been shut up since the storm came on. There's nothing out there tonight but spray.",
+              "admission": "At eighteen minutes past nine Miss Calder crossed the yard with no lantern and a bundle under her oilskin. She struck a match at the lifebuoy locker, lifted the lid and put the bundle inside. I kept still under the tender.",
+              "unlockedBy": [
+                {
+                  "evidence": {
+                    "_0": "winch-tally"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [
+            {
+              "who": "tolley",
+              "room": "boathouse",
+              "from": 48,
+              "to": 48
+            },
+            {
+              "who": "calder",
+              "room": "boathouse",
+              "from": 48,
+              "to": 48
+            }
+          ],
+          "guarded": {
+            "opensAt": 3
+          }
+        },
+        {
+          "id": "tolley-tender",
+          "topic": "boathouse",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "The tender's the only boat the rock has. Sixteen foot, clinker built. I look after her like she was my own."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "tolley-lanterns",
+          "topic": "dark",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Mr Marrow and me have a storm lantern each, and we don't stir without one. Rule of the rock: nobody crosses the yard at night without a light."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "tolley-marrow",
+          "topic": "keepers",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Mr Marrow taught me the lamp, the log and the glass. He's hard, but he's fair, and nobody on this coast knows a light like him."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "tolley-case",
+          "topic": "travelling-case",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "I carried the travelling case up the stair myself at six. The Commodore came behind me the whole way, telling me to keep it level and mind the lid."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "tolley-calder",
+          "topic": "commission",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Miss Calder's been over every inch of the rock since four with her meters and her notebook. At supper she asked how I'd like a shore posting."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "tolley-lamp",
+          "topic": "lamp",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Forty years that lamp's shown every night. I'd never once seen the rock without the beam going over it."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "tolley-cup",
+          "topic": "cup",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "It's a grand thing, the cup. Silver, with a little racing yacht on the lid. I'd never seen it out of its case till supper."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "tolley-storm",
+          "topic": "storm",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "The relief boat can't come near in this sea. Morning tide at the earliest, and only if the wind drops."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "Couldn't say. I'd only be guessing, and I'd sooner not.",
+        "deflect": "Ask me about the boats or the lamp. I know those.",
+        "noEffect": "I don't follow. What's that to do with me?"
+      }
+    },
+    {
+      "id": "fane",
+      "name": "Commodore Aubrey Fane",
+      "role": "Chairman of the Fairweather Regatta",
+      "persona": {
+        "voice": "Booming and clubbable, a yachtsman who talks in racing terms and expects the room to agree with him.",
+        "demeanor": "Genial until he is crossed, then full of bluster that does not last.",
+        "openers": [
+          "Now look here,",
+          "Good heavens,",
+          "Between ourselves,",
+          "Dash it,"
+        ],
+        "temperament": "yieldsToPressure"
+      },
+      "memories": [
+        {
+          "id": "fane-rest",
+          "topic": "whereabouts",
+          "about": "f-fane-cup",
+          "policy": {
+            "lie": {
+              "cover": "I went to the quarters at a quarter to nine to rest before tomorrow's racing, and I did not stir until the lamp came back.",
+              "admission": "Very well. At two minutes past nine I went up, told Marrow I wanted the weather, and waited in the lantern. When he went down I looked in the case. The cup was there at six minutes past, and the watch room was empty.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "watch-log"
+                  }
+                },
+                {
+                  "claim": {
+                    "_0": "marrow-visitor/truth"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [
+            {
+              "who": "fane",
+              "room": "quarters",
+              "from": 15,
+              "to": 51
+            }
+          ],
+          "truthPlaces": [
+            {
+              "who": "fane",
+              "room": "quarters",
+              "from": 15,
+              "to": 32
+            },
+            {
+              "who": "fane",
+              "room": "watchRoom",
+              "from": 32,
+              "to": 32
+            },
+            {
+              "who": "fane",
+              "room": "lanternRoom",
+              "from": 33,
+              "to": 36
+            },
+            {
+              "who": "fane",
+              "room": "watchRoom",
+              "from": 36,
+              "to": 36
+            },
+            {
+              "who": "fane",
+              "room": "quarters",
+              "from": 38,
+              "to": 90
+            }
+          ]
+        },
+        {
+          "id": "fane-finial",
+          "topic": "travelling-case",
+          "about": "f-finial",
+          "policy": {
+            "lie": {
+              "cover": "The cup is in perfect order. It has been in my keeping all year and has never had so much as a scratch.",
+              "admission": "I dropped it at the spring dinner and the finial came off the lid. I glued it back myself and told nobody. I went up tonight to see whether the glue had held.",
+              "brokenBy": [
+                {
+                  "evidence": {
+                    "_0": "travelling-case"
+                  }
+                }
+              ]
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "fane-steps",
+          "topic": "dark",
+          "about": "f-taken",
+          "policy": {
+            "withhold": {
+              "deflection": "I heard the wind and the sea. One does not listen at doors in a blackout.",
+              "admission": "While the lamp was out, somebody went up past the quarters with no lantern, and came down some minutes later, slowly, as one carries a full tray. A keeper would have shown a light.",
+              "unlockedBy": []
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": [],
+          "guarded": {
+            "opensAt": 2
+          }
+        },
+        {
+          "id": "fane-insurance",
+          "topic": "regatta",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Of course the cup is insured, and the rider is in my name. I am chairman. It pays the club, not me. Read the second page."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "fane-cup",
+          "topic": "cup",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "The Fairweather Cup has been raced for since my grandfather's day. Four hundred guineas of silver, and worth ten times that to the club."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "fane-marrow",
+          "topic": "keepers",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Marrow is the best keeper on this coast, and the Commission retires him the day after the regatta. I spoke against it at the Harbour board, for what that was worth."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "fane-calder",
+          "topic": "commission",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "Miss Calder told me at supper that in five years no light on this coast would need a keeper. She said it in front of Marrow."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "fane-bunk",
+          "topic": "quarters",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "The lad's bunk was empty when I went to rest, with the blanket folded square. I thought nothing of it at the time."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "fane-tender",
+          "topic": "boathouse",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "The lad brought us in from the supply boat in the tender, with the cup on my knees. He came in hard against the landing. I heard something crack."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        },
+        {
+          "id": "fane-storm",
+          "topic": "storm",
+          "about": null,
+          "policy": {
+            "truthful": {
+              "text": "If this sea holds there will be no racing tomorrow at all. Thirty yachts are sitting in harbour waiting on that cup."
+            }
+          },
+          "coverPlaces": [],
+          "truthPlaces": []
+        }
+      ],
+      "fallbackLines": {
+        "dontKnow": "Haven't the faintest idea. Not my department.",
+        "deflect": "Let's not drift. Ask me something I can answer.",
+        "noEffect": "And what am I supposed to make of that?"
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "id": "travelling-case",
+      "title": "Travelling case",
+      "detail": "An oak case lined in green baize stands open on the watch room table, empty. The brass catch was lifted, not forced. In the hollow where the lid's finial rests there is a bead of dried glue.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "watch-log",
+      "title": "Watch log",
+      "detail": "8:30 S. Marrow on watch. Cup received, in its case. 9:02 Commodore Fane up to the lantern, for the weather. 9:10 Lamp out. 9:21 Relit on the standby burner. Nothing is entered between 9:02 and 9:10.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": [
+        {
+          "who": "marrow",
+          "room": "watchRoom",
+          "from": 0,
+          "to": 0
+        },
+        {
+          "who": "fane",
+          "room": "watchRoom",
+          "from": 32,
+          "to": 32
+        }
+      ]
+    },
+    {
+      "id": "store-ledger",
+      "title": "Lamp store ledger",
+      "detail": "Mantles, standby burner: one drawn at 9:07 pm, signed S.M. The entry above it is three days old.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": [
+        {
+          "who": "marrow",
+          "room": "lampStore",
+          "from": 37,
+          "to": 37
+        }
+      ]
+    },
+    {
+      "id": "switchboard",
+      "title": "Switchboard cut-out",
+      "detail": "The switchboard door stands unlocked, its lock unmarked. Inside, the lamp circuit's cut-out is tripped and its fuse carrier is empty. The lamp and the stair lights share the one circuit.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "key-tag",
+      "title": "Switchboard key",
+      "detail": "A key on a brass tag stamped SWITCHBOARD, HEAD KEEPER. It was in the pocket of a Harbour Commission oilskin hung by the kitchen stove. The oilskin is wet through.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "winch-tally",
+      "title": "Winch tally",
+      "detail": "The slate by the boathouse winch. Tender hauled out, 8:40 pm, W.T. Nothing is chalked for letting her back, and the winch handle is still shipped.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "report",
+      "title": "Survey report",
+      "detail": "Report of survey, Gull Rock Light, by I. Calder, typed and dated tonight; the rock has no typewriter. Section 4, 'Tonight's failure of the watch', recommends the keepers be stood down and an automatic lamp ordered from the Sentinel Lamp Company. Pinned to it is Sentinel's contract, signed I. Calder, director.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "fuse-link",
+      "title": "Fuse link",
+      "detail": "A porcelain fuse link marked LAMP CIRCUIT, wrapped in a handkerchief among the meters in the Harbour Commission instrument case.",
+      "availableAtStart": false,
+      "isDecoy": false,
+      "whereabouts": []
+    },
+    {
+      "id": "rider",
+      "title": "Insurance rider",
+      "detail": "A rider to the regatta's policy insuring the Fairweather Cup against loss for four hundred guineas, in the name of Commodore A. Fane. It was taken out last month.",
+      "availableAtStart": false,
+      "isDecoy": true,
+      "whereabouts": []
+    },
+    {
+      "id": "heaving-line",
+      "title": "Heaving line",
+      "detail": "A coil of light line made fast to the lantern gallery rail, its end hanging a little way down the tower. It is grey with weather and frayed through in two places.",
+      "availableAtStart": false,
+      "isDecoy": true,
+      "whereabouts": []
+    }
+  ],
+  "contradictions": [
+    {
+      "a": "calder-whereabouts/cover",
+      "b": "tolley-saw/admission",
+      "explanation": "Ines Calder says she never left the kitchen, but Wynn Tolley watched her cross the yard to the boathouse at eighteen minutes past nine."
+    },
+    {
+      "a": "calder-yard/cover",
+      "b": "tolley-saw/admission",
+      "explanation": "Ines Calder says she has not crossed the yard since she landed, but Wynn Tolley saw her at the lifebuoy locker with a bundle under her oilskin."
+    },
+    {
+      "a": "calder-key/cover",
+      "b": "marrow-key/admission",
+      "explanation": "Ines Calder says she carries no keys on the rock, but Silas Marrow lent her the switchboard key at ten to nine."
+    },
+    {
+      "a": "tolley-bunk/cover",
+      "b": "fane-bunk/truth",
+      "explanation": "Wynn Tolley says he was in his bunk from half past eight, but Commodore Fane found that bunk empty with the blanket folded."
+    },
+    {
+      "a": "fane-rest/cover",
+      "b": "marrow-visitor/truth",
+      "explanation": "Commodore Fane says he did not stir from the quarters, but Silas Marrow logged him coming up through the watch room at two minutes past nine."
+    },
+    {
+      "a": "marrow-watch/deflection",
+      "b": "fane-rest/admission",
+      "explanation": "Silas Marrow says he never left the watch, but Commodore Fane found the watch room empty at six minutes past nine."
+    }
+  ],
+  "solution": {
+    "culprit": "calder",
+    "motive": "Ines Calder's survey report, typed before she landed, already described tonight's failure of the watch. It would see the keepers stood down and her own company's automatic lamp ordered for Gull Rock.",
+    "method": "She borrowed the switchboard key for readings, tripped the lamp's cut-out and drew its fuse link at 9:10, climbed to the empty watch room in the dark, and hid the cup in the lifebuoy locker in the boathouse.",
+    "narrative": "Ines Calder took the Fairweather Cup. With the switchboard key she had borrowed for readings, she tripped the lamp's cut-out and drew its fuse link, climbed to the empty watch room in the dark and carried the cup to the lifebuoy locker in the boathouse. Wynn Tolley saw her from under the tender. Her report on the failure of the watch was typed before she landed.",
+    "requiredProof": [
+      {
+        "id": "opportunity",
+        "anyOf": [
+          {
+            "claim": {
+              "_0": "calder-whereabouts/admission"
+            }
+          },
+          {
+            "claim": {
+              "_0": "calder-yard/admission"
+            }
+          }
+        ]
+      },
+      {
+        "id": "means",
+        "anyOf": [
+          {
+            "evidence": {
+              "_0": "key-tag"
+            }
+          },
+          {
+            "evidence": {
+              "_0": "fuse-link"
+            }
+          },
+          {
+            "claim": {
+              "_0": "marrow-key/admission"
+            }
+          },
+          {
+            "claim": {
+              "_0": "calder-key/admission"
+            }
+          },
+          {
+            "claim": {
+              "_0": "calder-fuse/admission"
+            }
+          }
+        ]
+      },
+      {
+        "id": "motive",
+        "anyOf": [
+          {
+            "evidence": {
+              "_0": "report"
+            }
+          },
+          {
+            "claim": {
+              "_0": "calder-report/admission"
+            }
+          }
+        ]
+      }
+    ],
+    "groupsNeededToSolve": 3,
+    "confession": "Very well. The report was typed before I sailed; it wanted only a night to match it. Ten minutes on the standby burner, Mr Marrow told me, so I gave the rock eleven. The cup is in the lifebuoy locker, quite unmarked. I never wanted the silver, Detective. Only a light that needs no keepers.",
+    "nonConfession": "You have named the right person, Detective, but you have not shown your working. I do not sign off a finding on a name alone."
+  },
+  "questionsPerSuspect": 8
+}

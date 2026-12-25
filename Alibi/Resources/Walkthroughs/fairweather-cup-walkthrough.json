@@ -1,0 +1,248 @@
+{
+  "caseID": "fairweather-cup",
+  "staging": {
+    "evidenceRooms": {
+      "travelling-case": "watchRoom",
+      "watch-log": "watchRoom",
+      "store-ledger": "lampStore",
+      "switchboard": "lampStore",
+      "key-tag": "kitchen",
+      "winch-tally": "boathouse",
+      "report": "kitchen",
+      "fuse-link": "quarters",
+      "rider": "quarters",
+      "heaving-line": "lanternRoom"
+    },
+    "concealed": {
+      "report": "the survey satchel under the kitchen table",
+      "fuse-link": "the Commission instrument case among the baggage in the quarters",
+      "key-tag": "the pocket of the wet oilskin hung by the kitchen stove"
+    },
+    "containers": {
+      "report": "surveySatchel",
+      "fuse-link": "instrumentCase",
+      "key-tag": "oilskinPocket"
+    },
+    "prize": {
+      "name": "The Fairweather Cup",
+      "home": "watchRoom",
+      "hidden": "boathouse",
+      "container": "the lifebuoy locker, under the buoys",
+      "containerID": "buoyLocker"
+    }
+  },
+  "pending": [],
+  "moves": [
+    {
+      "move": "take",
+      "evidence": "travelling-case"
+    },
+    {
+      "move": "take",
+      "evidence": "watch-log"
+    },
+    {
+      "move": "take",
+      "evidence": "store-ledger"
+    },
+    {
+      "move": "take",
+      "evidence": "switchboard"
+    },
+    {
+      "move": "take",
+      "evidence": "key-tag"
+    },
+    {
+      "move": "take",
+      "evidence": "winch-tally"
+    },
+    {
+      "move": "take",
+      "evidence": "report"
+    },
+    {
+      "move": "take",
+      "evidence": "fuse-link"
+    },
+    {
+      "move": "ask",
+      "suspect": "tolley",
+      "text": "Where were you this evening, Wynn?",
+      "tone": "warm",
+      "expect": [
+        "tolley-bunk/cover"
+      ],
+      "opens": []
+    },
+    {
+      "move": "ask",
+      "suspect": "tolley",
+      "text": "Tell me about the tender you look after.",
+      "tone": "warm",
+      "expect": [
+        "tolley-saw/deflection",
+        "tolley-tender/truth"
+      ],
+      "opens": []
+    },
+    {
+      "move": "present",
+      "suspect": "tolley",
+      "proof": {
+        "evidence": {
+          "_0": "winch-tally"
+        }
+      },
+      "tone": "warm",
+      "breaks": [
+        "tolley-bunk",
+        "tolley-saw"
+      ],
+      "opens": []
+    },
+    {
+      "move": "pin",
+      "claim": "tolley-saw/admission"
+    },
+    {
+      "move": "ask",
+      "suspect": "calder",
+      "text": "Where were you when the lamp went out?",
+      "tone": "neutral",
+      "expect": [
+        "calder-whereabouts/cover"
+      ],
+      "opens": []
+    },
+    {
+      "move": "confront",
+      "suspect": "calder",
+      "proof": {
+        "claim": {
+          "_0": "tolley-saw/admission"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "calder-whereabouts",
+        "calder-yard"
+      ],
+      "opens": []
+    },
+    {
+      "move": "pin",
+      "claim": "calder-whereabouts/admission"
+    },
+    {
+      "move": "present",
+      "suspect": "calder",
+      "proof": {
+        "evidence": {
+          "_0": "report"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "calder-report"
+      ],
+      "opens": []
+    },
+    {
+      "move": "ask",
+      "suspect": "marrow",
+      "text": "Did you leave the watch room tonight?",
+      "tone": "pressing",
+      "expect": [
+        "marrow-watch/deflection"
+      ],
+      "opens": []
+    },
+    {
+      "move": "present",
+      "suspect": "marrow",
+      "proof": {
+        "evidence": {
+          "_0": "store-ledger"
+        }
+      },
+      "tone": "pressing",
+      "breaks": [
+        "marrow-watch"
+      ],
+      "opens": [
+        "marrow-burner"
+      ]
+    },
+    {
+      "move": "ask",
+      "suspect": "fane",
+      "text": "Where were you all evening, Commodore?",
+      "tone": "pressing",
+      "expect": [
+        "fane-rest/cover"
+      ],
+      "opens": []
+    },
+    {
+      "move": "present",
+      "suspect": "fane",
+      "proof": {
+        "evidence": {
+          "_0": "watch-log"
+        }
+      },
+      "tone": "pressing",
+      "breaks": [
+        "fane-rest"
+      ],
+      "opens": [
+        "fane-steps"
+      ]
+    },
+    {
+      "move": "present",
+      "suspect": "fane",
+      "proof": {
+        "evidence": {
+          "_0": "travelling-case"
+        }
+      },
+      "tone": "pressing",
+      "breaks": [
+        "fane-finial"
+      ],
+      "opens": []
+    },
+    {
+      "move": "accuse",
+      "culprit": "calder",
+      "cite": [
+        {
+          "claim": {
+            "_0": "calder-whereabouts/admission"
+          }
+        },
+        {
+          "evidence": {
+            "_0": "key-tag"
+          }
+        },
+        {
+          "evidence": {
+            "_0": "report"
+          }
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "outcome": "solved",
+    "groups": [
+      "means",
+      "motive",
+      "opportunity"
+    ],
+    "stars": 3
+  }
+}
