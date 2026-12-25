@@ -12,29 +12,38 @@ bug above P3; the game is playable with VoiceOver and at large text sizes; a ful
 has been read and judged fair; the store copy and screenshots match the game; and `scripts/check.sh` and the
 Release dry run pass on the final tree.
 
-Status on 2026-12-25 (master at the full-game report of 2026-12-17).
+Status on 2026-12-25, after the first round of work on this list.
 
 ### Content
 
 - [x] Cases 1 to 5, each with its own diorama and a three-star walkthrough (`docs/FULL-GAME-REPORT.md`).
 - [x] Daily Cold Case with a seven-day shelf.
-- [ ] Case 6, The Fairweather Cup: content, diorama, dark rooms (D17).
+- [ ] Case 6, The Fairweather Cup. Content done (`docs/specs/CASE-fairweather-cup.md`); open: the diorama
+      (D25) and dark rooms (D26).
 - [ ] Case 7, the newspaper printing house: content, diorama, torn evidence (D17).
 - [ ] Case 8, the station house finale: content, diorama, working alone (D17).
 - [ ] Cold Case locations for the three new settings (stretch; cut first if time runs short).
 
 ### Quality
 
-- [ ] Front of house, verdict and replay visual pass (D21): moon over the tagline, case select covering the
-      diorama on the Duo outer display, truncated guidance line, replay caption, paper dateline, card facts.
+- [x] Front of house, verdict and replay visual pass (D21), checked on the Duo outer display, the Duo split
+      layout, an iPhone 16 Pro Max and an iPhone 17e. Open from it: case select at the largest text sizes
+      (D27), and the past-days row covering the diorama when opened on the Duo.
+- [x] Tests and in-memory runs never write into the app's own Application Support (D23).
+- [x] Cold Case log: a verdict recorded during a refresh is kept; Reset Progress clears it (D22).
+- [x] Scripts make their own simulators (D20).
+- [ ] **P1: a live suspect whose session fails once answers from the fallback for the rest of the case.**
+      Seen in a live walkthrough of case 2; the failed session is kept and fails again at once every turn.
+- [ ] P2: the two commendations that need the whole campaign cannot be earned while case 6 is bundled but
+      hidden (D28).
+- [ ] The tap-through UI test suite (`PlaythroughUITests`) runs again (D31).
 - [ ] In-case panel and chat visual pass, including the largest text sizes.
-- [ ] Scene framing pass over every case: two-wing wide shots, close-ups and the lineup on all three devices.
+- [ ] Scene framing pass over every case: two-wing wide shots (the second wing is cut and sits under the
+      Duo's status clock on the title and case select), close-ups and the lineup on all three devices.
 - [ ] VoiceOver: the scene reads names a person would say (it still reads raw identifiers), and case 1 can
       be played to its verdict by ear. Reduce Motion honoured everywhere.
-- [ ] Tests never write into the app's own Application Support (P2 from the full-game report).
-- [ ] Cold Case log: a verdict recorded during a refresh is kept (P3 race).
-- [ ] Scripts never fall back to a shared simulator (D20).
-- [ ] Live model: every campaign case played with live suspects on hardware, transcripts read (R3).
+- [ ] Live model: every campaign case played with live suspects and the transcripts read. On simulators
+      now (D30); on hardware when the owner has signed in to Xcode again.
 - [ ] Frame rate and memory checked on hardware in the largest diorama.
 - [ ] Full-game verification repeated on the final tree, all eight cases, three devices.
 
@@ -48,15 +57,18 @@ Status on 2026-12-25 (master at the full-game report of 2026-12-17).
 
 These need the owner and are not decided here.
 
-1. A ten-minute hands-on check on the iPhone Duo: turn it to landscape on the outer and the inner display
-   (R1); switch on Ask Out Loud and ask a question aloud (R2); fold and unfold on the title; drag a notebook
-   card across the fold. Report anything that looks wrong.
-2. Confirm live suspects answer on the iPhone Duo with the game category set (spike S1, `docs/RELEASE.md`
+1. **Sign in to Xcode again** (Xcode > Settings > Accounts). The account session can no longer be read and
+   the seven-day profile from 2026-12-18 has lapsed, so the build on the iPhone Duo has very likely stopped
+   opening and nothing new can be installed on it until this is done.
+2. A ten-minute hands-on check on the iPhone Duo once a fresh build is on it: turn it to landscape on the
+   outer and the inner display (R1); switch on Ask Out Loud and ask a question aloud (R2); fold and unfold
+   on the title; drag a notebook card across the fold. Report anything that looks wrong.
+3. Confirm live suspects answer on the iPhone Duo with the game category set (spike S1, `docs/RELEASE.md`
    section 4), and the gate check: Apple Intelligence off, open Alibi, back on.
-3. Enrol in the Apple Developer Program and set the team in `Config/Local.xcconfig`.
-4. Enable GitHub Pages on `/docs` (D6).
-5. App Store Connect: the app record, TestFlight upload, screenshots, submission.
-6. Look at the icon on a home screen in default, dark and tinted modes.
+4. Enrol in the Apple Developer Program and set the team in `Config/Local.xcconfig`.
+5. Enable GitHub Pages on `/docs` (D6).
+6. App Store Connect: the app record, TestFlight upload, screenshots, submission.
+7. Look at the icon on a home screen in default, dark and tinted modes.
 
 ## Log
 
@@ -139,3 +151,53 @@ review. No screenshots are taken of the device. The Release build is put back af
 live-model check (R3) and the first half of S1; rotation, speech and the hinge stay with the owner's
 hands-on check. It uses the signing already set up on this Mac and changes nothing on the developer
 account; if it cannot run that way it is skipped and listed as an owner action.
+
+### 2026-12-25, after round 1
+
+Round 1 is accepted: the front-of-house visual pass, the Cold Case and script safety work, and the content
+of case 6. Case 6 measures as its row asked, with no waivers; **its par of 18 stands** (the cheapest route is
+4 questions, against 5 for case 4).
+
+**D25. A wing may be tall.** A wing fits either the wide envelope (13 m wide, 7 m tall) or a tall one
+(11 m wide, 12.5 m tall), 5.5 m deep in both. A tall wing has at most three columns and may use a storey of
+2.6 m or more. Budgets and the 44 pt tap-target rule are unchanged, and in a viewport wider than it is tall
+every room of a tall wing must itself be a 44 pt target, so the player can step into it. Reason: a four-storey
+lighthouse does not fit 7 m, and a tall model fills a portrait screen better than the wide ones do. Extends
+PLAN-GAME 4.5.
+
+**D26. Dark rooms.** A diorama may name rooms that start unlit.
+
+- Tapping a dark room, or its row in the room list, lights its lamp. It costs nothing, cannot be undone and
+  is kept in the save.
+- Until then nothing in the room glints, its items cannot be examined or taken, and its containers do not
+  open. A suspect standing in a dark room is still visible and can be questioned.
+- The evidence count on the scene does not change. The Sergeant never points at an item in a dark room; he
+  says the room is dark first. The planner and the walkthrough treat lighting a lamp as a free step.
+- The reveal, the replay and the Evening Clock show every room lit.
+
+Reason: it has to be a new thing to do, never a way to lose, and every genuine item must stay findable from
+the first second in the sense of PLAN-GAME 2.1: one free tap away.
+
+**D27. At the largest text sizes the action comes first on case select.** At accessibility sizes the button
+that opens the case stays visible under a scrolling card, and the share of the screen kept for the diorama
+drops from 28% to 15%. Reason: a player who needs large text needs the button more than the view. Amends D21.
+
+**D28. Campaign-wide rewards count playable cases.** Commendations that need "every case", and Next Case,
+look at the cases that can be played, never at a case that is bundled but hidden. Reason: with D18 a hidden
+case is normal, and it must not make a reward unreachable.
+
+**D29. Timing tests measure processor time.** Tests that hold a build to a time limit (a diorama in under
+300 ms) measure the thread's processor time, best of three, with the limits unchanged. Reason: one failed
+on wall-clock time while the machine was busy with other work, which says nothing about the code.
+
+**D30. Live evidence comes from simulators until the hardware is reachable.** Every playable case is walked
+with live suspects on a simulator each round and the transcripts are read. The hardware pass of D24 runs
+once the owner has signed in to Xcode again; nothing on the developer account is changed to get there.
+Replaces the timing of D24, not its rules.
+
+**D31. The tap-through UI tests are repaired, not retired.** `PlaythroughUITests` still waits for a home
+screen that no longer exists. It is the only suite that plays through real taps, so its launch path is
+brought up to date and it runs again. Reason: deleting a suite because the screen moved would lower the bar.
+
+Accepted deviations from round 1: on case select the stage may count the card for up to 72% of the height
+when framing (other panels stay at 60%), and the evidence chip carries an accessibility identifier.
