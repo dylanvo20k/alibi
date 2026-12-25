@@ -91,12 +91,30 @@ enum FairweatherCupEnvelope {
                 (floor + o.bottom - grow, floor + o.bottom + o.height + grow))
     }
 
-    /// A gabled roof over x in `x0...x1`, its ridge along x over the middle of the house, eaves at `eaves`.
+    /// The low roofs stop this far back from the open front (a cut face shows their thickness): the selection
+    /// spot hangs above and in front of the figure it lights and casts no shadow, so a roof over the front of a
+    /// room would catch a bright disc of it. Cut back, the spot falls into the room.
+    static let roofCut: Float = 1.3
+
+    /// The height of a gabled roof with its ridge at `ridge` over the middle of the house, at depth `z`.
+    static func roofHeight(ridge: Float, z: Float) -> Float {
+        eaves + (ridge - eaves) * (1 - abs(z) / front)
+    }
+
+    /// A gabled roof over x in `x0...x1`, its ridge along x over the middle of the house, eaves at `eaves` at the
+    /// back and cut off at `roofCut` at the front.
     static func gable(x0: Float, x1: Float, ridge: Float, overhang: Float = 0.1) -> Mesh {
         // Under a quarter turn the outline's x runs along world -z and the extrusion along world x.
-        let outline: [SIMD2<Float>] = [[-front, eaves], [-back + overhang, eaves], [0, ridge]]
+        let outline: [SIMD2<Float>] = [[-roofCut, eaves], [-back + overhang, eaves], [0, ridge],
+                                       [-roofCut, roofHeight(ridge: ridge, z: roofCut)]]
         return MeshMath.extrude(outline: outline, depth: x1 - x0)
             .transformed(by: MeshMath.transform(position: [(x0 + x1) / 2, 0, 0], rotation: MeshMath.rotation(yaw: 90)))
+    }
+
+    /// The whitewashed cut face of a roof at `roofCut`.
+    static func roofCutFace(_ b: inout Parts, x0: Float, x1: Float, ridge: Float) {
+        b.block(from: [x0, eaves, roofCut], to: [x1, roofHeight(ridge: ridge, z: roofCut), roofCut + RoomBuilder.cutDepth], P.cut,
+                bevel: 0.008)
     }
 
     // MARK: The roofs at the tower's foot
@@ -109,15 +127,16 @@ enum FairweatherCupEnvelope {
         return (i.x0 + i.x1) / 2 + D.rangeAt.x + Props.rangeFlueX
     }
 
-    /// Slates over the kitchen with the range's chimney; tarred boards over the boathouse, carried at the open
-    /// seaward end on two posts and a beam, with the slip door slid back.
+    /// Sea-green slates over the kitchen with the range's chimney; tarred boards over the boathouse, carried at the open
+    /// seaward end on two posts and a beam, with the slip door slid back. Both are cut back from the front.
     static func lowRoofs(_ b: inout Parts) {
         let k0 = columns[1], k1 = towerLeft - skin
-        b.add(gable(x0: k0, x1: k1, ridge: kitchenRidge), P.trim)
-        b.rod(from: [k0 - 0.05, kitchenRidge, 0], to: [k1, kitchenRidge, 0], radius: 0.05, P.floor, segments: 6)
-        for z in [front - 0.012, back - 0.1 + 0.012] {
-            b.rod(from: [k0, eaves + 0.02, z], to: [k1, eaves + 0.02, z], radius: 0.035, P.floor, segments: 5)
-        }
+        // Sea-green slates, dark like the boathouse's boards: see `roofCut`.
+        b.add(gable(x0: k0, x1: k1, ridge: kitchenRidge), P.wall)
+        roofCutFace(&b, x0: k0, x1: k1, ridge: kitchenRidge)
+        b.rod(from: [k0 - 0.05, kitchenRidge, 0], to: [k1, kitchenRidge, 0], radius: 0.05, P.trim, segments: 6)
+        b.rod(from: [k0, eaves + 0.02, back - 0.1 + 0.012], to: [k1, eaves + 0.02, back - 0.1 + 0.012], radius: 0.035, P.trim,
+              segments: 5)
         // Chimney: a whitewashed stack with a grey cap and a black pot.
         let cz: Float = RoomBuilder.backFace + 0.16
         b.block(from: [chimneyX - 0.22, eaves, cz - 0.22], to: [chimneyX + 0.22, eaves + 1.6, cz + 0.22], P.cut, bevel: 0.02)
@@ -126,14 +145,14 @@ enum FairweatherCupEnvelope {
 
         let b0 = columns[0] - 0.22
         b.add(gable(x0: b0, x1: k0, ridge: boathouseRidge), P.floor)
+        roofCutFace(&b, x0: b0, x1: k0, ridge: boathouseRidge)
         b.rod(from: [b0 - 0.04, boathouseRidge, 0], to: [k0, boathouseRidge, 0], radius: 0.045, P.trim, segments: 6)
         // Battens down the tarred slopes.
         var x = b0 + 0.3
         while x < k0 - 0.2 {
-            for s: Float in [-1, 1] {
-                b.rod(from: [x, boathouseRidge + 0.012, 0], to: [x, eaves + 0.03, s * (front - 0.04)], radius: 0.022, P.trim,
-                      segments: 4)
-            }
+            b.rod(from: [x, boathouseRidge + 0.012, 0], to: [x, roofHeight(ridge: boathouseRidge, z: roofCut) + 0.012, roofCut - 0.03],
+                  radius: 0.022, P.trim, segments: 4)
+            b.rod(from: [x, boathouseRidge + 0.012, 0], to: [x, eaves + 0.03, -(front - 0.04)], radius: 0.022, P.trim, segments: 4)
             x += 0.62
         }
         // The seaward end: posts, the beam, the slip door slid back along its rail.
@@ -284,8 +303,8 @@ enum FairweatherCupEnvelope {
     static func beamRadius(_ t: Float) -> Float { 0.26 + 0.62 * max(t - 0.5, 0) / (beamLength - 0.5) }
 
     /// The beam. Authored out to sea (-x), over the roofs at the tower's foot, with a short stub landward. It has
-    /// no skin (a lit transparent cone reads as a brown solid): it is the rain it catches, about 190 lit streaks
-    /// thick near the lens and thinning out to sea, with the mantle of the standby burner at its root. It lights
+    /// no skin (a lit transparent cone reads as a brown solid): it is the rain it catches, about 180 lit streaks
+    /// thick near the tower and thinning out to sea, with the mantle of the standby burner at its root. It lights
     /// the weather. One emissive draw.
     static func beacon() -> NodeSpec {
         let mid = lensHeight / 2
@@ -301,8 +320,10 @@ enum FairweatherCupEnvelope {
             glow.append(drop.transformed(by: MeshMath.transform(position: [seaward ? -t : t, mid + r * cos(a), r * sin(a)],
                                                                 rotation: MeshMath.rotation(roll: rainSlant), scale: scale)))
         }
-        for _ in 0..<170 { streak(0.75 + powf(rng.next(), 1.4) * (beamLength - 0.75), seaward: true) }
-        for _ in 0..<16 { streak(0.75 + rng.next() * 1.35, seaward: false) }
+        // Only outside the lantern's glass: there is no rain in the lantern room.
+        let nearSea = towerAxis - (towerLeft - skin) + 0.12, nearLand = towerRight + skin - towerAxis + 0.12
+        for _ in 0..<170 { streak(nearSea + powf(rng.next(), 1.4) * (beamLength - nearSea), seaward: true) }
+        for _ in 0..<9 { streak(nearLand + rng.next() * (galleryReach - 0.2), seaward: false) }
         return NodeSpec(name: beaconName, position: beaconAt, castsShadow: false, children: [
             NodeSpec(name: "\(beaconName).glow", shape: glow.shape, material: P.glow, castsShadow: false),
         ])

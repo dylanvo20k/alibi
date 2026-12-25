@@ -94,7 +94,8 @@ feet, with a slit of light.
   watch room table (`PrizeSpec.home` is set so the stage's `onDisplay` offset lands its foot on the baize). The
   travelling case is both an item and the prize's home, as the display case is in case 1.
 
-Each moving part is one material, so each opening costs one draw.
+The satchel's flap, the instrument case's lid and the locker's lid are one material each, so each costs one draw;
+the oilskin's pocket has grey piping so that it reads on the coat, and costs two.
 
 **The hero spot.** The watch room is not the top storey, and the hero spot hangs 2.5 m over the prize's home,
 which is inside the lantern room. The lantern room's floor therefore has a hatch (0.72 m square) straight over
@@ -119,8 +120,8 @@ Tolley's hand is empty.
 |---|---|---|
 | night | `070D10` | storm-black sky |
 | slateDeep | `111B1E` | wet black rock, tarred boards, iron |
-| slate | `1B403D` | sea green: painted walls, the sea |
-| slateLight | `A9BBB8` | weathered grey paint: rails, glazing bars, slates, the cupola's lead, the cup's silver |
+| slate | `1B403D` | sea green: painted walls, the sea, the kitchen's slates |
+| slateLight | `A9BBB8` | weathered grey paint: rails, glazing bars, the cupola's lead, the cup's silver, the rain |
 | plywood | `E6ECE8` | whitewash: the tower's skin and every cut edge |
 | walnut | `5A4A3B` | salt-grey oak |
 | velvet | `2B4A6B` | storm-blue serge and oilskin |
@@ -140,14 +141,17 @@ stays reserved: nothing in the dressing or the envelope is brass.
 - **The lantern**: glass in its three panes, a roof plate with a cornice, the lead cupola with its ball vent
   and rod (top at about 13.7 m).
 - **The optic and the beam.** The drum lens and its cage stand on the pedestal's table and do not move (a drum
-  looks the same from every side). The beam is one node, `building.beacon`, on the tower's axis: thin rays
-  fanning out from the lens and the rain they catch, with the burner's mantle at the root, all emissive and one
-  draw; it has no skin, because a lit transparent cone reads as a brown solid. It is authored out to sea (-x)
-  over the low roofs, so it lies inside the model's width and does not change what the wide shots frame.
+  looks the same from every side). The beam is one node, `building.beacon`, on the tower's axis: the rain it
+  catches, about 180 lit streaks outside the lantern's glass, thick near the tower and thinning out to sea, with
+  the burner's mantle at the root; all emissive, one draw. It has no skin, because a lit transparent cone reads
+  as a brown solid. It is authored out to sea (-x) over the low roofs, so it lies inside the model's width and
+  does not change what the wide shots frame.
   `BeaconPlugin` turns it about its vertical axis, once in 14 seconds. With Reduce Motion it stands in the
   authored pose; while the stage is frozen (a pause, a screenshot) it stops where it is.
-- **The low roofs**: slates over the kitchen with the range's whitewashed chimney; tarred boards with battens
-  over the boathouse, carried at the open end on two posts and a beam, the slip door slid back.
+- **The low roofs**: sea-green slates over the kitchen with the range's whitewashed chimney; tarred boards with
+  battens over the boathouse, carried at the open end on two posts and a beam, the slip door slid back. Both
+  roofs are dark on purpose: the selection spot hangs over the figure it lights and has no shadow, so a pale
+  roof over a ground-floor figure showed a white disc.
 - **Sea and rock**: a block of sea 1.75 m beyond the wing's seaward end, from the plinth's base to just under
   the boathouse floor, with swells, foam and spray; the slip's stone ramp and rails run down into it. Tumbled
   black rock either side of the slip, along the back and round the tower's foot.

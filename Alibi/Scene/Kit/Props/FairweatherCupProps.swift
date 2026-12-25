@@ -630,15 +630,18 @@ enum FairweatherCupProps {
     }
 
     /// The generating set that feeds the lamp circuit: an oil engine with its flywheel and a belt to the dynamo,
-    /// on a timber bed; the exhaust rises to `ceiling`.
-    static func generator(ceiling: Float) -> Parts {
+    /// on a timber bed. The exhaust rises a little and runs `exhaust` metres to the right, out through the wall,
+    /// clear of the window, so it never stands between the camera and the switchboard.
+    static func generator(exhaust: Float) -> Parts {
         var p = Parts()
         p.box([1.25, 0.1, 0.5], P.wood, at: [0, 0.05, 0], bevel: 0.015)
         // The engine: crankcase, cylinder, head and tank.
         p.box([0.4, 0.3, 0.34], P.floor, at: [-0.3, 0.25, 0], bevel: 0.03)
         p.post(radius: 0.12, height: 0.36, P.trim, base: [-0.3, 0.4, 0], segments: 10, bevel: 0.015)
         p.post(radius: 0.14, height: 0.06, P.floor, base: [-0.3, 0.76, 0], segments: 10, bevel: 0.012)
-        p.rod(from: [-0.3, 0.82, 0], to: [-0.3, ceiling, 0], radius: 0.035, P.floor, segments: 6)
+        p.rod(from: [-0.3, 0.82, 0], to: [-0.3, 1.24, 0], radius: 0.035, P.floor, segments: 6)
+        p.rod(from: [-0.3, 1.24, 0], to: [exhaust, 1.3, -0.9], radius: 0.035, P.floor, segments: 6)
+        p.add(ball(0.05), P.floor, at: [-0.3, 1.24, 0])
         p.box([0.2, 0.14, 0.2], P.trim, at: [-0.52, 0.52, 0.02], bevel: 0.03)
         // The flywheel on the near side, its hub and spokes.
         let hub = SIMD3<Float>(-0.3, 0.27, 0.24)
@@ -773,13 +776,17 @@ enum FairweatherCupProps {
     }
 
     /// The oilskin's pocket (the moving part), in the coat's space, closed: a patch of the same blue with a
-    /// buttoned flap.
+    /// buttoned flap, piped in grey.
     static func oilskinPocketFlap() -> Parts {
         var p = Parts()
         let (px0, px1) = oilskinPocketX, (py0, py1) = oilskinPocketY, z1 = oilskinFront
         p.block(from: [px0, py0, z1 - 0.015], to: [px1, py1, z1 + 0.02], P.velvet, bevel: 0)
         p.block(from: [px0 - 0.01, py1 - 0.1, z1 + 0.02], to: [px1 + 0.01, py1 + 0.01, z1 + 0.034], P.velvet, bevel: 0)
-        p.box([0.04, 0.04, 0.016], P.velvet, at: [(px0 + px1) / 2, py1 - 0.05, z1 + 0.042], bevel: 0)
+        // Grey piping round the patch and under the flap, and its button, so the pocket reads on the coat.
+        p.box([0.04, 0.04, 0.016], P.trim, at: [(px0 + px1) / 2, py1 - 0.05, z1 + 0.042], bevel: 0)
+        p.block(from: [px0 - 0.01, py1 - 0.112, z1 + 0.02], to: [px1 + 0.01, py1 - 0.1, z1 + 0.036], P.trim, bevel: 0)
+        for x in [px0, px1 - 0.012] { p.block(from: [x, py0, z1 + 0.02], to: [x + 0.012, py1 - 0.112, z1 + 0.026], P.trim, bevel: 0) }
+        p.block(from: [px0, py0, z1 + 0.02], to: [px1, py0 + 0.012, z1 + 0.026], P.trim, bevel: 0)
         return p
     }
 

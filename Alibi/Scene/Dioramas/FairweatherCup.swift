@@ -160,15 +160,16 @@ enum FairweatherCupDiorama {
     // MARK: Quarters
 
     static let cotAt = SIMD3<Float>(0.1, 0, back)
-    static let riderAt = cotAt + [0.3, Props.cotTop, 0.36]
-    static let trunkAt = SIMD3<Float>(0.85, 0, 1.3)
-    static let trunkYaw: Float = -8
+    static let riderAt = cotAt + [-0.1, Props.cotTop, 0.36]
+    static let trunkAt = SIMD3<Float>(-0.7, 0, 1.3)
+    static let trunkYaw: Float = 8
     static let instrumentCaseAt = trunkAt + [0, Props.trunkTop, 0]
     static let fuseLinkAt = instrumentCaseAt + MeshMath.rotation(yaw: trunkYaw).act([0.09, Props.instrumentCaseFloor, 0.02])
-    static let faneAt = SIMD3<Float>(0.45, 0, -0.45)
+    static let faneAt = SIMD3<Float>(0.7, 0, -0.45)
 
     /// The keepers' bunks end-on at the left (the top one unslept in, its blanket folded square), the Commodore's
     /// cot under the dry oilskins, and the baggage by the front with the Commission's instrument case on the trunk.
+    /// Nobody stands between the front and the rider on the cot, or its close-up would look through them.
     static func quartersRoom() -> RoomSpec {
         let half = halfWidth(column: towerColumn)
         let side = quartersWindow
@@ -187,8 +188,8 @@ enum FairweatherCupDiorama {
                 towerWindow(side),
                 PropPlacement(parts: Props.cabinTrunk(), at: trunkAt, yawDegrees: trunkYaw),
                 instruments,
-                PropPlacement(parts: Props.valise(), at: [-0.1, 0, 1.6], yawDegrees: 14),
-                PropPlacement(parts: Props.hatBox(), at: [-0.75, 0, 1.35]),
+                PropPlacement(parts: Props.valise(), at: [0.5, 0, 1.7], yawDegrees: -12),
+                PropPlacement(parts: Props.hatBox(), at: [0.02, 0, 1.25]),
                 towerLadder(),
             ],
             lamp: LampPlacement(lamp: PropBuilder.pendant(ceiling: RoomBuilder.height, drop: 0.55, shadeRadius: 0.22),
@@ -215,7 +216,7 @@ enum FairweatherCupDiorama {
                 PropPlacement(parts: Props.switchboard(), at: switchboardAt),
                 PropPlacement(parts: Props.storeShelves(width: 0.62, height: 1.9), at: [-1.26, 0, back]),
                 PropPlacement(parts: Props.storeCounter(), at: storeCounterAt, yawDegrees: 90),
-                PropPlacement(parts: Props.generator(ceiling: RoomBuilder.height), at: [0.6, 0, 0.8]),
+                PropPlacement(parts: Props.generator(exhaust: halfWidth(column: towerColumn) - 0.6), at: [0.6, 0, 0.8]),
                 PropPlacement(parts: Props.oilDrum(), at: [0.62, 0, -1.98]),
                 towerWindow(side),
                 towerLadder(),
@@ -229,10 +230,10 @@ enum FairweatherCupDiorama {
     static let oilskinAt = SIMD3<Float>(-0.12, 0, back)
     static let keyTagAt = oilskinAt + [0.145, Props.oilskinPocketFloor, 0.18]
     static let rangeAt = SIMD3<Float>(0.86, 0, back)
-    static let kitchenTableAt = SIMD3<Float>(-0.6, 0, 0.5)
+    static let kitchenTableAt = SIMD3<Float>(-0.8, 0, 0.5)
     static let satchelAt = kitchenTableAt + [-0.22, 0, 0.14]
     static let reportAt = satchelAt + [0, Props.satchelFloor, 0.012]
-    static let calderAt = SIMD3<Float>(0.45, 0, 0.75)
+    static let calderAt = SIMD3<Float>(0.8, 0, 1.0)
     /// The doorway from the kitchen to the boathouse, in the partition between them.
     static let yardDoor = RoomBuilder.Opening(center: 1.5, bottom: 0, width: 0.9, height: 2.1)
 
