@@ -59,6 +59,7 @@ enum Palette {
         case .theatre: theatreRow
         case .glasshouse: glasshouseRow
         case .auction: auctionRow
+        case .lighthouse: lighthouseRow
         case .cabinet: cabinetRow
         }
     }

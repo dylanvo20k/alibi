@@ -16,7 +16,7 @@ import Testing
         desk.browse(by: 2)
         #expect(desk.browsedCaseID == "prompt-book")
         desk.browse(by: 9)
-        #expect(desk.browsedCaseID == "wren-chart")
+        #expect(desk.browsedCaseID == "fairweather-cup")
         desk.backToTitle()
         #expect(desk.screen == .title)
     }
@@ -125,8 +125,9 @@ import Testing
         #expect(!campaign.canPlayNext(after: "halley-lens"))
         campaign.progress.record(UIFixtures.result("halley-lens", stars: 1, outcome: .rightCulpritWeakCase))
         #expect(campaign.canPlayNext(after: "halley-lens"))
-        #expect(campaign.nextCase(after: "wren-chart") == nil)
-        #expect(!campaign.canPlayNext(after: "wren-chart"))
+        #expect(campaign.nextCase(after: "wren-chart")?.id == "fairweather-cup")
+        #expect(campaign.nextCase(after: "fairweather-cup") == nil)
+        #expect(!campaign.canPlayNext(after: "fairweather-cup"))
     }
 }
 
