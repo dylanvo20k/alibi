@@ -3,6 +3,7 @@
 #
 # Usage: scripts/appstore-shots.sh [--sets iphone-6.9,iphone-6.3,duo-outer,duo-inner] [--frames a,b]
 #                                  [--landscape] [--out build/appstore-shots] [--no-build] [--keep]
+#                                  [--derived-data build/appstore-shots-dd] [--simulator-id UDID]
 #                                  [--ready-timeout 120]
 #
 # Sets (sizes from Apple's screenshot specifications, checked December 2026; see docs/RELEASE.md):
@@ -11,7 +12,11 @@
 #   duo-outer   iPhone Duo outer    1398 x 2034   required from April 2027 for apps built with the iOS 27.1 SDK
 #   duo-inner   iPhone Duo inner    2007 x 2853   needs the simulator unfolded by hand first (see docs/RELEASE.md)
 #
-# Each set gets its own simulator, created here and deleted afterwards (never a shared one). The app is a Debug
+# Each device gets its own simulator, created here under a name unique to this run (Alibi-appstore-<date>-<time>-
+# <pid>-<device>) and deleted when the script exits, also when it fails or is interrupted, so two runs at once
+# never collide and no existing simulator is booted. --keep leaves them and prints their UDIDs; --simulator-id
+# takes one of those back (only a simulator this script created) for its device, for the duo-inner set after
+# unfolding the Duo by hand, and deletes it at the end unless --keep is given again. The app is a Debug
 # build launched with -AlibiForceScripted YES (scripted replies, so the text is real game text), -AlibiSceneFreeze
 # YES (no particles or camera drift) and -AlibiAutoplay <step> (plays the reference solution to that point).
 # The status bar is set to 9:41 with full bars. Every image is checked with sips; a wrong size fails the run.
@@ -30,6 +35,7 @@ OUT="build/appstore-shots"
 DERIVED="build/appstore-shots-dd"
 BUILD=1
 KEEP=0
+REUSE_ID=""
 READY_TIMEOUT=120
 BUNDLE_ID="com.dylanvo20k.alibi"
 RUNTIME_PHONE="com.apple.CoreSimulator.SimRuntime.iOS-27-2"
@@ -45,8 +51,10 @@ while [[ $# -gt 0 ]]; do
     --out) OUT="$2"; shift 2 ;;
     --no-build) BUILD=0; shift ;;
     --keep) KEEP=1; shift ;;
+    --derived-data) DERIVED="$2"; shift 2 ;;
+    --simulator-id) REUSE_ID="$2"; shift 2 ;;
     --ready-timeout) READY_TIMEOUT="$2"; shift 2 ;;
-    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,23p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -73,6 +81,28 @@ for f in "${all_frames[@]}"; do
 done
 [[ ${#SELECTED[@]} -gt 0 ]] || { echo "No frames selected" >&2; exit 2; }
 
+NAME_PREFIX="Alibi-appstore-"
+RUN_ID="$(date +%Y%m%d-%H%M%S)-$$"
+
+# A simulator kept by an earlier run: "name|device type" of UDID, or nothing when there is no such simulator.
+simulator_info() {
+  xcrun simctl list devices -j | python3 -c '
+import json, sys
+for devices in json.load(sys.stdin).get("devices", {}).values():
+    for device in devices:
+        if device.get("udid") == sys.argv[1]:
+            print(device.get("name", "") + "|" + device.get("deviceTypeIdentifier", ""))
+' "$1"
+}
+
+REUSE_TYPE=""
+if [[ -n "$REUSE_ID" ]]; then
+  IFS='|' read -r reuse_name REUSE_TYPE <<<"$(simulator_info "$REUSE_ID")"
+  [[ -n "$REUSE_TYPE" ]] || { echo "No simulator has the UDID $REUSE_ID" >&2; exit 2; }
+  # Only a simulator this script made: it is erased of nothing, but it is deleted at the end.
+  [[ "$reuse_name" == "$NAME_PREFIX"* ]] || { echo "$REUSE_ID ($reuse_name) was not created by this script (its name does not start with $NAME_PREFIX)" >&2; exit 2; }
+fi
+
 if [[ $BUILD -eq 1 ]]; then
   step "Build (Debug, simulator)"
   command -v xcodegen >/dev/null && xcodegen generate --quiet
@@ -83,29 +113,39 @@ APP="$DERIVED/Build/Products/Debug-iphonesimulator/Alibi.app"
 [[ -d "$APP" ]] || { echo "Alibi.app not found under $DERIVED (run without --no-build)" >&2; exit 1; }
 
 CREATED=()
+LAUNCHER=""
 cleanup() {
-  [[ $KEEP -eq 1 ]] && return
-  for udid in "${CREATED[@]:-}"; do
+  [[ -n "$LAUNCHER" ]] && kill "$LAUNCHER" 2>/dev/null || true
+  for udid in ${CREATED[@]+"${CREATED[@]}"}; do
     [[ -z "$udid" ]] && continue
+    if [[ $KEEP -eq 1 ]]; then
+      echo "Kept simulator $udid (take it back with --simulator-id $udid)"
+      continue
+    fi
     xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
     xcrun simctl delete "$udid" >/dev/null 2>&1 || true
   done
+  CREATED=()
 }
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
 
 # One simulator per device type, shared by the Duo's two sets.
 declare -a SIM_KEYS=() SIM_IDS=()
 simulator_for() {
   local type="$1" runtime="$2" i udid
-  for i in "${!SIM_KEYS[@]}"; do
+  for i in ${SIM_KEYS[@]+"${!SIM_KEYS[@]}"}; do
     [[ "${SIM_KEYS[$i]}" == "$type" ]] && { echo "${SIM_IDS[$i]}"; return; }
   done
   # One booted simulator at a time: shut down the previous device before booting the next.
-  for i in "${!SIM_IDS[@]}"; do xcrun simctl shutdown "${SIM_IDS[$i]}" >/dev/null 2>&1 || true; done
-  local name="Alibi-appstore-${type##*.}"
-  # Reuse a simulator left by an earlier --keep run.
-  udid="$(xcrun simctl list devices | sed -n "s/^ *$name (\([0-9A-F-]*\)).*/\1/p" | head -1)"
-  [[ -n "$udid" ]] || udid="$(xcrun simctl create "$name" "$type" "$runtime")"
+  for i in ${SIM_IDS[@]+"${!SIM_IDS[@]}"}; do xcrun simctl shutdown "${SIM_IDS[$i]}" >/dev/null 2>&1 || true; done
+  if [[ "$type" == "$REUSE_TYPE" ]]; then
+    # The simulator handed back with --simulator-id (kept by an earlier --keep run).
+    udid="$REUSE_ID"
+  else
+    udid="$(xcrun simctl create "$NAME_PREFIX$RUN_ID-${type##*.}" "$type" "$runtime")"
+  fi
   SIM_KEYS+=("$type"); SIM_IDS+=("$udid"); CREATED+=("$udid")
   xcrun simctl boot "$udid" >/dev/null 2>&1 || true
   xcrun simctl bootstatus "$udid" -b >/dev/null
@@ -133,8 +173,8 @@ for set in "${set_list[@]}"; do
     xcrun simctl io "$udid" screenshot --display=3 --type=png "$probe" >/dev/null 2>&1 || true
     if [[ ! -f "$probe" || $(stat -f %z "$probe") -lt $BLANK_BYTES ]]; then
       echo "  FAIL  duo-inner: the inner display is blank because the simulator is folded."
-      echo "        Run with --keep, open Simulator.app, unfold the iPhone Duo in its window, then rerun"
-      echo "        scripts/appstore-shots.sh --no-build --sets duo-inner --keep"
+      echo "        Run with --keep, open Simulator.app, unfold the iPhone Duo ($udid) in its window, then rerun"
+      echo "        scripts/appstore-shots.sh --no-build --sets duo-inner --simulator-id $udid"
       FAILED=$((FAILED + 1))
       rm -f "$probe"
       continue
@@ -159,7 +199,7 @@ for set in "${set_list[@]}"; do
         xcrun simctl launch --console-pty "$udid" "$BUNDLE_ID" \
           -AlibiForceScripted YES -AlibiSceneFreeze YES -AlibiAutoplay "$autoplay" \
           -AlibiOrientation "$orientation" >"$log" 2>&1 &
-        launcher=$!
+        LAUNCHER=$!
         for _ in $(seq 1 $((READY_TIMEOUT * 2))); do
           if grep -q ALIBI_STAGE_READY "$log" 2>/dev/null; then ready=1; break; fi
           sleep 0.5
@@ -170,7 +210,8 @@ for set in "${set_list[@]}"; do
           flag=(); [[ -n "$display" ]] && flag=(--display="$display")
           xcrun simctl io "$udid" screenshot ${flag[@]+"${flag[@]}"} --type=png "$file" >/dev/null 2>&1 || true
         fi
-        kill "$launcher" 2>/dev/null || true
+        kill "$LAUNCHER" 2>/dev/null || true
+        LAUNCHER=""
         [[ $ready -eq 1 ]] && break
         echo "  retry $(basename "$file"): the stage was not ready after ${READY_TIMEOUT}s"
       done
