@@ -165,6 +165,11 @@ in that pose, so a card crosses the fold onto a figure. No DEV view draws across
 | `-AlibiOpening <0...1>` | Pins the façade's opening. |
 | `-AlibiHinge closed / half:<degrees> / open` | Pretends a hinge reading. |
 | `-AlibiDropDemo <suspect>` | Shows the drop ring on that figure. |
+| `-AlibiDarkRooms <room>,<room>` | Those rooms of the opened case start dark (decision D26), on any case. See 4.3. |
+| `-AlibiDarkRoomsLit <room>,<room>` | Lights those rooms as soon as the investigation is open (screenshots of a lamp just lit). |
+| `-AlibiDarkRoomsFocus <room>` | Frames that room once the investigation is open, without lighting it. |
+| `-AlibiPanelDetent medium / large` | Raises the compact sheet once any autoplay has run, so the panel can be photographed on a phone. |
+| `-AlibiPeopleScroll <room>` | Scrolls the People tab to that room's row under "Search the rooms". |
 
 ### 4.1 Walkthroughs on hardware (decision D24)
 
@@ -218,6 +223,7 @@ Arguments and console lines of the walkthrough (`UI/Shell/ShellWalkthrough.swift
 | `ALIBI_MODE live` / `ALIBI_MODE scripted(<reason>)` | Who plays the suspects, printed once before the case opens. |
 | `ALIBI_REPLY kind=<ask\|present\|confront> suspect=<id> seconds=<s> source=<model\|scripted\|fallback(<reason>)\|none> refunded=<yes\|no> text=<reply>` | One per question or presentation: the time from send to the finished reply, where the text came from, whether the question was refunded, and the reply on one line. `source=none` means no reply was recorded. |
 | `ALIBI_WALK move i/n <kind> ok`, `ALIBI_WALK verdict <outcome> stars <n>`, `ALIBI_WALK expected <outcome> stars <n>` | Progress, the result, and what the walkthrough file says it should be (a difference fails the case). |
+| `ALIBI_WALK light <room>` | The walkthrough lit a dark room before taking from it (a free step, decision D26). |
 | `ALIBI_WALK done` / `ALIBI_WALK FAILED <why>` | The end. |
 
 ### 4.2 Scripts and simulators (decision D20)
@@ -236,6 +242,34 @@ work is never booted.
   `scripts/shots.sh --device all --launch-args "-AlibiFront cases" --name case-select`.
 - `scripts/appstore-shots.sh` does the same for its simulators; `--simulator-id <udid>` takes back one it
   kept (`docs/RELEASE.md`).
+
+### 4.3 Dark rooms on any case (decision D26)
+
+`-AlibiDarkRooms archive,giftShop` makes those rooms of whatever case is opened start dark, so the mechanic
+can be played and photographed before a case ships with dark rooms of its own (`docs/features/dark-rooms.md`).
+Room names are the diorama's room IDs. A room the case does not have, or one without a lamp, is ignored. The
+switch only adds to what the diorama says; it never lights a room. Like every launch argument it is also a
+default, which is how a script that passes its own arguments gets it:
+
+```sh
+xcrun simctl spawn <udid> defaults write com.dylanvo20k.alibi AlibiDarkRooms "archive,giftShop"
+scripts/device-walk.sh --simulator <udid> --scripted --cases halley-lens --no-build
+xcrun simctl spawn <udid> defaults delete com.dylanvo20k.alibi AlibiDarkRooms
+```
+
+The walkthrough (`-AlibiWalk`) and the autoplay (`-AlibiAutoplay`) light a dark room with the tap a player
+would make before they take anything from it. For screenshots:
+
+```sh
+scripts/shots.sh --device all --name dark-overview --settle 6 \
+  --launch-args "-AlibiAutoplay overview -AlibiDarkRooms archive,giftShop"
+scripts/shots.sh --device all --name dark-room --settle 6 \
+  --launch-args "-AlibiAutoplay overview -AlibiDarkRooms archive,giftShop -AlibiDarkRoomsFocus archive"
+scripts/shots.sh --device all --name dark-room-lit --settle 6 \
+  --launch-args "-AlibiAutoplay overview -AlibiDarkRooms archive,giftShop -AlibiDarkRoomsLit archive"
+scripts/shots.sh --device all --name dark-list --settle 6 \
+  --launch-args "-AlibiAutoplay overview -AlibiDarkRooms archive,giftShop -AlibiPanelDetent large -AlibiPeopleScroll archive"
+```
 
 ## 5. Tests (`AlibiTests/Device/`, 47)
 
