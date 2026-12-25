@@ -89,8 +89,7 @@ struct BroadsheetView: View {
     private var datelineBand: some View {
         VStack(spacing: 3) {
             DoubleRule()
-            Text(page.dateline.uppercased())
-                .font(.custom("Baskerville-SemiBold", size: 10)).tracking(1.4)
+            Dateline(text: page.dateline)
                 .padding(.vertical, 2)
             DoubleRule()
         }
@@ -124,6 +123,43 @@ struct BroadsheetView: View {
             .font(.custom("Baskerville-Italic", size: 9))
             .foregroundStyle(Newsprint.fadedInk)
         }
+    }
+}
+
+/// "Place · Day, Month 1, Year" on one line where it fits; otherwise the place over the date, broken at the
+/// separator and never inside the date (decision D21).
+struct Dateline: View {
+    var text: String
+
+    static let separator = " \u{B7} "
+
+    /// The dateline's parts, split at its separators.
+    static func parts(of text: String) -> [String] {
+        text.components(separatedBy: separator)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
+    var body: some View {
+        let parts = Self.parts(of: text)
+        ViewThatFits(in: .horizontal) {
+            line(text)
+            VStack(spacing: 2) {
+                ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                    // A part too long for the column shrinks before it would ever break.
+                    line(part, fixed: false).minimumScaleFactor(0.6)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
+    }
+
+    private func line(_ text: String, fixed: Bool = true) -> some View {
+        Text(text.uppercased())
+            .font(.custom("Baskerville-SemiBold", size: 10)).tracking(1.4)
+            .lineLimit(1)
+            .fixedSize(horizontal: fixed, vertical: true)
     }
 }
 
