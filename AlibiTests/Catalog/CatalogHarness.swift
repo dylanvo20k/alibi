@@ -242,6 +242,8 @@ enum CatalogPlayer {
         let temperament = Dictionary(uniqueKeysWithValues: file.suspects.map { ($0.id, $0.persona.temperament) })
         for step in plan {
             switch step {
+            case .light:
+                break   // lighting a lamp is the diorama's business; the engine has no rooms
             case .search(let room):
                 for (id, at) in entry.evidenceRooms where at == room && entry.containers[id] == nil { game.take(id) }
             case .open(let container, _):
