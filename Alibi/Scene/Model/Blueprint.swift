@@ -16,7 +16,7 @@ enum PaletteColor: String, CaseIterable, Sendable {
 
 /// One per diorama, plus the case-select cabinet. Values live in `Scene/Kit/Palette*.swift`.
 enum PaletteTheme: String, CaseIterable, Codable, Sendable {
-    case observatory, sleeper, theatre, glasshouse, auction, cabinet
+    case observatory, sleeper, theatre, glasshouse, auction, lighthouse, cabinet
 }
 
 struct MaterialSpec: Hashable, Sendable {

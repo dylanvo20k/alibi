@@ -15,8 +15,28 @@ enum DioramaBuilder {
     /// The most rooms a wing may hold, and the most wings a diorama may have (PLAN-GAME 4.5).
     static let maxRoomsPerWing = 6
     static let maxWings = 2
-    /// The envelope a wing must fit in: width, height and depth in metres.
+    /// The wide envelope a wing may fit in: width, height and depth in metres.
     static let wingEnvelope = SIMD3<Float>(13, 7, 5.5)
+    /// The tall envelope (decision D25): narrower and higher, for a tower. A tall wing has at most
+    /// `tallWingColumns` columns and a storey of `tallWingStorey` metres or more.
+    static let tallWingEnvelope = SIMD3<Float>(11, 12.5, 5.5)
+    static let tallWingColumns = 3
+    static let tallWingStorey: Float = 2.6
+
+    /// The envelope a wing's grid fits in: the wide one when it fits, else the tall one when the wing keeps the
+    /// tall wing's rules, else nil (the wing does not build).
+    static func envelope(for wing: WingSpec) -> SIMD3<Float>? {
+        let slack: Float = 1e-4
+        if wing.width <= wingEnvelope.x + slack, wing.height <= wingEnvelope.y + slack { return wingEnvelope }
+        if wing.width <= tallWingEnvelope.x + slack, wing.height <= tallWingEnvelope.y + slack,
+           wing.columnWidths.count <= tallWingColumns, wing.storeyHeight >= tallWingStorey - slack {
+            return tallWingEnvelope
+        }
+        return nil
+    }
+
+    /// True when the wing needs the tall envelope.
+    static func isTall(_ wing: WingSpec) -> Bool { envelope(for: wing) == tallWingEnvelope }
 
     // Light intensities (RealityKit units; the stage treats them as 100%).
     static let heroIntensity: Float = 1_200_000
@@ -46,6 +66,10 @@ enum DioramaBuilder {
             if wing.columnWidths.isEmpty || wing.storeys < 1 || wing.columnWidths.contains(where: { $0 <= 0.5 }) {
                 out.append("wing \(wing.id.rawValue) has no usable grid")
                 continue
+            }
+            if envelope(for: wing) == nil {
+                out.append("wing \(wing.id.rawValue) is \(wing.width) m wide and \(wing.height) m tall in "
+                    + "\(wing.columnWidths.count) columns: it fits neither the wide nor the tall envelope")
             }
             var cells = Set<SIMD2<Int32>>()
             for room in wing.rooms {

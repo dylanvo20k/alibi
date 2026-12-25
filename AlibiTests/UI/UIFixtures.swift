@@ -4,7 +4,7 @@ import Foundation
 @testable import Alibi
 
 enum UIFixtures {
-    static let campaignIDs = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart"]
+    static let campaignIDs = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart", "fairweather-cup"]
 
     /// Every bundled case, playable or not, in campaign order.
     static func campaign() throws -> [CaseFile] {

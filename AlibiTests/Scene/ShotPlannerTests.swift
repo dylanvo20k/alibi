@@ -155,7 +155,50 @@ import simd
     static let duoOuter = SIMD2<Float>(466, 678)
 
     static func blueprints() throws -> [SceneBlueprint] {
-        [StageFixtures.shippedBlueprint(), try KitFixtures.blueprint()]
+        [StageFixtures.shippedBlueprint(), try KitFixtures.blueprint()] + (try tallBlueprints().map(\.blueprint))
+    }
+
+    /// Every catalog diorama with a tall wing (decision D25), with those wings.
+    static func tallBlueprints() throws -> [(blueprint: SceneBlueprint, wings: [WingID])] {
+        try DioramaCatalog.caseIDs.compactMap { id in
+            guard let spec = DioramaCatalog.spec(for: id) else { return nil }
+            let tall = spec.wings.filter(DioramaBuilder.isTall).map(\.id)
+            guard !tall.isEmpty else { return nil }
+            let file = try CaseRepository().loadCase(id: id)
+            return (try #require(DioramaCatalog.blueprint(for: file), "\(id) builds"), tall)
+        }
+    }
+
+    /// Viewports wider than they are tall: the stage pane of the Duo's split layout on its outer display, the
+    /// same display on its side, and a phone on its side.
+    static let wideViewports: [SIMD2<Float>] = [[466, 363], [678, 466], [844, 390]]
+
+    /// Decision D25: in a viewport wider than it is tall, every room of a tall wing is itself a 44 pt target in
+    /// the overview (its whole hit box on screen), so the player can step into it. The whole model stays in frame.
+    @Test func everyRoomOfATallWingIsATargetInAWideViewport() throws {
+        let tall = try Self.tallBlueprints()
+        #expect(!tall.isEmpty, "the catalog has a tall wing")
+        for (b, wings) in tall {
+            let l = b.layout
+            let rooms = BlueprintWalk.interactables(b.root).filter { if case .room = $0.target { true } else { false } }
+            for wing in wings {
+                for size in Self.wideViewports {
+                    let aspect = size.x / size.y
+                    let shot = ShotPlanner.shot(for: .overview, layout: l, aspect: aspect, covered: Covered(), wing: wing)
+                    for item in rooms {
+                        guard case .room(let id) = item.target, l.roomWing[id] == wing else { continue }
+                        let p = try #require(ShotPlanner.project(item.center, shot: shot, aspect: aspect))
+                        #expect(abs(p.x) < 1 && abs(p.y) < 1, "\(b.caseID) \(id.rawValue) on screen at \(size)")
+                        let projected = BlueprintWalk.projectedSize(item, shot: shot, viewSize: size)
+                        #expect(min(projected.x, projected.y) >= 44, "\(b.caseID) \(id.rawValue) at \(size): \(projected)")
+                    }
+                    for corner in ShotPlanner.corners(ShotPlanner.wideBox(l, wing: wing)) {
+                        let p = try #require(ShotPlanner.project(corner, shot: shot, aspect: aspect))
+                        #expect(abs(p.x) <= 1.001 && abs(p.y) <= 1.001, "\(b.caseID) in frame at \(size)")
+                    }
+                }
+            }
+        }
     }
 
     /// QA-8: the key-log and coat-ticket close-ups looked through the upper floor's slab. Every close-up of a
