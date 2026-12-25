@@ -16,8 +16,8 @@ final class SessionFarm: @unchecked Sendable {
     enum Behaviour: Sendable {
         /// Answers every prompt with this text.
         case answers(String)
-        /// Throws on every prompt.
-        case alwaysThrows
+        /// Throws this error on every prompt.
+        case alwaysThrows(any Error & Sendable = UnclassifiedFailure())
         /// Answers this many prompts, then throws on every later one.
         case answersThenThrows(Int, String)
     }
@@ -78,7 +78,7 @@ private final class FarmedSession: SessionDriving, @unchecked Sendable {
         let text: String
         switch behaviour {
         case .answers(let reply): text = reply
-        case .alwaysThrows: throw UnclassifiedFailure()
+        case .alwaysThrows(let error): throw error
         case .answersThenThrows(let good, let reply):
             guard call <= good else { throw UnclassifiedFailure() }
             text = reply
@@ -125,9 +125,33 @@ struct LiveSessionRecoveryTests {
         #expect(await !h.interrogator.isDegraded)
     }
 
+    /// The error caught with the real model: the framework's own error domain with a code its Swift error
+    /// type has no case for, wrapping a failure of the safety check's backend. It arrived as a plain
+    /// `NSError`, about ten seconds into a session's first use, and that session then failed at once on
+    /// every call while a fresh session answered.
+    static let seenLive = NSError(
+        domain: "FoundationModels.LanguageModelError", code: -1,
+        userInfo: [NSLocalizedDescriptionKey: "The operation couldn\u{2019}t be completed. (com.apple.SensitiveContentAnalysisML error 15.)"])
+
+    @Test func theErrorSeenLiveHasNoClassAndIsRetriedOnAFreshSession() async throws {
+        #expect(TurnFailure.classify(Self.seenLive) == .other)
+        let line = LiveDiagnostics.errorLine(who: "hale", attempt: 1, error: Self.seenLive)
+        #expect(line.contains("type=NSError"))
+        #expect(line.contains("FoundationModels.LanguageModelError") && line.contains("SensitiveContentAnalysisML error 15"))
+
+        let farm = SessionFarm { $0 == 0 ? .alwaysThrows(Self.seenLive) : .answers(Self.toast) }
+        let i = Self.interrogator(farm)
+        for _ in 0..<2 {
+            let reply = try await T.ask(i, "Tell me about the toast.")
+            #expect(reply.origin == .model)
+            #expect(reply.claims == [Self.toastClaim])
+        }
+        #expect(farm.prompts == [1, 2])
+    }
+
     /// The first session throws whenever it is asked; fresh ones work. It is asked exactly once.
     @Test func aBrokenSessionIsNeverAskedAgain() async throws {
-        let farm = SessionFarm { $0 == 0 ? .alwaysThrows : .answers(Self.toast) }
+        let farm = SessionFarm { $0 == 0 ? .alwaysThrows() : .answers(Self.toast) }
         let i = Self.interrogator(farm)
         for _ in 0..<3 {
             let reply = try await T.ask(i, "Tell me about the toast.")
@@ -158,7 +182,7 @@ struct LiveSessionRecoveryTests {
     /// Every session throws. The first such turn is refunded with the suspect's own line; from the second on
     /// the suspect answers in the engine's words, so a plain question still serves the authored claim.
     @Test func whenEverySessionFailsTheSuspectStillTellsTheirStory() async throws {
-        let farm = SessionFarm { _ in .alwaysThrows }
+        let farm = SessionFarm { _ in .alwaysThrows() }
         let i = Self.interrogator(farm)
 
         let first = try await T.ask(i, "Tell me about the toast.")
@@ -192,7 +216,7 @@ struct LiveSessionRecoveryTests {
 
     /// A presentation that breaks a story keeps its admission through both kinds of failed turn.
     @Test func aBrokenStoryIsAdmittedEvenWhenEverySessionFails() async throws {
-        let farm = SessionFarm { _ in .alwaysThrows }
+        let farm = SessionFarm { _ in .alwaysThrows() }
         let i = Self.interrogator(farm)
         let (_, reply) = try await T.run(i, .present(.evidence(F.tillLog), title: "Till log", comment: nil))
         let r = try #require(reply)
@@ -212,7 +236,7 @@ struct LiveSessionRecoveryTests {
             switch index {
             case 2: .answersThenThrows(1, Self.toast)
             case 4: .answers(Self.toast)
-            default: .alwaysThrows
+            default: .alwaysThrows()
             }
         }
         let i = Self.interrogator(farm)
@@ -228,7 +252,7 @@ struct LiveSessionRecoveryTests {
     /// After a failed turn the next one does not start on a session without the recap, also when the
     /// suspect is prewarmed in between (the player opening their card again).
     @Test func prewarmAfterAFailedTurnBuildsTheReplacementOnce() async throws {
-        let farm = SessionFarm { $0 < 2 ? .alwaysThrows : .answers(Self.toast) }
+        let farm = SessionFarm { $0 < 2 ? .alwaysThrows() : .answers(Self.toast) }
         let i = Self.interrogator(farm)
         #expect(try await T.ask(i, "Tell me about the toast.").origin == .fallback(.other))
         await i.prewarm()
@@ -307,7 +331,7 @@ struct LiveSessionRecoveryTests {
         let caseFile = try EngineFixtures.halley()
         let plan = Self.plan(caseFile)
         #expect(plan.beats.map(\.speaker) == [Self.park, Self.bell, Self.park])
-        let park = SessionFarm { $0 == 0 ? .alwaysThrows : .answers(Self.parkLine) }
+        let park = SessionFarm { $0 == 0 ? .alwaysThrows() : .answers(Self.parkLine) }
         let bell = SessionFarm { _ in .answers(Self.bellLine) }
         let lines = try await Self.run(Self.dialogue(caseFile, park: park, bell: bell), plan)
         #expect(lines.map(\.origin) == [.model, .model, .model])
@@ -320,7 +344,7 @@ struct LiveSessionRecoveryTests {
         let caseFile = try EngineFixtures.halley()
         let plan = Self.plan(caseFile)
         // Park's first two sessions fail (his opening line); the third works (his closing line).
-        let park = SessionFarm { $0 < 2 ? .alwaysThrows : .answers("Just saying what I saw.") }
+        let park = SessionFarm { $0 < 2 ? .alwaysThrows() : .answers("Just saying what I saw.") }
         let bell = SessionFarm { _ in .answers(Self.bellLine) }
         let lines = try await Self.run(Self.dialogue(caseFile, park: park, bell: bell), plan)
         #expect(lines[0].origin == .fallback(.other))
@@ -333,7 +357,7 @@ struct LiveSessionRecoveryTests {
     @Test func aBusySessionIsNotKeptForTheSpeakersNextLine() async throws {
         let caseFile = try EngineFixtures.halley()
         let plan = Self.plan(caseFile)
-        let park = SessionFarm { $0 == 0 ? .alwaysThrows : .answers("Just saying what I saw.") }
+        let park = SessionFarm { $0 == 0 ? .alwaysThrows() : .answers("Just saying what I saw.") }
         let bell = SessionFarm { _ in .answers(Self.bellLine) }
         let lines = try await Self.run(Self.dialogue(caseFile, park: park, bell: bell, classify: { _ in .transient }), plan)
         #expect(lines.map(\.origin) == [.fallback(.busy), .model, .model])
@@ -343,7 +367,7 @@ struct LiveSessionRecoveryTests {
     @Test func aGuardrailLeavesTheSessionInPlace() async throws {
         let caseFile = try EngineFixtures.halley()
         let plan = Self.plan(caseFile)
-        let park = SessionFarm { _ in .alwaysThrows }
+        let park = SessionFarm { _ in .alwaysThrows() }
         let bell = SessionFarm { _ in .answers(Self.bellLine) }
         let lines = try await Self.run(Self.dialogue(caseFile, park: park, bell: bell, classify: { _ in .guardrail }), plan)
         #expect(lines.map(\.origin) == [.fallback(.guardrail), .model, .fallback(.guardrail)])
@@ -365,7 +389,7 @@ struct LiveSessionRecoveryTests {
     }
 
     @Test func anUnclassifiedErrorIsRetriedOnAFreshSession() async throws {
-        let farm = SessionFarm { $0 == 0 ? .alwaysThrows : .answers("I saw you on the east stairs at 8:55, Marcus.") }
+        let farm = SessionFarm { $0 == 0 ? .alwaysThrows() : .answers("I saw you on the east stairs at 8:55, Marcus.") }
         let reply = try await Self.run(farm)
         #expect(reply.origin == .model)
         #expect(reply.text == "I saw you on the east stairs at 8:55, Marcus.")
@@ -373,7 +397,7 @@ struct LiveSessionRecoveryTests {
     }
 
     @Test func twoBrokenSessionsGiveTheAuthoredLine() async throws {
-        let farm = SessionFarm { _ in .alwaysThrows }
+        let farm = SessionFarm { _ in .alwaysThrows() }
         let reply = try await Self.run(farm)
         #expect(reply.origin == .fallback(.other))
         #expect(reply.text == AsideComposer.fallback(for: try VisitorAsideTests.request()))
