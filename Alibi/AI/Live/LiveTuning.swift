@@ -36,6 +36,13 @@ enum LiveTuning {
     /// Cap on a whole turn, regenerations included.
     static let replyTimeout: Duration = .seconds(60)
 
+    /// Decision D44: the beat of reaction before an authored admission. Its first text must arrive within
+    /// `beatFirstTokenTimeout` and the whole of it within `beatTimeout`; otherwise the admission is spoken
+    /// without one.
+    static let beatFirstTokenTimeout: Duration = .seconds(3)
+    static let beatTimeout: Duration = .seconds(6)
+    static let beatMaximumWords = 12
+
     /// The constant head of every per-turn prompt; used for `prewarm(promptPrefix:)`.
     static let promptPrefix = "What you remember:"
 

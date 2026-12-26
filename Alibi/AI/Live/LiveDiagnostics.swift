@@ -38,6 +38,22 @@ enum LiveDiagnostics {
         "ALIBI_LIVE degraded who=\(who) reason=\(oneLine(reason))"
     }
 
+    /// `ALIBI_LIVE admission who=<id> beat=spoken` or `ALIBI_LIVE admission who=<id> beat=none why=<reason>`:
+    /// a story broke and the admission was spoken in the authored words (decision D44), after a beat of
+    /// reaction from the model or, when `why` says so, without one. `who` is the suspect, or
+    /// `<speaker>(overheard)` for a line of an overheard conversation.
+    static func admissionLine(who: String, beat: AdmissionBeat.Outcome?, classify: FailureClassifier) -> String {
+        let head = "ALIBI_LIVE admission who=\(who) "
+        switch beat {
+        case .spoken?: return head + "beat=spoken"
+        case .rejected(let problems)?: return head + "beat=none why=rules(\(oneLine(problems.joined(separator: "; "))))"
+        case .slow?: return head + "beat=none why=slow"
+        case .failed(let error)?: return head + "beat=none why=error(\(classify(error)))"
+        case .cancelled?: return head + "beat=none why=cancelled"
+        case nil: return head + "beat=none why=degraded"
+        }
+    }
+
     static func emit(_ line: @autoclosure () -> String) {
         #if DEBUG
         print(line())

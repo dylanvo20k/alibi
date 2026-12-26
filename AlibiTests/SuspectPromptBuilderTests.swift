@@ -106,10 +106,18 @@ struct SuspectPromptBuilderTests {
         let admission = Claim(id: ClaimID(rawValue: "ada-where/admission"), suspect: LiveTestFixture.ada.id,
                               memory: MemoryID(rawValue: "ada-where"), topic: TopicID(rawValue: "whereabouts"),
                               kind: .admission, text: "Fine, I stayed in the Dome Room.")
-        let broke = builder.presentationPrompt(title: "Till log", comment: nil, result: .broke([admission]))
-        #expect(broke.contains("- Fine, I stayed in the Dome Room."))
-        #expect(broke.contains("The detective has shown you Till log. You can no longer keep up your earlier story."))
-        #expect(broke.hasSuffix("Detective: Take a look at this: Till log."))
+        // Decision D44: a broken story asks for a beat of reaction only. The admission is spoken in the
+        // authored words, so neither it nor what was shown goes to the model.
+        let broke = builder.presentationPrompt(title: "Till log", comment: "Explain this.", result: .broke([admission]))
+        #expect(broke == builder.beatPrompt())
+        #expect(broke.hasPrefix(LiveTuning.promptPrefix))
+        #expect(broke.contains(SuspectPromptBuilder.beatSituation) && broke.contains(SuspectPromptBuilder.beatLine))
+        #expect(!broke.contains("Dome Room") && !broke.contains("Till log") && !broke.contains("Explain this."))
+        #expect(broke.hasSuffix("Detective: Take a look at this."))
+        #expect(builder.beatPrompt(stance: .cornered).contains("reluctant"))
+        for word in ["murder", "crime", "interrogat", " lie ", "deceive", "secret"] {
+            #expect(!broke.lowercased().contains(word))
+        }
 
         let none = builder.presentationPrompt(title: "Coat ticket", comment: "Explain this.", result: .noEffect)
         #expect(none.contains("This does not change anything for you."))

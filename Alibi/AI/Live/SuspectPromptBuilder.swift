@@ -90,22 +90,37 @@ struct SuspectPromptBuilder: Sendable {
         return lines.joined(separator: "\n")
     }
 
+    /// The prompt for a presentation. One that broke a story is not answered by the model (decision D44):
+    /// the model is asked only for the beat before the authored admission, see `beatPrompt`.
     func presentationPrompt(title: String, comment: String?, result: PresentationResult, strict: Bool = false,
                             stance: PressureStance = .steady) -> String {
+        if case .broke = result { return beatPrompt(stance: stance) }
         var lines = [LiveTuning.promptPrefix]
-        switch result {
-        case .broke(let claims):
-            lines.append(contentsOf: claims.prefix(LiveTuning.maxClaimsPerTurn).map { "- \($0.text)" })
-            lines.append("The detective has shown you \(Self.sanitize(title)). You can no longer keep up your earlier story.")
-            lines.append(Self.admissionLine)
-        case .noEffect:
-            lines.append("Nothing new.")
-            lines.append("The detective has shown you \(Self.sanitize(title)). This does not change anything for you. Do not describe anything you did or saw. You might say something like: \"\(suspect.fallbackLines.noEffect)\"")
-        }
+        lines.append("Nothing new.")
+        lines.append("The detective has shown you \(Self.sanitize(title)). This does not change anything for you. Do not describe anything you did or saw. You might say something like: \"\(suspect.fallbackLines.noEffect)\"")
         if strict { lines.append(Self.strictLine) }
         if let directive = PressureVoice.directive(for: stance) { lines.append(directive) }
         lines.append("")
         lines.append("Detective: \(Self.detectiveLine(title: title, comment: comment))")
+        return lines.joined(separator: "\n")
+    }
+
+    /// The prompt for the beat of reaction before an authored admission (decision D44). It carries neither
+    /// the admission nor what was shown: the beat is a reaction and may name nothing, so the model is given
+    /// nothing to name. The admission itself never passes through the model.
+    func beatPrompt(stance: PressureStance = .steady) -> String {
+        var lines = [LiveTuning.promptPrefix]
+        lines.append("Nothing new.")
+        lines.append(Self.beatSituation)
+        lines.append(Self.beatLine)
+        switch stance {
+        case .steady: break
+        case .chatty: lines.append("You like this detective, so let it be rueful.")
+        case .guarded: lines.append("The detective is pushing you, so let it be clipped.")
+        case .cornered: lines.append("You feel cornered by the detective, so let it be reluctant.")
+        }
+        lines.append("")
+        lines.append("Detective: \(Self.beatDetectiveLine)")
         return lines.joined(separator: "\n")
     }
 
@@ -115,7 +130,9 @@ struct SuspectPromptBuilder: Sendable {
         return c.isEmpty ? "Take a look at this: \(sanitize(title))." : c
     }
 
-    static let admissionLine = "Admit what you remember, close to those words. Keep every time and detail, and add nothing else."
+    static let beatSituation = "The detective has just shown you something that catches you out. In a moment you will explain yourself, but not yet."
+    static let beatLine = "For now say only how it lands on you: one short sentence of at most eight words, like a sigh or a muttered word. Do not use the word \"I\". Name no one and nothing, give no time or place, tell nothing that happened and deny nothing."
+    static let beatDetectiveLine = "Take a look at this."
 
     static let strictLine = "Use only names and times from What you remember."
 

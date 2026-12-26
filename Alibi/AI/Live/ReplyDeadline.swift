@@ -9,10 +9,15 @@ struct ReplyDeadline: Sendable, Hashable {
     var total: Duration
 
     static let standard = ReplyDeadline(firstToken: LiveTuning.firstTokenTimeout, total: LiveTuning.replyTimeout)
+    /// The beat of reaction before an authored admission (decision D44): short, or not at all.
+    static let beat = ReplyDeadline(firstToken: LiveTuning.beatFirstTokenTimeout, total: LiveTuning.beatTimeout)
 }
 
 /// Thrown when a model turn runs past its deadline.
 struct ReplyTimedOut: Error, Equatable {}
+
+/// Thrown when the operation asked to be stopped before it finished (its `stop` callback).
+struct ReplyStopped: Error, Equatable {}
 
 enum DeadlineRace {
     /// Runs `operation`, which reports streamed text through the callback it is given. Throws `ReplyTimedOut`
@@ -25,13 +30,24 @@ enum DeadlineRace {
         total: Duration,
         operation: @escaping @Sendable (_ onText: @escaping @Sendable () -> Void) async throws -> T
     ) async throws -> T {
+        try await run(firstToken: firstToken, total: total, stoppable: { onText, _ in try await operation(onText) })
+    }
+
+    /// The same race for an operation that judges its own text as it streams: calling `stop` ends the race at
+    /// once with `ReplyStopped` and cancels the operation.
+    static func run<T: Sendable>(
+        firstToken: Duration,
+        total: Duration,
+        stoppable operation: @escaping @Sendable (_ onText: @escaping @Sendable () -> Void,
+                                                  _ stop: @escaping @Sendable () -> Void) async throws -> T
+    ) async throws -> T {
         let race = Race<T>()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 race.install(continuation)
                 let work = Task {
                     do {
-                        let value = try await operation { race.markText() }
+                        let value = try await operation({ race.markText() }, { race.finish(.failure(ReplyStopped())) })
                         race.finish(.success(value))
                     } catch {
                         race.finish(.failure(error))

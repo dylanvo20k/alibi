@@ -16,6 +16,7 @@ actor LiveInterrogator: Interrogating {
     private let claimGuard = ClaimGuard()
     private let storyGuard = StoryGuard()
     private let deadline: ReplyDeadline
+    private let beatDeadline: ReplyDeadline
 
     private var session: (any SessionDriving)?
     private var ledger: ContextLedger
@@ -30,6 +31,9 @@ actor LiveInterrogator: Interrogating {
     /// Turns that ended with no reply because generation failed on two sessions (`fallback(other)`), with no
     /// answer from the model since.
     private var failedTurns = 0
+    /// Set by a turn that gave its session up and wants the replacement ready before the next question:
+    /// after an admission the player usually goes straight on with the same suspect.
+    private var warmsReplacement = false
 
     /// True once the model became unusable for this suspect (assets, locale, or failures on fresh sessions
     /// turn after turn); replies are then engine text.
@@ -46,6 +50,7 @@ actor LiveInterrogator: Interrogating {
         resetFraction: Double = LiveTuning.resetFraction,
         retryDelay: Duration = LiveTuning.retryDelay,
         deadline: ReplyDeadline = .standard,
+        beatDeadline: ReplyDeadline = .beat,
         classify: @escaping FailureClassifier,
         makeSession: @escaping SessionFactory
     ) {
@@ -58,6 +63,7 @@ actor LiveInterrogator: Interrogating {
         self.ledger = ContextLedger(contextSize: contextSize, resetFraction: resetFraction)
         self.retryDelay = retryDelay
         self.deadline = deadline
+        self.beatDeadline = beatDeadline
         self.classify = classify
         self.makeSession = makeSession
     }
@@ -69,6 +75,8 @@ actor LiveInterrogator: Interrogating {
     }
 
     func prewarm() async {
+        // A turn in flight, and the replacement it may be building, come first.
+        await lastTurn?.value
         guard !isDegraded else { return }
         if ledger.shouldReset || needsFreshSession {
             needsFreshSession = false
@@ -101,7 +109,8 @@ actor LiveInterrogator: Interrogating {
     }
 
     /// Turns are chained so a cancelled turn finishes its cleanup (`endTurn`) before the next one begins,
-    /// even if the caller re-asks immediately after cancelling.
+    /// even if the caller re-asks immediately after cancelling. The link in the chain also covers what a
+    /// turn leaves to be done once its reply is out (`warmReplacement`).
     private var lastTurn: Task<Void, Never>?
 
     private func run(_ move: PlayerMove, _ continuation: AsyncThrowingStream<InterrogationEvent, Error>.Continuation) async {
@@ -118,7 +127,11 @@ actor LiveInterrogator: Interrogating {
                 continuation.finish(throwing: CancellationError())
             }
         }
-        lastTurn = current
+        // Not part of `current`: the reply is out by then, and the caller's cancellation must not reach it.
+        lastTurn = Task {
+            await current.value
+            await self.warmReplacement()
+        }
         await withTaskCancellationHandler {
             await current.value
         } onCancel: {
@@ -136,7 +149,14 @@ actor LiveInterrogator: Interrogating {
         let p = await prepare(move)
         if Task.isCancelled { return try await cancelTurn() }
 
-        if isDegraded { return await degradedReply(p) }
+        if isDegraded {
+            if p.isBrokenPresentation {
+                LiveDiagnostics.emit(LiveDiagnostics.admissionLine(who: suspect.id.rawValue, beat: nil, classify: classify))
+            }
+            return await degradedReply(p)
+        }
+        // Decision D44: an admission is the case's own text. Only the beat before it is asked of the model.
+        if p.isBrokenPresentation { return try await admit(p, partial: partial) }
 
         var guardFailures = 0
         var retriedOverflow = false
@@ -228,13 +248,11 @@ actor LiveInterrogator: Interrogating {
 
             let allowed = await allowedTerms(for: p)
             let text = Self.tidy(output.text)
-            let story = StoryGuard.Context(served: p.claims.map(\.text), said: await mind.saidSoFar().map(\.text),
-                                           isAdmission: p.isBrokenPresentation)
+            let story = StoryGuard.Context(served: p.claims.map(\.text), said: await mind.saidSoFar().map(\.text))
             if let trip = guardTrip(text, promptLine: p.detectiveLine, allowed: allowed, story: story) {
                 guardFailures += 1
                 driver.discardLastTurn()
-                // An admission gets pinned and cited: when in doubt, use the engine's words at once.
-                let replaces = guardFailures >= 2 || p.isBrokenPresentation
+                let replaces = guardFailures >= 2
                 LiveDiagnostics.emit(LiveDiagnostics.guardLine(who: suspect.id.rawValue, tripped: trip.tripped,
                                                                action: replaces ? .replaced : .regenerate, detail: trip.detail))
                 if replaces {
@@ -306,12 +324,67 @@ actor LiveInterrogator: Interrogating {
         )
     }
 
-    /// Recoverable failure: refunded. A presentation that broke a story keeps its admission (engine text).
+    /// The reply to a presentation or a confrontation that broke a story (decision D44): the authored
+    /// admission, exactly, after at most one short beat of reaction from the model. The beat is asked for
+    /// once; a beat that breaks its rules, comes too late or fails leaves the admission to be spoken alone,
+    /// at once. Either way the reply counts and can be pinned, and nothing follows the admission.
+    ///
+    /// `origin` tells the two apart: `.model` for a beat and the authored text, `.fallback(reason)` for the
+    /// authored text alone, where the reason says what became of the beat.
+    private func admit(_ p: PreparedTurn, partial: @escaping @Sendable (String) -> Void) async throws -> SuspectReply {
+        let admission = Self.verbatim(p.claims)
+        let outcome = await AdmissionBeat.attempt(on: ensureSession(), prompt: p.prompt, caseEntities: caseEntities,
+                                                  promptLine: SuspectPromptBuilder.beatDetectiveLine, deadline: beatDeadline,
+                                                  partial: partial)
+        // This session told the story that has just broken and never heard the admission; it may also
+        // still be generating a beat that was stopped. The next turn speaks from one built from the recap,
+        // which holds the admission in the authored words.
+        abandonSession()
+        warmsReplacement = true
+
+        var beat: String?
+        let origin: ReplyOrigin
+        switch outcome {
+        case .cancelled:
+            return try await cancelTurn()
+        case .spoken(let text):
+            beat = text
+            origin = .model
+            failedTurns = 0
+            consecutiveBlocks = 0
+        case .rejected:
+            // The model answered, only not with a beat.
+            origin = .fallback(.guardFailed)
+            failedTurns = 0
+            consecutiveBlocks = 0
+        case .slow:
+            origin = .fallback(.busy)
+        case .failed(let error):
+            // A failed beat is not a failed turn: the admission is spoken, nothing is retried, and neither
+            // the count of failed turns (D32) nor the count of blocked ones moves.
+            switch classify(error) {
+            case .guardrail: origin = .fallback(.guardrail)
+            case .refusal: origin = .fallback(.refusal)
+            case .contextOverflow: origin = .fallback(.contextOverflow)
+            case .transient: origin = .fallback(.busy)
+            case .unavailable:
+                isDegraded = true
+                origin = .fallback(.unavailable)
+            case .other, .cancelled:
+                LiveDiagnostics.emit(LiveDiagnostics.errorLine(who: suspect.id.rawValue, attempt: 1, error: error))
+                origin = .fallback(.other)
+            }
+        }
+        if Task.isCancelled { return try await cancelTurn() }
+        LiveDiagnostics.emit(LiveDiagnostics.admissionLine(who: suspect.id.rawValue, beat: outcome, classify: classify))
+        let text = AdmissionBeat.reply(beat: beat, admission: admission)
+        partial(text)
+        return await finish(p, text: text, origin: origin, counts: true, pinnable: true)
+    }
+
+    /// Recoverable failure: refunded.
     private func fallbackReply(_ p: PreparedTurn, reason: FallbackReason, line: String, resetsBlocks: Bool = true) async -> SuspectReply {
         if resetsBlocks { consecutiveBlocks = 0 }
-        if p.isBrokenPresentation {
-            return await finish(p, text: Self.verbatim(p.claims), origin: .fallback(reason), counts: false, pinnable: true)
-        }
         _ = await mind.endTurn()
         return SuspectReply(text: line, claims: [], brokeMemories: [], origin: .fallback(reason), countsAgainstLimit: false, isPinnable: false)
     }
@@ -366,6 +439,16 @@ actor LiveInterrogator: Interrogating {
     private func abandonSession() {
         session = nil
         needsFreshSession = true
+    }
+
+    /// Builds and prewarms the session a turn asked for (`warmsReplacement`), once its reply is out.
+    private func warmReplacement() async {
+        guard warmsReplacement else { return }
+        warmsReplacement = false
+        guard !isDegraded, needsFreshSession else { return }
+        needsFreshSession = false
+        await resetSession()
+        session?.prewarm(promptPrefix: LiveTuning.promptPrefix)
     }
 
     private func resetSession() async {

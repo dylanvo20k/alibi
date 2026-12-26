@@ -214,7 +214,9 @@ struct LiveSessionRecoveryTests {
         #expect(farm.instructions.count == 4)
     }
 
-    /// A presentation that breaks a story keeps its admission through both kinds of failed turn.
+    /// A presentation that breaks a story is admitted in the authored words even when every session fails
+    /// (decision D44). Only the beat was asked of the model, once: nothing is retried, the reply counts, and
+    /// the failed beat is not a failed turn.
     @Test func aBrokenStoryIsAdmittedEvenWhenEverySessionFails() async throws {
         let farm = SessionFarm { _ in .alwaysThrows() }
         let i = Self.interrogator(farm)
@@ -224,8 +226,10 @@ struct LiveSessionRecoveryTests {
         #expect(r.text == "Fine, I stayed in the Dome Room after the toast.")
         #expect(r.claims == [ClaimID(rawValue: "ada-where/admission")])
         #expect(r.brokeMemories == [MemoryID(rawValue: "ada-where")])
-        #expect(r.isPinnable && !r.countsAgainstLimit)
-        #expect(farm.prompts == [1, 1])
+        #expect(r.isPinnable && r.countsAgainstLimit)
+        await i.prewarm()
+        #expect(farm.prompts == [1, 0], "the beat was asked once; the replacement session has not been asked")
+        #expect(await !i.isDegraded)
     }
 
     /// One failed turn is forgiven once the model answers again: the count starts over.

@@ -7,6 +7,9 @@ import Foundation
 /// only the claims the planner allowed for that line plus what its partner just said. Every line goes
 /// through `ClaimGuard`; a line that fails twice, or any model error, becomes the engine's fallback text.
 ///
+/// A line that is an admission is never the model's (decision D44): it is the engine's text, exactly, after
+/// at most one short beat from the speaker's session (`AdmissionBeat`).
+///
 /// A speaker's session lasts for the conversation, so a failed one is never kept: after an error with no
 /// class the line is tried once more on a fresh session, and after any error but a guardrail or a refusal
 /// (which say something about the line, not the session) the speaker's next line starts on a fresh one.
@@ -65,9 +68,12 @@ struct OverheardDialogue: Eavesdropping {
                       session first: any SessionDriving, partner: String?, heard: [String],
                       partial: @escaping @Sendable (String) -> Void
     ) async throws -> (String, ReplyOrigin, (any SessionDriving)?) {
+        let who = beat.speaker.rawValue
+        if beat.claims.contains(where: { $0.kind == .admission }) {
+            return try await admission(for: beat, builder: builder, session: first, partner: partner, partial: partial)
+        }
         let allowed = builder.allowedTerms(claims: beat.claims, heard: heard)
         let guardrail = ClaimGuard()
-        let who = beat.speaker.rawValue
         var session = first
         var retriedOther = false
         var attempt = 0
@@ -112,6 +118,50 @@ struct OverheardDialogue: Eavesdropping {
         }
         partial(beat.fallback)
         return (beat.fallback, .fallback(.guardFailed), session)
+    }
+
+    /// A line that is an admission (decision D44): `beat.fallback`, which is the admission as authored,
+    /// after at most one short beat from the model. One attempt, no retry. `.model` means a beat and the
+    /// authored text, `.fallback(reason)` the authored text alone.
+    private func admission(for beat: OverheardBeat, builder: OverheardPromptBuilder, session: any SessionDriving,
+                           partner: String?, partial: @escaping @Sendable (String) -> Void
+    ) async throws -> (String, ReplyOrigin, (any SessionDriving)?) {
+        let outcome = await AdmissionBeat.attempt(on: session, prompt: builder.beatPrompt(partnerLine: partner),
+                                                  caseEntities: caseEntities, promptLine: partner,
+                                                  speakers: speakers(beat), partial: partial)
+        if case .cancelled = outcome { throw CancellationError() }
+        try Task.checkCancellation()
+        LiveDiagnostics.emit(LiveDiagnostics.admissionLine(who: beat.speaker.rawValue + "(overheard)", beat: outcome,
+                                                           classify: classify))
+        var text = beat.fallback
+        let origin: ReplyOrigin
+        // A session whose beat was stopped or never came may still be generating, so it is not kept.
+        var kept: (any SessionDriving)?
+        switch outcome {
+        case .spoken(let spoken):
+            text = AdmissionBeat.reply(beat: spoken, admission: beat.fallback)
+            origin = .model
+            kept = session
+        case .rejected:
+            origin = .fallback(.guardFailed)
+        case .slow:
+            origin = .fallback(.busy)
+        case .cancelled:
+            throw CancellationError()
+        case .failed(let error):
+            switch classify(error) {
+            case .guardrail: (origin, kept) = (.fallback(.guardrail), session)
+            case .refusal: (origin, kept) = (.fallback(.refusal), session)
+            case .contextOverflow: origin = .fallback(.contextOverflow)
+            case .transient: origin = .fallback(.busy)
+            case .unavailable: origin = .fallback(.unavailable)
+            case .other, .cancelled:
+                LiveDiagnostics.emit(LiveDiagnostics.errorLine(who: beat.speaker.rawValue, attempt: 1, error: error))
+                origin = .fallback(.other)
+            }
+        }
+        partial(text)
+        return (text, origin, kept)
     }
 
     /// The first names the line prompts use as labels.
