@@ -45,8 +45,13 @@ Status on 2026-12-25, after the first round of work on this list.
       Pro Max; the navigation and restart scenarios also on the Duo outer display and an iPhone 17e.
 - [x] The first tap on the question field always brings the keyboard (the whole field takes the tap).
 - [x] A live reply that carries the prompt's own line is rejected as an echo.
-- [ ] Live replies: a model reply sometimes adds a sentence that contradicts the admission before it, or
-      invents an event (D44).
+- [x] Admissions are spoken in the authored words (D44): 93 of 93 in three live plays of all six cases.
+      Replies that contradict a claim served in the same reply: 8 before, 0 after. Replies that contradict an
+      earlier claim or invent something: 143 before, 26 after.
+- [ ] Live replies, what is left (D50, D51): a later reply about something already admitted is still the
+      model's and six times took the admission back; a cut can leave a fragment; times written in words are
+      not checked; guardrail deflections rose from 2 to 10 of 423; more than half of the model's replies are
+      now the case's text word for word.
 - [ ] On the Duo's outer display the panel at middle height, and the accusation sheet, cover the More
       button, so Pause and Restart Case are out of reach while someone is being questioned (D46).
 - [ ] Case Briefing chosen behind the accusation sheet leaves the accusation marked open (D47; seen in the
@@ -377,3 +382,30 @@ Extends D36.
 **D49. Build-time tests take the best of seven.** The limits stay (a diorama in under 300 ms of processor
 time). Reason: best of three still failed twice at a hair over the limit while another build was running;
 more samples cost two seconds and say more about the code than about the machine. Amends D29.
+
+### 2026-12-26, live replies
+
+Accepted: admissions in the authored words with at most one beat of reaction, the measuring harness
+(`scripts/live-replies.sh`) and the wording and story rules it led to. Measured over three live plays of
+all six cases with off-script questions, 516 replies each time: every walkthrough still solved with three
+stars, replies replaced by the engine's words 2.6% (limit 15%), no slower. The tests changed for the new
+rules were read; none lowers the bar.
+
+**D50. What the model may say, settled.**
+
+- An admission costs its question whatever became of the beat before it. The player showed the proof and
+  got the admission. Replaces the refund of an admission whose generation failed.
+- Any reply that serves an admission is in the authored words, on the turn the story breaks and on every
+  later turn that returns to it. Only the breaking turn may carry a beat. Reason: all six remaining
+  contradictions of an earlier claim were a suspect asked again about something already admitted. Extends
+  D44.
+- A sentence the story rules cannot found in what the suspect remembers may be left out and the rest of the
+  reply kept, as long as what is kept is whole sentences of the model's own, in order, at least four words,
+  and passes every check; otherwise the reply is asked for again. A reply that carries the prompt's own
+  line is still rejected whole.
+
+**D51. Truth first, then voice.** With the wording that stopped the inventions, a little over half of the
+model's replies are the case's own sentences word for word. That is accepted as the floor: in a game of
+deduction an invented event is a false clue, and a faithful line in plain words is not. One bounded attempt
+is made to win back more of the suspects' own wording without giving up any of the gain; if it cannot, the
+present wording ships.
