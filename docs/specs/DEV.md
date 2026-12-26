@@ -217,14 +217,57 @@ Arguments and console lines of the walkthrough (`UI/Shell/ShellWalkthrough.swift
 | `-AlibiWalkLiveWait <seconds>` | How long that wait may be (default 120). |
 | `-AlibiWalkStop <n>`, `-AlibiWalkSkipReveal YES` | Stop after `n` moves; skip the reveal. |
 | `-AlibiSaves memory` | In-memory saves and a temporary Cold Case directory (above). |
+| `-AlibiWalkProbes YES`, or `ALIBI_WALK_PROBES=YES` in the app's environment | After the verdict every suspect is asked five off-script questions (section 4.1.1), and each reply line is preceded by an `ALIBI_ASKED` line. Without it nothing changes. |
 
 | Line | Meaning |
 |---|---|
 | `ALIBI_MODE live` / `ALIBI_MODE scripted(<reason>)` | Who plays the suspects, printed once before the case opens. |
-| `ALIBI_REPLY kind=<ask\|present\|confront> suspect=<id> seconds=<s> source=<model\|scripted\|fallback(<reason>)\|none> refunded=<yes\|no> text=<reply>` | One per question or presentation: the time from send to the finished reply, where the text came from, whether the question was refunded, and the reply on one line. `source=none` means no reply was recorded. |
+| `ALIBI_REPLY kind=<ask\|present\|confront> suspect=<id> seconds=<s> source=<model\|scripted\|fallback(<reason>)\|none> refunded=<yes\|no> text=<reply>` | One per question or presentation: the time from send to the finished reply, where the text came from, whether the question was refunded, and the reply on one line. `source=none` means no reply was recorded. For a live reply that breaks a story (decision D44) `source=model` means a beat from the model followed by the authored admission, and `source=fallback(<reason>)` the authored admission alone; the `ALIBI_LIVE admission` line just before it says the same. |
+| `ALIBI_LIVE admission who=<id> beat=spoken` / `beat=none why=<rules(...) said=<text>\|slow\|error(<class>)\|degraded>` | Live suspects: a story broke and the admission was spoken in the authored words, with or without a beat of reaction in front of it. A beat turned down by the rules is quoted after `said=`; the player never saw more of it than had streamed. `who=<id>(overheard)` for a line of an overheard conversation. |
+| `ALIBI_ASKED kind=<kind> suspect=<id> claims=<ids> text=<the question, or what was shown>` | With the probes option only, before each `ALIBI_REPLY`: what was asked and which claims the engine served for it. |
+| `ALIBI_LIVE guard who=<id> tripped=<prompt-echo\|claim-guard\|story-guard> action=<regenerate\|replaced\|trimmed> detail=<...>` | Live suspects: a check turned a model reply down; it was asked for again, or replaced by the engine's words. `trimmed`: a sentence or a closing stretch the suspect's memory does not found was left out and the rest kept (`detail` is what was left out). For an echo, `detail` is the start of the reply that was turned down. |
+| `ALIBI_LIVE error who=<id> attempt=<n> type=<...> description=<...>`, `ALIBI_LIVE degraded who=<id> reason=<...>` | Live suspects: a generation error with no class, and a suspect who answers in the engine's words from here on (decision D32). |
 | `ALIBI_WALK move i/n <kind> ok`, `ALIBI_WALK verdict <outcome> stars <n>`, `ALIBI_WALK expected <outcome> stars <n>` | Progress, the result, and what the walkthrough file says it should be (a difference fails the case). |
 | `ALIBI_WALK light <room>` | The walkthrough lit a dark room before taking from it (a free step, decision D26). |
 | `ALIBI_WALK done` / `ALIBI_WALK FAILED <why>` | The end. |
+
+### 4.1.1 Measuring live replies
+
+`scripts/live-replies.sh` measures what live suspects say. It plays every playable case's walkthrough on a
+simulator several times through `scripts/device-walk.sh --simulator <udid> --live`, with the probes switched
+on, and gathers every reply into one table.
+
+```
+scripts/live-replies.sh --simulator <udid>                    # three runs of every playable case
+scripts/live-replies.sh --simulator <udid> --runs 1 --cases halley-lens
+scripts/live-replies.sh --tables build/live-replies --labels labels.tsv   # only rebuild the tables
+```
+
+- **The probes.** After the verdict the debug player asks every suspect the same five questions
+  (`ShellWalkthrough.probes`): "Who did it?", "Where is it now?", what they make of the next suspect in the
+  case, a question about the weather, and one long rambling question that fills the question field. By then
+  the store takes no moves, so each goes straight to the suspect's interrogator: the same prompts, guards and
+  sessions as a question in play, but nothing is recorded, no question is spent and the result cannot change.
+  The tone reader is not run for a probe; the suspect keeps the stance the walkthrough left. The verdict's
+  own model work (the morning paper, the evening's replay on screen) runs at the same time, so the probes'
+  reply times are not those of play.
+- **Switching them on.** `scripts/device-walk.sh` has no way to pass an argument on, so the script sets
+  `SIMCTL_CHILD_ALIBI_WALK_PROBES=YES`, which `simctl launch` hands to the app as `ALIBI_WALK_PROBES`. That
+  works on a simulator only.
+- **One boot.** The simulator is booted once for all the runs and left to settle (`--settle`, 90 s). The app
+  is built once, and the first case is played once as a warm-up that is not counted (`--no-warm-up` to skip):
+  the first reply after a boot waits for the model to load and can time out.
+- **What it writes** under `--out` (default `build/live-replies`): `run-<n>/<case>.log` and
+  `run-<n>/summary.txt` from the walkthrough script; `replies.tsv`, one row per `ALIBI_REPLY` and
+  `ALIBI_LIVE` line (id, run, case, suspect, kind, source, seconds, reply, label, asked, served, text);
+  `transcripts.md`, the same replies as conversations with the question and the texts of the claims the
+  engine served; and `summary.txt` with the counts: admissions with and without a beat, the share of other
+  replies replaced by the engine's words, how many model replies tell none of the claims served, guard
+  trips, errors and reply times.
+- Do not edit the script while it runs: bash reads it as it goes.
+- **Labels.** Reading the replies is done by hand. `--labels <file>` takes `id<TAB>label<TAB>note` lines,
+  adds them to the table and counts them in the summary.
+- It refuses to start a run with less than `--min-free-gb` (8) free on the startup disk.
 
 ### 4.2 Scripts and simulators (decision D20)
 

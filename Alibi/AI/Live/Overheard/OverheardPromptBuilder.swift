@@ -53,6 +53,24 @@ struct OverheardPromptBuilder: Sendable {
         return lines.joined(separator: "\n")
     }
 
+    /// The prompt for the beat before a line that is an admission (decision D44). Like the suspect's own
+    /// beat prompt it carries no claims: the admission is spoken in the authored words, not by the model.
+    func beatPrompt(partnerLine: String?) -> String {
+        let them = SuspectPromptBuilder.firstName(of: listener.name)
+        var lines = [LiveTuning.promptPrefix]
+        lines.append("Nothing new.")
+        lines.append("You are about to tell \(them) something you have already told the detective. You will tell it in a moment, not now.")
+        lines.append(SuspectPromptBuilder.beatLine)
+        lines.append("")
+        if let partnerLine {
+            let said = SuspectPromptBuilder.sanitize(String(partnerLine.prefix(Self.maxPartnerLineCharacters)))
+            lines.append("\(them): \(said)")
+        } else {
+            lines.append("Get \(them)'s attention.")
+        }
+        return lines.joined(separator: "\n")
+    }
+
     /// Terms the line may mention: the setting, both names and roles, this line's claims, and what has
     /// already been said aloud in the conversation.
     func allowedTerms(claims: [Claim], heard: [String]) -> Set<String> {

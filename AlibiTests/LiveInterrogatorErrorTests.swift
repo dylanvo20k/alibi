@@ -179,12 +179,13 @@ struct LiveInterrogatorErrorTests {
     }
 
     static func make(_ steps: [FakeSessionScript.Step], suspect: Suspect = F.ada, contextSize: Int = 4096, resetFraction: Double = 0.7,
-                     deadline: ReplyDeadline = .standard) -> Harness {
+                     deadline: ReplyDeadline = .standard, beatDeadline: ReplyDeadline = .beat) -> Harness {
         let script = FakeSessionScript(steps)
         let mind = SuspectMind(suspect: suspect, caseFile: F.caseFile)
         let interrogator = LiveInterrogator(
             suspect: suspect, mind: mind, caseFile: F.caseFile, contextSize: contextSize,
-            resetFraction: resetFraction, retryDelay: .zero, deadline: deadline, classify: TurnFailure.classify,
+            resetFraction: resetFraction, retryDelay: .zero, deadline: deadline, beatDeadline: beatDeadline,
+            classify: TurnFailure.classify,
             makeSession: { instructions in
                 script.built(instructions)
                 return FakeSessionDriver(script: script)
@@ -271,6 +272,7 @@ struct LiveInterrogatorErrorTests {
         #expect(!r.text.contains(LiveTuning.blockedHint))
     }
 
+    /// Decision D44: the admission is the authored text and counts, whatever became of the beat before it.
     @Test func brokenPresentationSurvivesGuardrailWithAdmission() async throws {
         let h = Self.make([.fail(Self.guardrail)])
         let (_, reply) = try await Self.run(h.interrogator, .present(.evidence(F.tillLog), title: "Till log", comment: nil))
@@ -278,16 +280,20 @@ struct LiveInterrogatorErrorTests {
         #expect(r.text == "Fine, I stayed in the Dome Room after the toast.")
         #expect(r.claims == [ClaimID(rawValue: "ada-where/admission")])
         #expect(r.brokeMemories == [MemoryID(rawValue: "ada-where")])
-        #expect(r.isPinnable && !r.countsAgainstLimit)
+        #expect(r.isPinnable && r.countsAgainstLimit)
         #expect(r.origin == .fallback(.guardrail))
     }
 
-    @Test func presentationPromptCarriesStageDirection() async throws {
-        let h = Self.make([.reply("Fine, I stayed in the Dome Room after the toast.")])
+    /// A broken story asks the model for a beat only: the prompt holds neither the admission nor what was shown.
+    @Test func presentationPromptAsksForABeatOnly() async throws {
+        let h = Self.make([.reply("Well, well.")])
         let (_, reply) = try await Self.run(h.interrogator, .present(.evidence(F.tillLog), title: "Till log", comment: "Explain."))
         #expect(reply?.origin == .model)
+        #expect(reply?.text == "Well, well. Fine, I stayed in the Dome Room after the toast.")
         #expect(reply?.brokeMemories == [MemoryID(rawValue: "ada-where")])
-        #expect(h.script.prompts.first?.contains("You can no longer keep up your earlier story.") == true)
+        let prompt = try #require(h.script.prompts.first)
+        #expect(prompt.contains(SuspectPromptBuilder.beatLine))
+        #expect(!prompt.contains("Dome Room") && !prompt.contains("Till log") && !prompt.contains("Explain."))
     }
 
     // MARK: Context overflow
@@ -497,12 +503,15 @@ struct LiveInterrogatorErrorTests {
 
     @Test(.timeLimit(.minutes(1)))
     func timedOutPresentationKeepsTheAdmission() async throws {
-        let h = Self.make([.stall], deadline: Self.shortDeadline)
+        let h = Self.make([.stall], deadline: Self.shortDeadline, beatDeadline: Self.shortDeadline)
+        let start = ContinuousClock.now
         let (_, reply) = try await Self.run(h.interrogator, .present(.evidence(F.tillLog), title: "Till log", comment: nil))
+        #expect(ContinuousClock.now - start < .seconds(3))
         let r = try #require(reply)
         #expect(r.text == "Fine, I stayed in the Dome Room after the toast.")
         #expect(r.brokeMemories == [MemoryID(rawValue: "ada-where")])
-        #expect(!r.countsAgainstLimit && r.isPinnable)
+        #expect(r.origin == .fallback(.busy))
+        #expect(r.countsAgainstLimit && r.isPinnable)
     }
 
     // MARK: Story guard (QA-6, QA-7)
@@ -515,7 +524,7 @@ struct LiveInterrogatorErrorTests {
         #expect(r.origin == .fallback(.guardFailed))
         #expect(r.isPinnable)
         #expect(h.script.prompts.count == 1)
-        #expect(h.script.prompts.first?.contains(SuspectPromptBuilder.admissionLine) == true)
+        #expect(h.script.prompts.first?.contains(SuspectPromptBuilder.beatLine) == true)
     }
 
     @Test func confessionWithNothingServedRegeneratesThenDeflects() async throws {

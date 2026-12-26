@@ -94,8 +94,15 @@ struct SuspectPromptBuilderTests {
         let empty = builder.questionPrompt("Anything?", claims: [])
         #expect(empty.contains("Nothing comes to mind"))
         #expect(empty.contains(LiveTestFixture.ada.fallbackLines.dontKnow))
-        #expect(!empty.contains(SuspectPromptBuilder.strictLine))
-        #expect(builder.questionPrompt("Anything?", claims: [], strict: true).contains(SuspectPromptBuilder.strictLine))
+        #expect(!empty.contains(SuspectPromptBuilder.strictEmptyLine))
+        #expect(builder.questionPrompt("Anything?", claims: [], strict: true).contains(SuspectPromptBuilder.strictEmptyLine))
+        // With claims the direction heads them, so the prompt still ends on the detective's line: placed
+        // after the claims it made the model say that line back.
+        let lines = prompt.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        #expect(lines[0] == LiveTuning.promptPrefix && lines[1] == SuspectPromptBuilder.tellLine)
+        #expect(lines[2] == "- Memory line 0.")
+        let again = builder.questionPrompt("Where were you?", claims: claims, strict: true)
+        #expect(again.contains(SuspectPromptBuilder.strictLine) && !again.contains(SuspectPromptBuilder.tellLine))
 
         let long = String(repeating: "a", count: 500)
         #expect(builder.questionPrompt(long, claims: []).hasSuffix("Detective: " + String(repeating: "a", count: 200)))
@@ -106,10 +113,18 @@ struct SuspectPromptBuilderTests {
         let admission = Claim(id: ClaimID(rawValue: "ada-where/admission"), suspect: LiveTestFixture.ada.id,
                               memory: MemoryID(rawValue: "ada-where"), topic: TopicID(rawValue: "whereabouts"),
                               kind: .admission, text: "Fine, I stayed in the Dome Room.")
-        let broke = builder.presentationPrompt(title: "Till log", comment: nil, result: .broke([admission]))
-        #expect(broke.contains("- Fine, I stayed in the Dome Room."))
-        #expect(broke.contains("The detective has shown you Till log. You can no longer keep up your earlier story."))
-        #expect(broke.hasSuffix("Detective: Take a look at this: Till log."))
+        // Decision D44: a broken story asks for a beat of reaction only. The admission is spoken in the
+        // authored words, so neither it nor what was shown goes to the model.
+        let broke = builder.presentationPrompt(title: "Till log", comment: "Explain this.", result: .broke([admission]))
+        #expect(broke == builder.beatPrompt())
+        #expect(broke.hasPrefix(LiveTuning.promptPrefix))
+        #expect(broke.contains(SuspectPromptBuilder.beatSituation) && broke.contains(SuspectPromptBuilder.beatLine))
+        #expect(!broke.contains("Dome Room") && !broke.contains("Till log") && !broke.contains("Explain this."))
+        #expect(broke.hasSuffix("Detective: Take a look at this."))
+        #expect(builder.beatPrompt(stance: .cornered).contains("reluctant"))
+        for word in ["murder", "crime", "interrogat", " lie ", "deceive", "secret"] {
+            #expect(!broke.lowercased().contains(word))
+        }
 
         let none = builder.presentationPrompt(title: "Coat ticket", comment: "Explain this.", result: .noEffect)
         #expect(none.contains("This does not change anything for you."))

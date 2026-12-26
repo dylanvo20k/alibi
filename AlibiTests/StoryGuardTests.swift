@@ -35,14 +35,31 @@ struct StoryGuardTests {
         #expect(problems.contains("unserved: someone else must"))
     }
 
+    /// Bell's own stock lines, which the interrogator hands the guard as part of what he may say.
+    static let bellLines = ["I'm sure I couldn't say. I don't keep track of such things.",
+                            "Let's not go down that road. Ask me something about the evening.",
+                            "Interesting, I'm sure, but it means nothing to me."]
+
     @Test func plainDeflectionsPass() {
         for reply in [
-            "I couldn't say—I was busy admiring the Halley Lens, just like I always do. I don't keep track of who's moving things around.",
+            "I couldn't say. I don't keep track of who's moving things around.",
             "I'm sure I couldn't say. I don't keep track of such things.",
             "Interesting, I'm sure, but it means nothing to me.",
         ] {
-            #expect(guardian.problems(in: reply, context: .init(served: [])) == nil, "\(reply)")
+            #expect(guardian.problems(in: reply, context: .init(served: [], ownLines: Self.bellLines)) == nil, "\(reply)")
         }
+    }
+
+    /// This reply used to pass as a plain deflection. With nothing served, "I was busy admiring the Halley
+    /// Lens" is something the suspect did that no memory holds, and the guard now says so (rule 5).
+    @Test func aDeflectionThatAddsAnActionNoLongerPasses() throws {
+        let reply = "I couldn't say—I was busy admiring the Halley Lens, just like I always do. I don't keep track of who's moving things around."
+        let context = StoryGuard.Context(served: [], said: [Self.bellLens], ownLines: Self.bellLines)
+        let problems = try #require(guardian.problems(in: reply, context: context))
+        #expect(problems == ["unfounded: i was busy admiring the halley lens"])
+        var before = context
+        before.checksGrounding = false
+        #expect(guardian.problems(in: reply, context: before) == nil)
     }
 
     @Test func servedAdmissionMayUseItsOwnWords() {
