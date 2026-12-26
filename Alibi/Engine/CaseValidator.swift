@@ -11,6 +11,9 @@ struct CaseValidator: Sendable {
     static let claimWords = 45
     static let confessionWords = 60
     static let taglineCharacters = 60
+    /// Torn evidence (D33): pieces per torn item, and torn items per case.
+    static let piecesPerItem = 2...4
+    static let tornItemsPerCase = 2
     /// Par must leave this much room over the cheapest solution (PLAN-GAME 2.1, rule 3).
     static let parSlack = 1.25
 
@@ -32,6 +35,7 @@ struct CaseValidator: Sendable {
         checkVocabulary(caseFile, &errors)
         checkLengths(caseFile, &errors)
         checkDecoysAndInnocents(caseFile, &errors)
+        checkTorn(caseFile, &errors)
         checkGuarded(caseFile, &errors)
         checkPlaces(caseFile, &errors)
         if errors.isEmpty {
@@ -68,10 +72,13 @@ struct CaseValidator: Sendable {
         measure(Self.reachable(caseFile, discoverable: discoverable))
     }
 
+    /// The case with every `discoverable` item in hand. Finding a piece is as free as finding an item (D33),
+    /// so a discoverable torn item counts as whole from the first second.
     private static func reachable(_ caseFile: CaseFile, discoverable: Set<EvidenceID>) -> CaseFile {
         var reachable = caseFile
         for i in reachable.evidence.indices where discoverable.contains(reachable.evidence[i].id) {
             reachable.evidence[i].availableAtStart = true
+            reachable.evidence[i].pieces = nil
         }
         return reachable
     }
@@ -207,6 +214,7 @@ struct CaseValidator: Sendable {
         texts += c.topics.map { ("topic \($0.id.rawValue)", $0.label) }
         texts += c.facts.map { ("fact \($0.id.rawValue)", ($0.place ?? "") + " " + $0.text) }
         texts += c.evidence.map { ("evidence \($0.id.rawValue)", $0.title + " " + $0.detail) }
+        texts += c.evidence.flatMap { $0.pieces ?? [] }.map { ("piece \($0.id.rawValue)", $0.title + " " + $0.detail) }
         texts += c.contradictions.map { ("contradiction \($0.a.rawValue)", $0.explanation) }
         texts += [("solution", [c.solution.motive, c.solution.method, c.solution.narrative].joined(separator: " "))]
         texts += [("confession", c.solution.confession), ("non-confession", c.solution.nonConfession)]
@@ -269,6 +277,51 @@ struct CaseValidator: Sendable {
         for suspect in c.suspects where suspect.id != c.solution.culprit && !suspect.memories.contains(where: \.isDisclosable) {
             errors.append("Innocent suspect '\(suspect.id.rawValue)' has nothing to hide.")
         }
+    }
+
+    /// Torn evidence (D33): two to four pieces, each with its own fragment of a description that never gives
+    /// away the whole; piece IDs unique in the case and distinct from evidence IDs; a decoy is never torn, a
+    /// torn item is never in hand at the start, and a case has at most two.
+    private func checkTorn(_ c: CaseFile, _ errors: inout [String]) {
+        let torn = c.evidence.filter { $0.pieces != nil }
+        if torn.count > Self.tornItemsPerCase {
+            errors.append("\(torn.count) items are torn; at most \(Self.tornItemsPerCase).")
+        }
+        let evidenceIDs = Set(c.evidence.map(\.id.rawValue))
+        let pieceIDs = torn.flatMap { $0.pieces ?? [] }.map(\.id.rawValue)
+        duplicates(pieceIDs).forEach { errors.append("Duplicate piece id '\($0)'.") }
+        for id in Set(pieceIDs).intersection(evidenceIDs).sorted() {
+            errors.append("Piece id '\(id)' is also an evidence id.")
+        }
+        for item in torn {
+            let name = item.id.rawValue
+            let pieces = item.pieces ?? []
+            if !Self.piecesPerItem.contains(pieces.count) {
+                errors.append("Torn item '\(name)' has \(pieces.count) pieces; it must have "
+                    + "\(Self.piecesPerItem.lowerBound) to \(Self.piecesPerItem.upperBound).")
+            }
+            if item.isDecoy { errors.append("Decoy '\(name)' is torn; a decoy is never torn.") }
+            if item.availableAtStart { errors.append("Torn item '\(name)' is available at the start; its pieces are found.") }
+            let whole = Self.folded(item.detail)
+            var fragments = Set<String>()
+            for piece in pieces {
+                let fragment = Self.folded(piece.detail)
+                if piece.id.rawValue.isEmpty { errors.append("A piece of '\(name)' has no id.") }
+                if Self.folded(piece.title).isEmpty { errors.append("Piece '\(piece.id.rawValue)' has no title.") }
+                if fragment.isEmpty {
+                    errors.append("Piece '\(piece.id.rawValue)' has no fragment text.")
+                } else if !fragments.insert(fragment).inserted {
+                    errors.append("Piece '\(piece.id.rawValue)' repeats another piece's fragment text.")
+                } else if !whole.isEmpty, fragment.contains(whole) {
+                    errors.append("Piece '\(piece.id.rawValue)' contains the whole detail of '\(name)'.")
+                }
+            }
+        }
+    }
+
+    /// Lowercased words joined by single spaces, for comparing a fragment with the whole.
+    private static func folded(_ text: String) -> String {
+        TopicMatcher.tokenize(text).joined(separator: " ")
     }
 
     private func checkGuarded(_ c: CaseFile, _ errors: inout [String]) {
@@ -500,6 +553,10 @@ struct DifficultyRow: Sendable, Hashable {
         6: .init(difficulty: 4, suspects: 4, rooms: 6, genuine: 8, decoys: 2, redHerrings: 2,
                  chainDepth: 1, deepGroups: nil,
                  questions: 8, groupsNeeded: 3, tell: false, tutorial: false, par: 18,
+                 guarded: 3, guardedRequired: 1, concealed: 3, freeConflicts: 1),
+        7: .init(difficulty: 4, suspects: 5, rooms: 6, genuine: 9, decoys: 2, redHerrings: 3,
+                 chainDepth: 2, deepGroups: 1,
+                 questions: 8, groupsNeeded: 3, tell: false, tutorial: false, par: 22,
                  guarded: 3, guardedRequired: 1, concealed: 3, freeConflicts: 1),
     ]
 }
