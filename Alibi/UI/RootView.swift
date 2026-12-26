@@ -56,13 +56,18 @@ private struct ForcedLayout: ViewModifier {
     }
 }
 
-/// Settings and the pause menu as sheets. The shell applies this twice: on itself when no panel sheet is up,
-/// and inside the compact panel sheet (only the topmost presentation can present).
+/// Settings and the pause menu as sheets, and the More menu's "Restart the case?". The shell applies this on
+/// every host that can be on top: on itself, inside the compact panel sheet, and inside the accusation sheet.
+/// Only the topmost presentation can present, so exactly one of them is active at a time. Anything the shell
+/// presents goes through here: a presentation hung on a host that is already presenting takes that host's
+/// sheet down with it.
 struct FrontSheets: ViewModifier {
     @Environment(FrontDesk.self) private var desk
     @Environment(GameStore.self) private var store
     @Environment(DetectiveMonologue.self) private var monologue
     var isActive: Bool
+    /// The More menu's Restart Case is waiting for its answer. The shell owns the flag.
+    var confirmsRestart: Binding<Bool> = .constant(false)
 
     func body(content: Content) -> some View {
         content
@@ -83,6 +88,15 @@ struct FrontSheets: ViewModifier {
                     .environment(monologue)
                     .tint(Theme.accent)
             }
+            .confirmationDialog("Restart the case?", isPresented: restartBinding, titleVisibility: .visible) {
+                Button("Restart", role: .destructive, action: desk.restartCase)
+            } message: {
+                Text("Your notebook and every conversation will be cleared.")
+            }
+    }
+
+    private var restartBinding: Binding<Bool> {
+        Binding(get: { isActive && confirmsRestart.wrappedValue }, set: { if !$0 { confirmsRestart.wrappedValue = false } })
     }
 
     private func binding(_ flag: ReferenceWritableKeyPath<FrontDesk, Bool>) -> Binding<Bool> {
@@ -91,7 +105,9 @@ struct FrontSheets: ViewModifier {
 }
 
 extension View {
-    func frontSheets(isActive: Bool) -> some View { modifier(FrontSheets(isActive: isActive)) }
+    func frontSheets(isActive: Bool, confirmsRestart: Binding<Bool> = .constant(false)) -> some View {
+        modifier(FrontSheets(isActive: isActive, confirmsRestart: confirmsRestart))
+    }
 }
 
 /// Debug launch arguments for reviewing the front of house. Inert in Release builds.
