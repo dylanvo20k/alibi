@@ -33,6 +33,13 @@ The walkthrough file also carries `staging` (the room of every item, the conceal
 their containers, the prize's home and hiding place) for the DIO authors and the planner, and
 `pending` (waivers, below).
 
+**Torn evidence** (docs/DECISIONS.md D33). `torn(id, title, detail, [piece(...), ...])` authors an
+item in two to four pieces; it is the one field the generator leaves out when it is absent
+(`Evidence.pieces`), so files without a torn item are unchanged. `staging(..., piece_rooms=...)`
+gives each piece its room, and a concealed piece is listed in `concealed` under its own ID. The
+walkthrough takes pieces by ID with `take`. Rules, lints and the planner's stopgap:
+`docs/specs/CASE-ludgate-negative.md`, sections 11 and 12.
+
 ## 2. Lints (`build_cases.py`) and tests (`CaseCatalogTests`)
 
 Both run the same rules; Swift is binding.
@@ -86,6 +93,7 @@ par. The Python simulation in `caselib.simulate` mirrors it for fast authoring.
 | 4 | The Ghost Orchid | Dr. Anton Reyes, judge | 4, 8+2, 2, depth 2, 8 q, 3 of 3, tell off, par 20, guarded 3 (1), concealed 3, conflicts 1 |
 | 5 | The Wren Chart | Mina Sorel, cataloguer | 5, 9+3, 3, depth 2 twice, 7 q, 3 of 3, tell off, par 24, guarded 4 (2), concealed 4, conflicts 0 |
 | 6 | The Fairweather Cup | Ines Calder, lighting engineer | 4, 8+2, 2, depth 1, 8 q, 3 of 3, tell off, par 18, guarded 3 (1), concealed 3, conflicts 1 (`docs/specs/CASE-fairweather-cup.md`) |
+| 7 | The Ludgate Negative | Clement Ashby, advertising manager | 5, 9+2, 3, depth 2 (one group), 8 q, 3 of 3, tell off, par 22, guarded 3 (1), concealed 3 (one a piece), conflicts 1; one item torn in three (`docs/specs/CASE-ludgate-negative.md`) |
 
 ## 5. Deviations from PLAN-GAME section 3, with reasons
 

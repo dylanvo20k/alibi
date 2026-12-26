@@ -10,7 +10,8 @@ import Testing
 @MainActor
 struct CaseCatalogTests {
     /// Campaign order, as PLAN-GAME section 3 names the cases.
-    static let campaign = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart", "fairweather-cup"]
+    static let campaign = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart", "fairweather-cup",
+                           "ludgate-negative"]
 
     @Test func catalogIsTheCampaignInOrder() throws {
         let ids = Catalog.ids()
@@ -66,6 +67,29 @@ struct CaseCatalogTests {
         #expect(Set(containerIDs).count == containerIDs.count, "\(id): container IDs repeat")
         #expect(containerIDs.allSatisfy { !$0.isEmpty && !rooms.contains($0) && $0.first?.isLowercase == true })
         #expect(rooms.contains(staging.prize.home) && rooms.contains(staging.prize.hidden))
+    }
+
+    /// D33: every piece of a torn item has a room of its own, a concealed piece has a container, and the
+    /// torn item itself is listed under the room of its last piece (the planner's stopgap).
+    @Test(arguments: Catalog.ids())
+    func stagingPlacesEveryPieceOfATornItem(_ id: String) throws {
+        let entry = try Catalog.load(id)
+        let staging = entry.walkthrough.staging
+        let rooms = Set(entry.file.meta.audio.rooms.keys)
+        #expect(Set(entry.pieceRooms.keys) == Set(entry.pieces), "\(id): every piece has a room, and nothing else")
+        #expect(entry.pieceRooms.values.allSatisfy(rooms.contains))
+        let placed = Set(entry.file.evidence.map(\.id.rawValue)).union(entry.pieces.map(\.rawValue))
+        #expect(Set(staging.containers.keys).isSubset(of: placed), "\(id): a container hides an item or a piece")
+        for item in entry.file.evidence where item.isTorn {
+            let pieceRooms = (item.pieces ?? []).compactMap { entry.pieceRooms[$0.id] }
+            #expect(Set(pieceRooms).count == (item.pieces ?? []).count, "\(id): pieces of \(item.id.rawValue) share a room")
+            #expect(staging.evidenceRooms[item.id.rawValue] == pieceRooms.last, "\(id): \(item.id.rawValue) is listed under its last piece's room")
+            #expect(entry.containers[item.id] == nil, "\(id): a torn item is never concealed whole")
+        }
+        // The walkthrough takes every piece by its own ID and never the torn item.
+        let taken = Set(entry.walkthrough.moves.filter { $0.move == "take" }.compactMap(\.evidence))
+        #expect(Set(entry.pieces.map(\.rawValue)).isSubset(of: taken), "\(id): the walkthrough leaves a piece behind")
+        #expect(entry.file.evidence.allSatisfy { !$0.isTorn || !taken.contains($0.id.rawValue) })
     }
 
     @Test(arguments: Catalog.ids())

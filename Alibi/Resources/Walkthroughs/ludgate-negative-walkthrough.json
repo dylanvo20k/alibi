@@ -1,0 +1,308 @@
+{
+  "caseID": "ludgate-negative",
+  "staging": {
+    "evidenceRooms": {
+      "drying-rack": "darkroom",
+      "depot-print": "pressHall",
+      "page-schedule": "composingRoom",
+      "stone-proof": "editorsOffice",
+      "trunk-docket": "newsroom",
+      "foreman-mug": "dispatchDock",
+      "gloves": "newsroom",
+      "ad-dummy": "editorsOffice",
+      "returns-ticket": "dispatchDock",
+      "ad-contract": "newsroom",
+      "newsprint-scrap": "pressHall"
+    },
+    "concealed": {
+      "gloves": "the pocket of the check motoring coat on the newsroom coat stand",
+      "stone-proof": "the top drawer of the night editor's desk",
+      "print-piece-b": "the box of spent type at the foot of the back stair"
+    },
+    "containers": {
+      "gloves": "motoringCoat",
+      "stone-proof": "editorsDrawer",
+      "print-piece-b": "spentTypeBox"
+    },
+    "prize": {
+      "name": "The Ludgate negative",
+      "home": "darkroom",
+      "hidden": "dispatchDock",
+      "container": "the returns hamper, under the unsold copies",
+      "containerID": "returnsHamper"
+    },
+    "pieceRooms": {
+      "print-piece-a": "editorsOffice",
+      "print-piece-b": "composingRoom",
+      "print-piece-c": "pressHall"
+    }
+  },
+  "pending": [],
+  "moves": [
+    {
+      "move": "take",
+      "evidence": "drying-rack"
+    },
+    {
+      "move": "take",
+      "evidence": "print-piece-a"
+    },
+    {
+      "move": "take",
+      "evidence": "ad-dummy"
+    },
+    {
+      "move": "take",
+      "evidence": "stone-proof"
+    },
+    {
+      "move": "take",
+      "evidence": "trunk-docket"
+    },
+    {
+      "move": "take",
+      "evidence": "gloves"
+    },
+    {
+      "move": "take",
+      "evidence": "page-schedule"
+    },
+    {
+      "move": "take",
+      "evidence": "print-piece-b"
+    },
+    {
+      "move": "take",
+      "evidence": "print-piece-c"
+    },
+    {
+      "move": "take",
+      "evidence": "foreman-mug"
+    },
+    {
+      "move": "take",
+      "evidence": "returns-ticket"
+    },
+    {
+      "move": "ask",
+      "suspect": "stroud",
+      "text": "Who made up the front page tonight?",
+      "tone": "warm",
+      "expect": [
+        "stroud-alone/cover"
+      ],
+      "opens": []
+    },
+    {
+      "move": "present",
+      "suspect": "stroud",
+      "proof": {
+        "evidence": {
+          "_0": "page-schedule"
+        }
+      },
+      "tone": "warm",
+      "breaks": [
+        "stroud-alone"
+      ],
+      "opens": []
+    },
+    {
+      "move": "pin",
+      "claim": "stroud-alone/admission"
+    },
+    {
+      "move": "ask",
+      "suspect": "thorne",
+      "text": "Where were you between ten and half past?",
+      "tone": "pressing",
+      "expect": [
+        "thorne-left/deflection"
+      ],
+      "opens": []
+    },
+    {
+      "move": "confront",
+      "suspect": "thorne",
+      "proof": {
+        "claim": {
+          "_0": "stroud-alone/admission"
+        }
+      },
+      "tone": "pressing",
+      "breaks": [
+        "thorne-left"
+      ],
+      "opens": []
+    },
+    {
+      "move": "pin",
+      "claim": "thorne-left/admission"
+    },
+    {
+      "move": "present",
+      "suspect": "thorne",
+      "proof": {
+        "evidence": {
+          "_0": "stone-proof"
+        }
+      },
+      "tone": "pressing",
+      "breaks": [
+        "thorne-headline"
+      ],
+      "opens": []
+    },
+    {
+      "move": "ask",
+      "suspect": "ashby",
+      "text": "Where were you from ten o'clock?",
+      "tone": "neutral",
+      "expect": [
+        "ashby-whereabouts/cover"
+      ],
+      "opens": []
+    },
+    {
+      "move": "confront",
+      "suspect": "ashby",
+      "proof": {
+        "claim": {
+          "_0": "thorne-left/admission"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "ashby-whereabouts",
+        "ashby-office"
+      ],
+      "opens": []
+    },
+    {
+      "move": "pin",
+      "claim": "ashby-whereabouts/admission"
+    },
+    {
+      "move": "present",
+      "suspect": "ashby",
+      "proof": {
+        "evidence": {
+          "_0": "depot-print"
+        }
+      },
+      "tone": "neutral",
+      "breaks": [
+        "ashby-depot"
+      ],
+      "opens": []
+    },
+    {
+      "move": "pin",
+      "claim": "ashby-depot/admission"
+    },
+    {
+      "move": "ask",
+      "suspect": "calloway",
+      "text": "Where were you while the plate dried?",
+      "tone": "pressing",
+      "expect": [
+        "calloway-darkroom/cover"
+      ],
+      "opens": []
+    },
+    {
+      "move": "present",
+      "suspect": "calloway",
+      "proof": {
+        "evidence": {
+          "_0": "trunk-docket"
+        }
+      },
+      "tone": "pressing",
+      "breaks": [
+        "calloway-darkroom",
+        "calloway-plate"
+      ],
+      "opens": []
+    },
+    {
+      "move": "present",
+      "suspect": "calloway",
+      "proof": {
+        "evidence": {
+          "_0": "drying-rack"
+        }
+      },
+      "tone": "pressing",
+      "breaks": [
+        "calloway-rack"
+      ],
+      "opens": []
+    },
+    {
+      "move": "ask",
+      "suspect": "pruett",
+      "text": "Where were you this evening, Ned?",
+      "tone": "warm",
+      "expect": [
+        "pruett-press/cover"
+      ],
+      "opens": []
+    },
+    {
+      "move": "ask",
+      "suspect": "pruett",
+      "text": "Tell me about your press.",
+      "tone": "warm",
+      "expect": [
+        "pruett-reels/truth"
+      ],
+      "opens": []
+    },
+    {
+      "move": "present",
+      "suspect": "pruett",
+      "proof": {
+        "evidence": {
+          "_0": "foreman-mug"
+        }
+      },
+      "tone": "warm",
+      "breaks": [
+        "pruett-press",
+        "pruett-hamper"
+      ],
+      "opens": []
+    },
+    {
+      "move": "accuse",
+      "culprit": "ashby",
+      "cite": [
+        {
+          "claim": {
+            "_0": "ashby-whereabouts/admission"
+          }
+        },
+        {
+          "evidence": {
+            "_0": "gloves"
+          }
+        },
+        {
+          "claim": {
+            "_0": "ashby-depot/admission"
+          }
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "outcome": "solved",
+    "groups": [
+      "means",
+      "motive",
+      "opportunity"
+    ],
+    "stars": 3
+  }
+}
