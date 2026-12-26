@@ -130,8 +130,8 @@ struct SuspectPromptBuilder: Sendable {
         return c.isEmpty ? "Take a look at this: \(sanitize(title))." : c
     }
 
-    static let beatSituation = "The detective has just shown you something that catches you out. In a moment you will explain yourself, but not yet."
-    static let beatLine = "For now say only how it lands on you: one short sentence of at most eight words, like a sigh or a muttered word. Do not use the word \"I\". Name no one and nothing, give no time or place, tell nothing that happened and deny nothing."
+    static let beatSituation = "The detective has just shown you something that catches you out. You will explain yourself in a moment, not now."
+    static let beatLine = "Reply with one short exclamation of two to six words in your own voice, and nothing else: a sigh, a muttered word, a wry remark to the detective. Do not explain, name no one and nothing, and do not use the words \"I\", \"no\" or \"not\"."
     static let beatDetectiveLine = "Take a look at this."
 
     static let strictLine = "Use only names and times from What you remember."

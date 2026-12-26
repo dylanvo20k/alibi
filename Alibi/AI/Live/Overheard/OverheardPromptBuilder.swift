@@ -59,7 +59,7 @@ struct OverheardPromptBuilder: Sendable {
         let them = SuspectPromptBuilder.firstName(of: listener.name)
         var lines = [LiveTuning.promptPrefix]
         lines.append("Nothing new.")
-        lines.append("In a moment you will tell \(them) something you have already told the detective, but not yet.")
+        lines.append("You are about to tell \(them) something you have already told the detective. You will tell it in a moment, not now.")
         lines.append(SuspectPromptBuilder.beatLine)
         lines.append("")
         if let partnerLine {

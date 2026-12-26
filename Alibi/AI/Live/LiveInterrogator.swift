@@ -8,6 +8,7 @@ actor LiveInterrogator: Interrogating {
     private let mind: SuspectMind
     private let builder: SuspectPromptBuilder
     private let caseEntities: Set<String>
+    private let caseWords: Set<String>
     private let fixedAllowed: Set<String>
     private let contextSize: Int
     private let makeSession: SessionFactory
@@ -58,6 +59,7 @@ actor LiveInterrogator: Interrogating {
         self.mind = mind
         self.builder = SuspectPromptBuilder(suspect: suspect, caseFile: caseFile)
         self.caseEntities = SuspectPromptBuilder.caseEntities(in: caseFile)
+        self.caseWords = AdmissionBeat.vocabulary(of: caseFile)
         self.fixedAllowed = [caseFile.setting, suspect.name, suspect.role]
         self.contextSize = contextSize
         self.ledger = ContextLedger(contextSize: contextSize, resetFraction: resetFraction)
@@ -334,7 +336,7 @@ actor LiveInterrogator: Interrogating {
     private func admit(_ p: PreparedTurn, partial: @escaping @Sendable (String) -> Void) async throws -> SuspectReply {
         let admission = Self.verbatim(p.claims)
         let outcome = await AdmissionBeat.attempt(on: ensureSession(), prompt: p.prompt, caseEntities: caseEntities,
-                                                  promptLine: SuspectPromptBuilder.beatDetectiveLine, deadline: beatDeadline,
+                                                  caseWords: caseWords, promptLine: SuspectPromptBuilder.beatDetectiveLine, deadline: beatDeadline,
                                                   partial: partial)
         // This session told the story that has just broken and never heard the admission; it may also
         // still be generating a beat that was stopped. The next turn speaks from one built from the recap,

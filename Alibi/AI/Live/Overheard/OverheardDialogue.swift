@@ -18,12 +18,14 @@ struct OverheardDialogue: Eavesdropping {
     private let makeSession: SessionFactory
     private let classify: FailureClassifier
     private let caseEntities: Set<String>
+    private let caseWords: Set<String>
 
     init(caseFile: CaseFile, makeSession: @escaping SessionFactory, classify: @escaping FailureClassifier) {
         self.caseFile = caseFile
         self.makeSession = makeSession
         self.classify = classify
         self.caseEntities = SuspectPromptBuilder.caseEntities(in: caseFile)
+        self.caseWords = AdmissionBeat.vocabulary(of: caseFile)
     }
 
     func perform(_ plan: OverheardPlan) -> AsyncThrowingStream<OverheardEvent, Error> {
@@ -127,7 +129,7 @@ struct OverheardDialogue: Eavesdropping {
                            partner: String?, partial: @escaping @Sendable (String) -> Void
     ) async throws -> (String, ReplyOrigin, (any SessionDriving)?) {
         let outcome = await AdmissionBeat.attempt(on: session, prompt: builder.beatPrompt(partnerLine: partner),
-                                                  caseEntities: caseEntities, promptLine: partner,
+                                                  caseEntities: caseEntities, caseWords: caseWords, promptLine: partner,
                                                   speakers: speakers(beat), partial: partial)
         if case .cancelled = outcome { throw CancellationError() }
         try Task.checkCancellation()

@@ -44,8 +44,10 @@ final class WordStreamingSession: SessionDriving, @unchecked Sendable {
 struct AdmissionBeatRuleTests {
     static let entities = SuspectPromptBuilder.caseEntities(in: LiveTestFixture.caseFile)
 
+    static let caseWords = AdmissionBeat.vocabulary(of: LiveTestFixture.caseFile)
+
     static func problems(_ text: String, complete: Bool = true) -> [String]? {
-        AdmissionBeat.problems(in: text, caseEntities: entities, complete: complete)
+        AdmissionBeat.problems(in: text, caseEntities: entities, caseWords: caseWords, complete: complete)
     }
 
     @Test(arguments: [
@@ -82,6 +84,8 @@ struct AdmissionBeatRuleTests {
         ("Guilty as you say.", "owning up: guilty"),
         ("You have me there.", "owning up: have me"),
         ("Someone else must know.", "owning up: someone else must"),
+        ("Blast the setup, again!", "owning up: setup"),
+        ("Oh, this betrayal.", "owning up: betrayal"),
         ("*sighs* Well.", "markup"),
         ("(a long pause) Well.", "markup"),
         ("Detective: Take a look at this.", "echoes the prompt"),
@@ -92,6 +96,32 @@ struct AdmissionBeatRuleTests {
     func anythingElseIsNoBeat(_ text: String, problem: String) {
         let found = Self.problems(text) ?? []
         #expect(found.contains(problem), "\(text): \(found)")
+    }
+
+    /// A beat reacts; it does not describe. Any word of the case's own text gives it away, in any form, while
+    /// the everyday words the case also uses stay free.
+    @Test func aWordOfTheCaseIsNoBeat() {
+        for word in ["lens", "gala", "observatory", "toast", "shop", "caretaker", "curator"] {
+            #expect(Self.caseWords.contains(AdmissionBeat.stem(word)), "\(word)")
+        }
+        #expect(Self.problems("Oh, the lens.") == ["case word: lens"])
+        #expect(Self.problems("Such a gala.") == ["case word: gala"])
+        #expect(Self.problems("Toasts, always toasts.")?.contains("case word: toasts") == true)
+        #expect(Self.problems("A caretaker's lot.")?.contains("case word: caretaker's") == true)
+        // "After the toast I went to the gift shop until 9:15." is in the case; "after" is an everyday word.
+        #expect(!Self.caseWords.contains("after"))
+        #expect(Self.problems("After all that.") == nil)
+        #expect(Self.problems("Good heavens, what a mess.") == nil)
+        #expect(AdmissionBeat.stem("painted") == "paint" && AdmissionBeat.stem("paints") == "paint")
+        #expect(AdmissionBeat.stem("painting") == "paint" && AdmissionBeat.stem("glass") == "glass")
+        // On the shipped case: the model's own tries at a beat that described the scene.
+        let halley = try? EngineFixtures.halley()
+        let words = halley.map(AdmissionBeat.vocabulary(of:)) ?? []
+        let entities = halley.map(SuspectPromptBuilder.caseEntities(in:)) ?? []
+        for text in ["A gap where the case should be.", "Blasted case, what a mess!", "Something off, the glass there."] {
+            #expect(AdmissionBeat.problems(in: text, caseEntities: entities, caseWords: words) != nil, "\(text)")
+        }
+        #expect(AdmissionBeat.problems(in: "Good heavens, disgraceful.", caseEntities: entities, caseWords: words) == nil)
     }
 
     /// The brief's own words for what a beat may not hold, one by one.
@@ -147,8 +177,9 @@ struct AdmissionBeatRuleTests {
         let classify: FailureClassifier = { _ in .guardrail }
         #expect(LiveDiagnostics.admissionLine(who: "hale", beat: .spoken("Ah."), classify: classify)
                 == "ALIBI_LIVE admission who=hale beat=spoken")
-        #expect(LiveDiagnostics.admissionLine(who: "hale", beat: .rejected(["digit", "first person: i"]), classify: classify)
-                == "ALIBI_LIVE admission who=hale beat=none why=rules(digit; first person: i)")
+        #expect(LiveDiagnostics.admissionLine(who: "hale", beat: .rejected(["digit", "first person: i"], said: "I left at 9"),
+                                              classify: classify)
+                == "ALIBI_LIVE admission who=hale beat=none why=rules(digit; first person: i) said=I left at 9")
         #expect(LiveDiagnostics.admissionLine(who: "hale", beat: .slow, classify: classify)
                 == "ALIBI_LIVE admission who=hale beat=none why=slow")
         #expect(LiveDiagnostics.admissionLine(who: "hale", beat: .failed(UnclassifiedFailure()), classify: classify)
