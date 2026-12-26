@@ -7,6 +7,7 @@ struct StageHost: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(ReconstructionDirector.self) private var reconstruction: ReconstructionDirector?
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// The diorama, built once per launch by the shell. Nil until it is ready.
     var blueprint: SceneBlueprint?
     /// Height of the compact panel sheet over the bottom edge; 0 when there is none.
@@ -142,7 +143,7 @@ struct StageHost: View {
             ? (store.accusationSheetHeight > 0 ? store.accusationSheetHeight + insets.bottom : full.height * 0.5) : 0
         // The case select keeps the diorama its share of the screen (D21), so shots frame all of what is
         // left above its card; every other panel counts for at most 60%.
-        let homeLimit = desk.screen == .cases ? 1 - CaseSelectFit.clearFraction : 0.6
+        let homeLimit = desk.screen == .cases ? 1 - CaseSelectFit.clearFraction(for: typeSize) : 0.6
         let panel = max(min(max(sheetHeight > 0 ? sheetHeight + insets.bottom : 0, accusing, examining), full.height * 0.6),
                         min(floating, full.height * homeLimit))
         let rewindBar = isRewinding ? rewindBarHeight + 4 : 0
