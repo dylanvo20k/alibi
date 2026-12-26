@@ -21,10 +21,10 @@ Status on 2026-12-25, after the first round of work on this list.
 - [ ] Case 6, The Fairweather Cup. Playable with its three dark rooms and solved by its walkthrough
       (`docs/specs/CASE-fairweather-cup.md`, `docs/specs/DIO-fairweather.md`, `docs/features/dark-rooms.md`);
       open: a storm sky with no moon (D36), five draws of headroom.
-- [ ] Case 7, The Ludgate Negative, at the Ludgate Print Works. Content done and torn evidence works in the
-      engine (`docs/specs/CASE-ludgate-negative.md`); open: torn evidence in play and on screen (D33, D38),
-      the diorama.
-- [ ] Case 8, the station house finale: content, diorama, working alone (D17).
+- [ ] Case 7, The Ludgate Negative, at the Ludgate Print Works. Content done; torn evidence works in the
+      engine, the planner, the hints, the store and the diorama data (`docs/specs/CASE-ludgate-negative.md`,
+      `docs/features/torn-evidence.md`); open: the views for pieces (D33, D38, D41), the diorama.
+- [ ] Case 8, The Last Exhibit, at Harbour Street Station: content, diorama, old acquaintances (D42, D43).
 - [ ] Cold Case locations for the three new settings (stretch; cut first if time runs short).
 
 ### Quality
@@ -285,3 +285,42 @@ no case and no Cold Case name pool.
 **D40. At most two pieces of building work at a time**, and at most one of them taking a full set of
 screenshots. Reason: the disk filled twice in round 2. This is a working rule, kept here so the pace of
 later rounds is understood.
+
+### 2026-12-26, round 3
+
+Accepted: torn evidence below the views (planner, hints, store, diorama data), with the stopgap of the
+content round removed. Case 7's revision stays 1; the case has never been playable.
+
+**D41. The store refuses anything shut away.** An item inside a closed container is refused by the store
+exactly as a piece is, not only kept out of reach by the stage. Reason: pieces and items must obey one rule
+(D38), and a rule that lives only in the stage is one a new caller can walk round.
+
+**D42. Case 8's new thing is old acquaintances, not working alone.** D17 said the last case would have no
+hints because the Sergeant is a suspect. In the game as built the hints are the detective's own thoughts
+(Think It Over); there is no Sergeant on screen to take away, and a five-pip case with no way to get unstuck
+would only stall players. So hints stay, and the new thing is that three suspects are people the player has
+met in earlier cases, who remember how they were treated (D43). The case also uses one dark room and one
+torn item, so the last case asks for everything the campaign has taught. Replaces the "working alone" part
+of D17. Where this log says "the Sergeant", it means the hint the player reaches through Think It Over.
+
+**D43. Old acquaintances.**
+
+- Progress records, for each case, which suspects the player accused wrongly. Records start with this
+  change; earlier play counts as "never accused".
+- A returning suspect starts **warm** (rapport 1) if the player closed that suspect's first case and never
+  accused them wrongly, and **cold** (rapport 0) if they did. Each has an authored first line for each.
+- The validator proves the case from rapport 0, so warmth only ever saves questions; it never gates proof.
+- A returning suspect keeps their name, look, voice and temperament from their first case.
+
+Reason: it rewards how the whole campaign was played without letting an old mistake make the last case
+unwinnable.
+
+**D44. Admissions are spoken in the authored words.** When a story breaks, the suspect's admission is the
+case's own text, exactly; the model may add one short beat of reaction before it and nothing after. Every
+other reply is still the model's. Reason: an admission is what the player pins and cites, and in live play
+the model's versions dropped clock times, or added a sentence that took the admission back ("I didn't touch
+it"). Extends the rule of PLAN section 1: the engine owns the truth.
+
+**D45. Start order for the open work**, two at a time (D40): the scene pass, then case 7's diorama, in one
+lane; in the other the live-reply work, case 8's content, the in-case panel and VoiceOver pass, then the
+views for pieces once case 7 can be played.
