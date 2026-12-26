@@ -82,7 +82,12 @@ struct Parts: Sendable {
         return NodeSpec(name: name, position: position, rotation: rotation, role: role, children: kids)
     }
 
+    /// The box round every mesh. The meshes are taken in a fixed order (by material name), never in the
+    /// dictionary's: a union of boxes rounds its last bit differently in a different order, and the
+    /// dictionary's order changes from one launch to the next, so a box sized from this (a container's tap
+    /// box) would differ between launches.
     var bounds: SceneLayout.Box? {
-        meshes.values.reduce(nil) { MeshMath.union($0, $1.bounds) }
+        meshes.sorted { Palette.name($0.key) < Palette.name($1.key) }
+            .reduce(nil) { MeshMath.union($0, $1.value.bounds) }
     }
 }

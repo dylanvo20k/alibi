@@ -2,6 +2,10 @@
 // Harrowgate Hall's envelope (PLAN-GAME 4.2): a slate roof with brick chimneys over each wing (culled with its
 // wing), a glazed lantern over the Gallery, the portico that joins the wings, both wings' proxies, and the two
 // façade panels. World space. Owned by DIO-wren (docs/specs/DIO-wren.md section 5).
+//
+// Wide shots (decision D37): each wing has a plinth of its own, under the wing and the portico, which the stage
+// shows in place of the one under both; and a proxy is only the near end of its wing, the short stand-in an
+// overview shows beside the other wing before it fades into the night.
 import Foundation
 import simd
 
@@ -24,11 +28,15 @@ enum WrenChartEnvelope {
     /// The portico between the wings.
     static let porticoX: (Float, Float) = (-0.4, 1.2)
 
+    /// The plinth's title, as the diorama's spec gives it (each wing's own plinth carries it too).
+    static let plinthTitle = "Harrowgate Hall"
+
     static func envelope(wings: [WingSpec]) -> DioramaEnvelope {
         var env = DioramaEnvelope(nodes: portico())
         for wing in wings {
             env.wingNodes[wing.id] = roof(for: wing)
             env.proxies[wing.id] = proxy(for: wing)
+            env.nodes.append(plinth(under: wing))
         }
         if attachFacade { env.facade = facadePanels(wings: wings) }
         return env
@@ -163,38 +171,64 @@ enum WrenChartEnvelope {
         return p.nodes(prefix: "building.portico") + glow.nodes(prefix: "building.portico.lamps", castsShadow: false)
     }
 
+    // MARK: A plinth for each wing (decision D37)
+
+    /// The wing's own plinth: under the wing and the portico, with the title across its front. The stage shows
+    /// it while the wing is the one drawn in full, so no plinth runs on under a wing that is not drawn.
+    static func plinth(under wing: WingSpec) -> NodeSpec {
+        let (x0, x1) = span(wing)
+        let isLeft = (x0 + x1) / 2 < (porticoX.0 + porticoX.1) / 2
+        let lo = isLeft ? x0 : porticoX.0, hi = isLeft ? porticoX.1 : x1
+        let slab = WingSpec(id: wing.id, title: wing.title, origin: [lo, wing.origin.y, wing.origin.z],
+                            columnWidths: [hi - lo], storeys: 1, rooms: [])
+        let nowhere = RoomID("")
+        let alone = DioramaSpec(caseID: "", plinthTitle: plinthTitle, theme: .auction, envelope: DioramaEnvelope(),
+                                wings: [slab], figures: [], evidence: [],
+                                prize: PrizeSpec(name: "", parts: Parts(), homeRoom: nowhere, home: .zero,
+                                                 hidingRoom: nowhere, hiddenIn: ""),
+                                briefingRoom: nowhere)
+        // Named under the wing's plinth, so nothing takes its parts for the plinth under both wings.
+        let name = ShotPlanner.wingPlinthName(wing.id)
+        return NodeSpec(name: name, children: DioramaBuilder.plinth(alone).map { part in
+            var part = part
+            part.name = name + part.name.dropFirst("plinth".count)
+            return part
+        })
+    }
+
     // MARK: Proxies
 
-    /// A wing seen from the other wing: walls with gables and chimneys, the roof, and a lit window per room
-    /// (three meshes, well under 1,500 triangles).
+    /// A wing seen from the other wing (decision D37): only its near end, the stand-in an overview shows beside
+    /// the active wing. End wall and gable, the roof, the string course and one narrow lit sash per storey by
+    /// the corner (three meshes, well under 1,500 triangles). The stage veils its far end, so it fades into
+    /// the night; nothing of the wing beyond that is drawn.
     static func proxy(for wing: WingSpec) -> [NodeSpec] {
         var walls = Parts(), roof = Parts(), windows = Parts()
-        let (x0, x1) = span(wing)
+        let (w0, w1) = span(wing)
+        // The end that faces the portico, and the stand-in's reach from it.
+        let nearIsLow = (w0 + w1) / 2 > (porticoX.0 + porticoX.1) / 2
+        // The stand-in is measured from the roof's edge, which overhangs the end wall.
+        let reach = min(ShotPlanner.standInLength - overhang, w1 - w0)
+        let x0 = nearIsLow ? w0 : w1 - reach, x1 = nearIsLow ? w0 + reach : w1
         walls.block(from: [x0, -RoomBuilder.slabThickness, zBack], to: [x1, eaves, zFront], P.wall, bevel: 0)
         let gable = MeshMath.extrude(outline: [[zBack, eaves], [zFront, eaves], [(zBack + zFront) / 2, ridge]], depth: x1 - x0)
         walls.add(gable, P.wall, at: [(x0 + x1) / 2, 0, 0], rotation: MeshMath.rotation(yaw: -90))
-        for cx in chimneys[wing.id] ?? [] {
-            walls.box([0.62, 1.25, 0.5], P.wall, at: [cx, ridge - 0.43, -0.85], bevel: 0)
-        }
-        roof.append(slopes(x0: x0, x1: x1))
-        roof.block(from: [x0 - overhang, eaves - 0.08, zFront - 0.02], to: [x1 + overhang, eaves + 0.04, zFront + 0.1], P.trim,
-                   bevel: 0)
+        // The roof overhangs the near end only; the far end is cut square where the veil takes over.
+        let r0 = nearIsLow ? x0 - overhang : x0, r1 = nearIsLow ? x1 : x1 + overhang
+        roof.append(slopes(x0: r0 + overhang, x1: r1 - overhang))
+        roof.block(from: [r0, eaves - 0.08, zFront - 0.02], to: [r1, eaves + 0.04, zFront + 0.1], P.trim, bevel: 0)
         for k in 1..<wing.storeys {
             let y = wing.floor(storey: k)
-            roof.block(from: [x0 - 0.03, y - 0.2, zFront], to: [x1 + 0.03, y, zFront + 0.05], P.trim, bevel: 0)
+            roof.block(from: [x0, y - 0.2, zFront], to: [x1, y, zFront + 0.05], P.trim, bevel: 0)
         }
-        // Lit sash windows: two to a column, each split by a glazing bar so they read as windows, not panels.
-        let b = wing.boundaries
-        for room in wing.rooms {
-            let span = max(room.columnSpan, 1)
-            let y = wing.floor(storey: room.storey) + 1.0
-            for c in room.column..<(room.column + span) {
-                for k in 0..<2 {
-                    let x = b[c] + (b[c + 1] - b[c]) * (Float(k) + 0.5) / 2
-                    for half: Float in [-1, 1] {
-                        windows.box([0.26, 1.3, 0.02], P.glow, at: [x + half * 0.16, y + 0.65, zFront + 0.012], bevel: 0)
-                    }
-                }
+        // A narrow lit sash by the corner on each storey, split by a glazing bar so it reads as a window, not a
+        // panel. It stands in the near half of the stand-in, which is drawn in full: a lamp in the half that
+        // fades would outshine the wall round it.
+        let x = nearIsLow ? x0 + 0.2 : x1 - 0.2
+        for storey in 0..<wing.storeys {
+            let y = wing.floor(storey: storey) + 1.0
+            for half: Float in [-1, 1] {
+                windows.box([0.11, 1.3, 0.02], P.glow, at: [x + half * 0.065, y + 0.65, zFront + 0.012], bevel: 0)
             }
         }
         let name = "wingProxy.\(wing.id.rawValue)"

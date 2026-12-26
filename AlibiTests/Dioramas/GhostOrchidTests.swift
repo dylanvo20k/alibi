@@ -389,10 +389,25 @@ import Testing
             }
             #expect(meshes <= 3 && triangles <= 1_500, "\(wing.rawValue): \(meshes) meshes, \(triangles) triangles")
             #expect(taps == 1)
-            let bounds = try #require(MeshMath.worldBounds(of: proxy.node, parent: matrix_identity_float4x4))
+            // The proxy is the wing's near end, the stand-in an overview draws beside the other wing (decision
+            // D37): it stands where that end of the wing does, as tall and as deep as the wing.
+            var points: [SIMD3<Float>] = []
+            MeshMath.walk(proxy.node) { n, world in
+                if let s = n.shape, let mesh = MeshMath.mesh(for: s) { points += mesh.transformed(by: world).positions }
+            }
+            let bounds = try #require(MeshMath.box(around: points))
             let wingBox = try #require(layout.wingBounds[wing])
-            #expect(abs(bounds.center.x - wingBox.center.x) < 0.5 && abs(bounds.size.x - wingBox.size.x) < 0.6,
-                    "\(wing.rawValue)'s proxy stands where the wing does")
+            let other = try #require(layout.wings.first { $0 != wing })
+            // It starts where the stand-in starts and is as long as the longest stand-in; beside a narrow
+            // wing the stand-in itself is shorter and the stage veils the rest.
+            let standIn = try #require(ShotPlanner.standIn(beside: other, layout: layout))
+            let near = standIn.isTrailing ? standIn.box.center.x - standIn.box.size.x / 2 : standIn.box.center.x + standIn.box.size.x / 2
+            let drawnNear = standIn.isTrailing ? bounds.center.x - bounds.size.x / 2 : bounds.center.x + bounds.size.x / 2
+            // (Within the width of an eaves beam: the wing's box is measured to its outermost edge.)
+            #expect(abs(drawnNear - near) < 0.15 && abs(bounds.size.x - ShotPlanner.standInLength) < 0.2,
+                    "\(wing.rawValue)'s proxy stands where the near end of the wing does")
+            #expect(bounds.size.x >= standIn.box.size.x - 0.05)
+            #expect(abs(bounds.size.z - wingBox.size.z) < 0.6 && bounds.size.y > wingBox.size.y - 1.6)
         }
         let panels = GhostOrchidEnvelope.facadePanels()
         #expect(panels.map(\.role) == [.facade(left: true), .facade(left: false)])

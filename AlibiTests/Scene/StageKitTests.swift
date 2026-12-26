@@ -132,6 +132,8 @@ import Testing
         var s = SceneSnapshot()
         #expect(ShotPlanner.activeWing(for: s, layout: l) == KitFixtures.front)
         s.wing = KitFixtures.back
+        #expect(ShotPlanner.activeWing(for: s, layout: l) == KitFixtures.front, "the title shows the first wing alone (decision D37)")
+        s.focus = .overview
         #expect(ShotPlanner.activeWing(for: s, layout: l) == KitFixtures.back)
         s.focus = .room(RoomID("hall"))
         #expect(ShotPlanner.activeWing(for: s, layout: l) == KitFixtures.front)

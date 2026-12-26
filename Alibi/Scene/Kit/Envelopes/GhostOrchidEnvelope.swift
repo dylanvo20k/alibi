@@ -1,8 +1,13 @@
 // Scene/Kit/Envelopes/GhostOrchidEnvelope.swift
 // Thornfield Botanic Garden's envelope (PLAN-GAME 4.2): the ribbed glass arches stepping down over the Palm
 // House, the Orchid Room and the Gallery, the boiler chimney, the lodge's slate roof and stacks, the glazed link
-// between the wings, a gravel path with two clipped bays, a proxy per wing that keeps each wing's own silhouette,
-// and the two façade panels. Owned by DIO-orchid. World coordinates; the wings are those of `GhostOrchidDiorama`.
+// between the wings, a gravel path with two clipped bays, a proxy per wing, and the two façade panels. Owned by
+// DIO-orchid. World coordinates; the wings are those of `GhostOrchidDiorama`.
+//
+// Wide shots (decision D37): each wing has a plinth of its own, under the wing and the link, which the stage
+// shows in place of the one under both; a proxy is only the near end of its wing, the short stand-in an overview
+// shows beside the other wing before it fades into the night; and while the glasshouse stands alone (the title,
+// case select) a rail closes the end of the link where the lodge would be.
 import Foundation
 import simd
 
@@ -49,8 +54,12 @@ enum GhostOrchidEnvelope {
         }
     }
 
+    /// The plinth's title, as the diorama's spec gives it (each wing's own plinth carries it too).
+    static let plinthTitle = "Thornfield Garden"
+
     static func envelope() -> DioramaEnvelope {
-        DioramaEnvelope(nodes: sharedNodes(), facade: [],
+        let wings = [GhostOrchidDiorama.glasshouseShape, GhostOrchidDiorama.lodgeShape]
+        return DioramaEnvelope(nodes: sharedNodes() + wings.map(plinth(under:)) + [linkEnd()], facade: [],
                         proxies: [GhostOrchidDiorama.glasshouseID: glasshouseProxy(), GhostOrchidDiorama.lodgeID: lodgeProxy()],
                         wingNodes: [GhostOrchidDiorama.glasshouseID: glasshouseNodes(),
                                     GhostOrchidDiorama.lodgeID: lodgeNodes()])
@@ -203,34 +212,95 @@ enum GhostOrchidEnvelope {
         return b.nodes(prefix: "building.grounds")
     }
 
-    // MARK: Proxies (inactive wing): three meshes each, the wing's own silhouette
+    // MARK: A plinth for each wing, and the end of the link (decision D37)
 
+    /// The wing's own plinth: under the wing and the link, with the title across its front. The stage shows it
+    /// while the wing is the one drawn in full, so no plinth runs on under a wing that is not drawn.
+    static func plinth(under wing: WingSpec) -> NodeSpec {
+        let x0 = wing.origin.x, x1 = wing.origin.x + wing.width
+        let isLeft = (x0 + x1) / 2 < (link.x0 + link.x1) / 2
+        let lo = isLeft ? x0 : link.x0, hi = isLeft ? link.x1 : x1
+        let slab = WingSpec(id: wing.id, title: wing.title, origin: [lo, wing.origin.y, wing.origin.z],
+                            columnWidths: [hi - lo], storeys: 1, rooms: [])
+        let nowhere = RoomID("")
+        let alone = DioramaSpec(caseID: "", plinthTitle: plinthTitle, theme: .glasshouse, envelope: DioramaEnvelope(),
+                                wings: [slab], figures: [], evidence: [],
+                                prize: PrizeSpec(name: "", parts: Parts(), homeRoom: nowhere, home: .zero,
+                                                 hidingRoom: nowhere, hiddenIn: ""),
+                                briefingRoom: nowhere)
+        // Named under the wing's plinth, so nothing takes its parts for the plinth under both wings.
+        let name = ShotPlanner.wingPlinthName(wing.id)
+        return NodeSpec(name: name, children: DioramaBuilder.plinth(alone).map { part in
+            var part = part
+            part.name = name + part.name.dropFirst("plinth".count)
+            return part
+        })
+    }
+
+    /// Drawn only while the glasshouse stands alone: a rail across the lodge end of the link, like the rails
+    /// along its sides, so the walkway ends as a balcony over the garden and not in mid-air.
+    static func linkEnd() -> NodeSpec {
+        var b = Parts()
+        let k = link, x = k.x1 - 0.02
+        b.block(from: [x - 0.025, k.floor + 0.95, k.z0], to: [x + 0.025, k.floor + 1.0, k.z1], P.trim, bevel: 0)
+        for z in stride(from: k.z0 + 0.2, through: k.z1 - 0.2, by: 0.2) {
+            b.block(from: [x - 0.012, k.floor, z - 0.012], to: [x + 0.012, k.floor + 0.95, z + 0.012], P.trim, bevel: 0)
+        }
+        return NodeSpec(name: ShotPlanner.aloneNamePrefix + "link", children: b.nodes(prefix: "building.link.end"))
+    }
+
+    // MARK: Proxies (inactive wing): three meshes each, the near end of the wing
+
+    /// How far a proxy reaches from its wing's end wall. The stand-in is measured from the wing's outermost
+    /// edge there (the eaves beam of the glasshouse, the lodge's roof), which stands out a little further.
+    static func reach(beyond overhang: Float) -> Float { ShotPlanner.standInLength - overhang }
+
+    /// The glasshouse seen from the lodge (decision D37): the lodge end of the Gallery, its wall and the
+    /// springing of its arch. The stage veils its far end.
     static func glasshouseProxy() -> [NodeSpec] {
         var p = Parts()
         let ground = -RoomBuilder.slabThickness
-        p.block(from: [palmArch.x0, ground, back], to: [galleryArch.x1, eaves, front], P.wall, bevel: 0.04)
-        p.block(from: [chimney.x0, ground, chimney.z0], to: [chimney.x1, chimney.top, back], P.wall, bevel: 0.02)
-        for arch in arches {
-            let solid = MeshMath.extrude(outline: arch.points(12), depth: front - back)
-            p.add(solid, P.trim, at: [0, 0, (front + back) / 2])
+        let arch = galleryArch
+        let x1 = arch.x1, x0 = x1 - reach(beyond: 0.09)
+        p.block(from: [x0, ground, back], to: [x1, eaves, front], P.wall, bevel: 0)
+        // The arch from its springing at the end wall up to where the stand-in stops.
+        func height(_ x: Float) -> Float {
+            let u = (x - arch.centre) / arch.halfSpan
+            return eaves + arch.rise * max(1 - u * u, 0).squareRoot()
         }
-        windows(&p, rooms: [(-10.25, 3, 4.0), (-10.25, 0, 4.0), (-6.05, 3, 3.9), (-2.2, 3, 3.3), (-4.25, 0, 7.4)])
+        var outline: [SIMD2<Float>] = [[x0, eaves], [x1, eaves]]
+        for k in 1...6 {
+            let x = x1 + (x0 - x1) * Float(k) / 6
+            outline.append([x, height(x)])
+        }
+        p.add(MeshMath.extrude(outline: outline, depth: front - back), P.trim, at: [0, 0, (front + back) / 2])
+        // Lit windows only if the part drawn in full has room for one. The glasshouse is only ever seen from
+        // the lodge, which is narrow: the stand-in beside it is a sliver, all of it within a window's width of
+        // its fade, and a lamp there would be cut off as it lit.
+        let nearEdge = x1 + 0.09, lodgeEdge = lodge.x0 - lodge.overhang - 0.02
+        let lodgeWidth = lodge.x1 - lodge.x0 + 2 * (lodge.overhang + 0.02)
+        let drawnInFull = ShotPlanner.standInLength(beside: lodgeWidth, gap: lodgeEdge - nearEdge) * (1 - ShotPlanner.standInFade)
+        if drawnInFull >= 0.45 { windows(&p, rooms: [(x1 - 0.22, 3, 0.58), (x1 - 0.22, 0, 0.58)]) }
         return p.nodes(prefix: "wingProxy.glasshouse.shape", castsShadow: false)
     }
 
+    /// The lodge seen from the glasshouse (decision D37): its near end, the wall, the roof and a lit window on
+    /// each storey. The stage veils its far end.
     static func lodgeProxy() -> [NodeSpec] {
         var p = Parts()
         let l = lodge, ground = -RoomBuilder.slabThickness
-        p.block(from: [l.x0, ground, back], to: [l.x1, eaves, front], P.wall, bevel: 0.04)
-        for x in lodgeStacks { p.block(from: [x - 0.25, eaves + 0.6, -0.25], to: [x + 0.25, 7.2, 0.25], P.wall, bevel: 0.02) }
+        let x0 = l.x0, x1 = x0 + reach(beyond: l.overhang)
+        p.block(from: [x0, ground, back], to: [x1, eaves, front], P.wall, bevel: 0)
         let roof = MeshMath.extrude(outline: [[back - l.overhang, eaves], [front, eaves], [0, eaves + l.rise]],
-                                    depth: l.x1 - l.x0 + 2 * l.overhang)
-        p.add(roof, P.trim, at: [(l.x0 + l.x1) / 2, 0, 0], rotation: MeshMath.rotation(yaw: -90))
-        windows(&p, rooms: [(3.04, 0, 3.7), (6.66, 0, 3.1), (4.7, 3, 7.0)])
+                                    depth: x1 - x0 + l.overhang)
+        p.add(roof, P.trim, at: [(x0 - l.overhang + x1) / 2, 0, 0], rotation: MeshMath.rotation(yaw: -90))
+        windows(&p, rooms: [(x0 + 0.2, 3, 0.58), (x0 + 0.2, 0, 0.58)])
         return p.nodes(prefix: "wingProxy.lodge.shape", castsShadow: false)
     }
 
-    /// A lit window on the proxy's front face for each room (centre x, floor y, interior width).
+    /// A lit window on the proxy's front face for each room (centre x, floor y, interior width). A proxy's are
+    /// narrow and by the corner, in the near half of the stand-in, which is drawn in full: a lamp in the half
+    /// that fades would outshine the wall round it.
     static func windows(_ p: inout Parts, rooms: [(Float, Float, Float)]) {
         for (x, floor, w) in rooms {
             p.box([min(w * 0.45, 1.6), 1.1, 0.02], P.glow, at: [x, floor + 1.0, front + 0.012], bevel: 0)

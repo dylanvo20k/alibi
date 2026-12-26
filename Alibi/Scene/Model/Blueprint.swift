@@ -19,6 +19,15 @@ enum PaletteTheme: String, CaseIterable, Codable, Sendable {
     case observatory, sleeper, theatre, glasshouse, auction, lighthouse, cabinet
 }
 
+/// The sky a theme stands under (decision D36): clear has stars and a moon; a storm has low cloud and rain,
+/// and neither. The moonlight is the same light in both.
+enum SkyKind: String, CaseIterable, Sendable { case clear, storm }
+
+extension PaletteTheme {
+    /// Gull Rock Light stands in a storm; every other night is clear.
+    var sky: SkyKind { self == .lighthouse ? .storm : .clear }
+}
+
 struct MaterialSpec: Hashable, Sendable {
     enum Finish: String, Sendable { case matte, metal, glass, velvet, emissive, unlit }
     var color: PaletteColor

@@ -99,6 +99,18 @@ enum Palette {
         return h < 0 ? h + 360 : h
     }
 
+    // MARK: Storm cloud (decision D36)
+
+    /// How far each band of storm cloud is lifted from the theme's night towards its moonlight, lowest band
+    /// first: the cloud is lightest near the horizon and sinks into the night as it climbs.
+    static let cloudLift: [Float] = [0.17, 0.12, 0.08]
+
+    /// sRGB components in 0...1 of one band of storm cloud, in the theme's night colours.
+    static func cloud(band: Int, theme: PaletteTheme) -> SIMD3<Float> {
+        let lift = cloudLift[min(max(band, 0), cloudLift.count - 1)]
+        return simd_mix(rgb(.night, theme: theme), rgb(.moon, theme: theme), SIMD3(repeating: lift))
+    }
+
     // MARK: Material table (PLAN-3D 3.2 rule 7; PLAN-GAME 4.5: at most 20 used by one blueprint)
 
     static let floor = MaterialSpec(color: .slateDeep, finish: .matte)

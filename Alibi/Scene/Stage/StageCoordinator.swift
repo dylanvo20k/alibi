@@ -165,11 +165,8 @@ import simd
                 return ShotPlanner.shot(for: .suspect(a), layout: layout, aspect: aspect, covered: covered, wing: wing)
             }
         case .reveal(.restored):
-            if let c = snapshot.culprit, let box = layout.suspects[c] {
-                let caseBox = ShotPlanner.grown(layout.prizeHome, toAtLeast: [2.4, 2.4, 2.4], keepFloor: true)
-                return ShotPlanner.frame([caseBox, box], yaw: 0, pitch: ShotPlanner.radians(10), fov: 32,
-                                         aspect: aspect, covered: covered)
-            }
+            // The home and the culprit together from the same room or adjoining ones; else the home room alone.
+            return ShotPlanner.restored(culprit: snapshot.culprit, layout: layout, aspect: aspect, covered: covered, wing: wing)
         default:
             break
         }
@@ -264,32 +261,28 @@ import simd
 
     // MARK: Moon
 
-    private lazy var moon: Entity? = realized.root.findEntity(named: Sky.moonName)
+    /// The disc, under a clear sky. A storm has none (decision D36): `Effects` takes it out with the stars.
+    private lazy var moon: Entity? = blueprint.theme.sky == .clear ? realized.root.findEntity(named: Sky.moonName) : nil
     /// 1 while the title holds the moon beside the wordmark, 0 while it hangs at rest; eased between.
     private var moonOnTitle: Float?
-    /// The moon's place on the title, worked out once per framing (it reads the model's outline).
-    private var moonSpot: (shot: CameraShot, size: SIMD2<Float>, covered: ShotPlanner.Covered, spot: Sky.MoonSpot)?
+    /// The moon's place on the title, worked out once per framing (it reads the model's outline); `spot` is nil
+    /// where the title has no place for a whole disc.
+    private var moonSpot: (shot: CameraShot, size: SIMD2<Float>, covered: ShotPlanner.Covered, spot: Sky.MoonSpot?)?
     /// The model's geometry for that, kept only while the title shows.
     private var moonOutline: Sky.Outline?
+    /// 1 while the disc is drawn, 0 while it is not; eased between, so it never pops.
+    private var moonShown: Float?
+    /// Whether the settled framing draws the disc, worked out once per framing.
+    private var moonDrawn: (shot: CameraShot, size: SIMD2<Float>, onTitle: Bool, spot: Sky.MoonSpot?, drawn: Bool)?
 
     /// On the title the moon keeps its place on screen, clear of the wordmark and in open sky, whatever the
-    /// framing and the camera's drift (decision D21). Every other shot sees it at rest in the sky.
+    /// framing and the camera's drift (decision D21). Every other shot sees it at rest in the sky. Wherever it
+    /// is, it is drawn whole or not at all (decision D36): not on a title with no place for the whole disc, and
+    /// not in a shot whose edge would cut it.
     private func placeMoon(dt: Double) {
         guard let moon, let snapshot, let shot = camera.rendered, viewSize.x > 1, viewSize.y > 1 else { return }
         let onTitle = snapshot.focus == .title
-        let target: Float = onTitle ? 1 : 0
-        var weight = moonOnTitle ?? target
-        if weight == target, target == 0, moonOnTitle != nil {
-            moonOutline = nil
-            return
-        }
-        if options.frozen || options.reduceMotion {
-            weight = target
-        } else {
-            weight += (target - weight) * Float(min(dt / 0.18, 1))
-            if abs(weight - target) < 0.002 { weight = target }
-        }
-        moonOnTitle = weight
+        let sudden = options.frozen || options.reduceMotion
         // The spot follows the title's settled framing, not the drift, and is kept while the title leaves.
         let settled = camera.destination
         if onTitle, moonSpot?.shot != settled || moonSpot?.size != viewSize || moonSpot?.covered != options.covered {
@@ -299,8 +292,48 @@ import simd
             moonSpot = (settled, viewSize, options.covered,
                         Sky.titleMoonSpot(viewSize: viewSize, covered: options.covered, skyline: skyline))
         }
-        let spot = moonSpot?.spot ?? Sky.titleMoonSpot(viewSize: viewSize, covered: options.covered)
-        let pose = Sky.moonPose(title: weight, spot: spot, shot: shot, viewSize: viewSize)
+        let spot = onTitle ? moonSpot?.spot : nil
+
+        // Drawn or not, by the settled framing.
+        if moonDrawn?.shot != settled || moonDrawn?.size != viewSize || moonDrawn?.onTitle != onTitle || moonDrawn?.spot != spot {
+            moonDrawn = (settled, viewSize, onTitle, spot,
+                         Sky.drawsMoon(blueprint.theme.sky, onTitle: onTitle, spot: spot, shot: settled, viewSize: viewSize))
+        }
+        let visible: Float = moonDrawn?.drawn == true ? 1 : 0
+        var shown = moonShown ?? visible
+        if sudden {
+            shown = visible
+        } else {
+            shown += (visible - shown) * Float(min(dt / 0.12, 1))
+            if abs(shown - visible) < 0.01 { shown = visible }
+        }
+        if shown != moonShown || moon.isEnabled != (shown > 0) {
+            moonShown = shown
+            moon.isEnabled = shown > 0
+            if shown > 0, shown < 1 {
+                moon.components.set(OpacityComponent(opacity: shown))
+            } else {
+                moon.components.remove(OpacityComponent.self)
+            }
+        }
+
+        // A title with no place for the disc leaves it at rest, out of sight.
+        let target: Float = onTitle && spot != nil ? 1 : 0
+        var weight = moonOnTitle ?? target
+        if weight == target, target == 0, moonOnTitle != nil {
+            if !onTitle { moonOutline = nil }
+            return
+        }
+        if sudden {
+            weight = target
+        } else {
+            weight += (target - weight) * Float(min(dt / 0.18, 1))
+            if abs(weight - target) < 0.002 { weight = target }
+        }
+        moonOnTitle = weight
+        // Leaving the title, the disc eases home from the place it held there.
+        let place = spot ?? moonSpot?.spot
+        let pose = place.map { Sky.moonPose(title: weight, spot: $0, shot: shot, viewSize: viewSize) } ?? .rest
         moon.transform = Transform(scale: SIMD3(repeating: pose.scale), rotation: pose.rotation, translation: pose.position)
     }
 

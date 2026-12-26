@@ -4,7 +4,8 @@ import RealityKit
 import UIKit
 import simd
 
-/// Evidence glints and tags, the examine lift, the presented prop, the prize reveal and particles.
+/// Evidence glints and tags, the examine lift, the presented prop, the prize reveal and particles; and the
+/// storm's sky (decision D36): cloud in place of the stars and the moon.
 /// At most three particle emitters exist: burst (caught beat and prize), sweat, dust. Lids, drawers and doors,
 /// the hiding place's included, belong to `OpeningsPlugin`.
 @MainActor final class Effects {
@@ -42,6 +43,7 @@ import simd
         scene.prize?.isEnabled = false
         buildGlints()
         buildParticles()
+        buildSky()
     }
 
     // MARK: Evidence
@@ -259,6 +261,70 @@ import simd
             d.isEmitting = on && !frozen
             dust.components.set(d)
         }
+    }
+
+    // MARK: Sky (decision D36)
+
+    /// The storm's cloud: every band in one mesh, so the whole sky is one draw. Nil under a clear sky.
+    private(set) var cloud: Entity?
+
+    /// A theme chooses its sky. Clear: the stars and the moon the blueprint carries, untouched. Storm: neither
+    /// is drawn, and low bands of cloud hang in their place, unlit, in the theme's night colours. The cloud
+    /// lives under the sky node, outside the diorama, so the turntable never spins it. It takes the place of
+    /// two draws (the stars, the disc) with one.
+    private func buildSky() {
+        guard scene.theme.sky == .storm, let sky = scene.root.findEntity(named: Sky.skyName) else { return }
+        sky.findEntity(named: Sky.starsName)?.isEnabled = false
+        sky.findEntity(named: Sky.moonName)?.isEnabled = false
+        // One mesh for all the bands; each band's vertices point at its own colour in a strip of swatches.
+        let bands = Sky.cloudMeshes()
+        var positions: [SIMD3<Float>] = [], normals: [SIMD3<Float>] = [], swatches: [SIMD2<Float>] = []
+        var indices: [UInt32] = []
+        for (index, band) in bands.enumerated() {
+            let base = UInt32(positions.count)
+            positions += band.positions
+            normals += band.normals
+            swatches += [SIMD2<Float>](repeating: [(Float(index) + 0.5) / Float(bands.count), 0.5], count: band.positions.count)
+            indices += band.indices.map { $0 + base }
+        }
+        var descriptor = MeshDescriptor(name: Sky.cloudName)
+        descriptor.positions = MeshBuffers.Positions(positions)
+        descriptor.normals = MeshBuffers.Normals(normals)
+        descriptor.textureCoordinates = MeshBuffers.TextureCoordinates(swatches)
+        descriptor.primitives = .triangles(indices)
+        guard let mesh = try? MeshResource.generate(from: [descriptor]) else { return }
+        // Not tone mapped: the cloud is drawn in exactly the palette's colours, like the night behind it.
+        var material = UnlitMaterial(applyPostProcessToneMap: false)
+        let tones = bands.indices.map { Palette.cloud(band: $0, theme: scene.theme) }
+        if let image = Self.swatches(tones),
+           let texture = try? TextureResource(image: image, options: .init(semantic: .color, mipmapsMode: .none)) {
+            material.color = .init(tint: .white, texture: .init(texture))
+        } else {
+            // No texture: every band in the middle one's colour.
+            let tone = tones[tones.count / 2]
+            material.color = .init(tint: UIColor(red: CGFloat(tone.x), green: CGFloat(tone.y), blue: CGFloat(tone.z), alpha: 1))
+        }
+        let cloud = Entity()
+        cloud.name = Sky.cloudName
+        cloud.components.set(ModelComponent(mesh: mesh, materials: [material]))
+        cloud.components.set(DynamicLightShadowComponent(castsShadow: false))
+        sky.addChild(cloud)
+        self.cloud = cloud
+    }
+
+    /// A strip of flat sRGB swatches, one per colour, left to right (drawn at launch, no image file).
+    static func swatches(_ colours: [SIMD3<Float>], side: Int = 8) -> CGImage? {
+        guard !colours.isEmpty else { return nil }
+        let space = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        guard let context = CGContext(data: nil, width: side * colours.count, height: side, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        for (index, c) in colours.enumerated() {
+            let components = [CGFloat(c.x), CGFloat(c.y), CGFloat(c.z), 1]
+            guard let colour = CGColor(colorSpace: space, components: components) else { return nil }
+            context.setFillColor(colour)
+            context.fill(CGRect(x: index * side, y: 0, width: side, height: side))
+        }
+        return context.makeImage()
     }
 
     // MARK: Per frame

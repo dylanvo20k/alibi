@@ -676,8 +676,10 @@ enum FairweatherCupProps {
 
     // MARK: Kitchen
 
-    /// The range against a back wall at z 0: a black iron stove on a stone hearth with a grey hot plate, a fire
-    /// showing at its door, a kettle, and the flue up to `ceiling`. The hot plate is at `rangeTop`.
+    /// The range against a back wall at z 0: a black iron stove on a stone hearth with a grey hot plate, its
+    /// barred firebox door shut, a kettle, and the flue up to `ceiling`. The hot plate is at `rangeTop`. No glow
+    /// at the door: it was a draw of its own for a patch that the engineer, who stands at the range, hides in
+    /// the overview.
     static let rangeTop: Float = 0.86
     static let rangeFlueX: Float = -0.22
     static func range(ceiling: Float) -> Parts {
@@ -686,9 +688,8 @@ enum FairweatherCupProps {
         p.box([w + 0.2, 0.05, d + 0.3], P.trim, at: [0, 0.025, d / 2 + 0.08], bevel: 0.012)
         p.box([w, rangeTop - 0.1, d], P.floor, at: [0, 0.05 + (rangeTop - 0.1) / 2, d / 2], bevel: 0.02)
         p.box([w + 0.06, 0.05, d + 0.05], P.trim, at: [0, rangeTop - 0.025, d / 2 + 0.01], bevel: 0.012)
-        // The firebox door with the fire behind its bars, the oven door, the rail.
+        // The firebox door behind its bars, the oven door, the rail.
         p.box([0.34, 0.26, 0.02], P.trim, at: [-0.28, 0.52, d + 0.01], bevel: 0.006)
-        p.box([0.26, 0.14, 0.012], P.glow, at: [-0.28, 0.5, d + 0.022], bevel: 0)
         for k in 0..<4 { p.box([0.016, 0.16, 0.016], P.floor, at: [-0.37 + Float(k) * 0.06, 0.5, d + 0.03], bevel: 0) }
         p.box([0.42, 0.4, 0.02], P.trim, at: [0.24, 0.46, d + 0.01], bevel: 0.006)
         p.rod(from: [0.08, 0.6, d + 0.05], to: [0.4, 0.6, d + 0.05], radius: 0.012, P.floor, segments: 5)
@@ -776,17 +777,18 @@ enum FairweatherCupProps {
     }
 
     /// The oilskin's pocket (the moving part), in the coat's space, closed: a patch of the same blue with a
-    /// buttoned flap, piped in grey.
+    /// buttoned flap, its piping and button standing proud of it. One material, so the pocket is one draw; the
+    /// piping reads by its relief, not by a colour of its own.
     static func oilskinPocketFlap() -> Parts {
         var p = Parts()
         let (px0, px1) = oilskinPocketX, (py0, py1) = oilskinPocketY, z1 = oilskinFront
         p.block(from: [px0, py0, z1 - 0.015], to: [px1, py1, z1 + 0.02], P.velvet, bevel: 0)
         p.block(from: [px0 - 0.01, py1 - 0.1, z1 + 0.02], to: [px1 + 0.01, py1 + 0.01, z1 + 0.034], P.velvet, bevel: 0)
-        // Grey piping round the patch and under the flap, and its button, so the pocket reads on the coat.
-        p.box([0.04, 0.04, 0.016], P.trim, at: [(px0 + px1) / 2, py1 - 0.05, z1 + 0.042], bevel: 0)
-        p.block(from: [px0 - 0.01, py1 - 0.112, z1 + 0.02], to: [px1 + 0.01, py1 - 0.1, z1 + 0.036], P.trim, bevel: 0)
-        for x in [px0, px1 - 0.012] { p.block(from: [x, py0, z1 + 0.02], to: [x + 0.012, py1 - 0.112, z1 + 0.026], P.trim, bevel: 0) }
-        p.block(from: [px0, py0, z1 + 0.02], to: [px1, py0 + 0.012, z1 + 0.026], P.trim, bevel: 0)
+        // Piping round the patch and under the flap, and its button, so the pocket reads on the coat.
+        p.box([0.04, 0.04, 0.016], P.velvet, at: [(px0 + px1) / 2, py1 - 0.05, z1 + 0.042], bevel: 0)
+        p.block(from: [px0 - 0.01, py1 - 0.112, z1 + 0.02], to: [px1 + 0.01, py1 - 0.1, z1 + 0.036], P.velvet, bevel: 0)
+        for x in [px0, px1 - 0.012] { p.block(from: [x, py0, z1 + 0.02], to: [x + 0.012, py1 - 0.112, z1 + 0.026], P.velvet, bevel: 0) }
+        p.block(from: [px0, py0, z1 + 0.02], to: [px1, py0 + 0.012, z1 + 0.026], P.velvet, bevel: 0)
         return p
     }
 
