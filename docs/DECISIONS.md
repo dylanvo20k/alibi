@@ -39,15 +39,18 @@ Status on 2026-12-25, after the first round of work on this list.
 - [x] Campaign-wide rewards and Next Case count playable cases (D28).
 - [x] Case select at the largest text sizes keeps its action in view (D27). Open from it: the stage still
       frames the diorama for the ordinary 28%.
-- [ ] **P1: on a phone, More > Restart Case never asks, and the case panel is gone until the app is
-      relaunched.** Found by the repaired tap-through tests; `testNavigation` fails on it.
-- [ ] The tap-through UI test suite (`PlaythroughUITests`): four scenarios run again, three pass (D31); the
-      other seven have not been run yet.
-- [ ] Live replies: the prompt's own "Detective: ..." line sometimes appears in the middle of a reply (four
-      of thirteen replies in a live play of case 5), and a model reply sometimes adds a sentence that
-      contradicts the admission before it.
-- [ ] On an iPhone 16 Pro Max the first tap on the question field brought no keyboard straight after a
-      suspect was chosen in the scene (seen by the UI tests only; not yet tried by hand).
+- [x] More > Restart Case asks on whichever sheet is on top, and a case panel the system takes down comes
+      back by itself. Pause chosen behind the accusation sheet opens too.
+- [x] The tap-through UI test suite (`PlaythroughUITests`, D31): all fourteen scenarios pass on an iPhone 16
+      Pro Max; the navigation and restart scenarios also on the Duo outer display and an iPhone 17e.
+- [x] The first tap on the question field always brings the keyboard (the whole field takes the tap).
+- [x] A live reply that carries the prompt's own line is rejected as an echo.
+- [ ] Live replies: a model reply sometimes adds a sentence that contradicts the admission before it, or
+      invents an event (D44).
+- [ ] On the Duo's outer display the panel at middle height, and the accusation sheet, cover the More
+      button, so Pause and Restart Case are out of reach while someone is being questioned (D46).
+- [ ] Case Briefing chosen behind the accusation sheet leaves the accusation marked open (D47; seen in the
+      code, not yet tried).
 - [ ] In-case panel and chat visual pass, including the largest text sizes.
 - [ ] Scene framing pass over every case: two-wing wide shots (D37), the moon cut by the screen edge on the
       lighthouse title (D36), the last reveal beat when home and culprit are far apart, close-ups and the
@@ -76,7 +79,9 @@ These need the owner and are not decided here.
    opening and nothing new can be installed on it until this is done.
 2. A ten-minute hands-on check on the iPhone Duo once a fresh build is on it: turn it to landscape on the
    outer and the inner display (R1); switch on Ask Out Loud and ask a question aloud (R2); fold and unfold
-   on the title; drag a notebook card across the fold. Report anything that looks wrong.
+   on the title; drag a notebook card across the fold; on the inner display choose More > Pause and More >
+   Restart Case with someone being questioned (the simulator cannot be unfolded, so that display has only
+   been checked with the layout forced). Report anything that looks wrong.
 3. Confirm live suspects answer on the iPhone Duo with the game category set (spike S1, `docs/RELEASE.md`
    section 4), and the gate check: Apple Intelligence off, open Alibi, back on.
 4. Enrol in the Apple Developer Program and set the team in `Config/Local.xcconfig`.
@@ -324,3 +329,23 @@ it"). Extends the rule of PLAN section 1: the engine owns the truth.
 **D45. Start order for the open work**, two at a time (D40): the scene pass, then case 7's diorama, in one
 lane; in the other the live-reply work, case 8's content, the in-case panel and VoiceOver pass, then the
 views for pieces once case 7 can be played.
+
+### 2026-12-26, the Restart Case fix
+
+Accepted: the Restart Case fix with its audit of fourteen presentations, the case-select framing at the
+largest text sizes, the prompt-echo rule, the question field's tap target, and the rest of the tap-through
+suite. The accusation sheet is now one of the three places a front sheet may be raised from; exactly one is
+active at a time.
+
+**D46. Pause is never more than one step away.** In compact layouts, whenever the case panel stands above
+its lowest height or the accusation sheet is up, the sheet's own header carries a Pause button that opens
+the pause menu (Restart Case, Settings and Save and Exit are in it). The toolbar keeps its More menu.
+Reason: on the Duo's outer display the toolbar is a strip down the edge and a sheet at middle height covers
+its last button; at full height a sheet covers the whole toolbar on every phone.
+
+**D47. Opening the briefing puts the accusation away.** Choosing Case Briefing while the accusation sheet
+is up closes the sheet and keeps what was chosen in it, so Accuse opens it again as it was. Reason: the
+briefing and an open accusation cannot both be on screen, and the store was left saying they were.
+
+A debug-only sheet (the voice settings demo) hangs on the app's root in the way that caused the Restart
+Case defect. It is moved behind the same front-sheet rule with the panel pass; players never see it.
