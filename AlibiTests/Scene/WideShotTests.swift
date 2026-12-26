@@ -517,7 +517,9 @@ enum ShotPlannerAsItWas {
                 meshes += 1
                 points += mesh.transformed(by: world).positions
             }
-            #expect(meshes == 3, "walls, roof and lit windows")
+            // Walls, roof, and lit windows where the part drawn in full has room for one (see below).
+            let drawnInFull = standIn.box.size.x * (1 - ShotPlanner.standInFade)
+            #expect(meshes == (drawnInFull >= 0.45 ? 3 : 2), "\(id) \(wing.rawValue): \(meshes) meshes for \(drawnInFull) m drawn in full")
             let drawn = try #require(MeshMath.box(around: points))
             // From the wing's near end, as long as the longest stand-in; the stand-in itself may be shorter.
             let near = standIn.isTrailing ? standIn.box.center.x - standIn.box.size.x / 2 : standIn.box.center.x + standIn.box.size.x / 2
@@ -529,9 +531,14 @@ enum ShotPlannerAsItWas {
             // A lit window in the part that is drawn in full or nearly so.
             // Its lit window stands in the near half, which the longest stand-in draws in full: a lamp is never
             // left shining in the part that fades.
+            // Beside a narrow wing the stand-in is too short for a window, and the proxy has none.
+            guard drawnInFull >= 0.45 else {
+                #expect(!proxy.children.contains { $0.material == Palette.glow }, "\(id) \(wing.rawValue): a lamp where there is no room for it")
+                continue
+            }
             let glow = try #require(proxy.children.first { $0.material == Palette.glow }.flatMap { $0.shape }.flatMap(MeshMath.mesh(for:)))
             let lit = try #require(MeshMath.box(around: glow.positions))
-            let solid = ShotPlanner.standInLength * (1 - ShotPlanner.standInFade)
+            let solid = standIn.box.size.x * (1 - ShotPlanner.standInFade)
             if standIn.isTrailing {
                 #expect(lit.center.x - lit.size.x / 2 >= near && lit.center.x + lit.size.x / 2 <= near + solid, "\(id) \(wing.rawValue): the window runs to \(lit.center.x + lit.size.x / 2 - near) m")
             } else {

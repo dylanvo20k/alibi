@@ -64,7 +64,8 @@ struct PlayableDioramasUnchangedTests {
         "prompt-book": Record(stats: [212, 145, 40402, 17, 10, 2], fingerprint: 4388221719114052419),
         // Cases 4 and 5 were recorded again when wide shots of two wings changed (D37): each wing has a plinth
         // of its own, a proxy is only the near end of its wing, and the Orchid's link has a rail for its end.
-        "ghost-orchid": Record(stats: [288, 200, 63282, 19, 12, 2], fingerprint: 17721547898561273053),
+        // (The glasshouse's proxy has no lit window: beside the narrow lodge there is no room to draw one.)
+        "ghost-orchid": Record(stats: [287, 199, 63258, 19, 12, 2], fingerprint: 2465810562877477387),
         "wren-chart": Record(stats: [330, 227, 56898, 18, 14, 2], fingerprint: 8319980952970985141),
         // Case 6 was recorded again when three of its draws were merged away: the oilskin's pocket is one
         // material, the tower's façade panel has openings where it had glowing panes, and the range has no

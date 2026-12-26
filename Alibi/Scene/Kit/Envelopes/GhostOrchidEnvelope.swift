@@ -255,8 +255,8 @@ enum GhostOrchidEnvelope {
     /// edge there (the eaves beam of the glasshouse, the lodge's roof), which stands out a little further.
     static func reach(beyond overhang: Float) -> Float { ShotPlanner.standInLength - overhang }
 
-    /// The glasshouse seen from the lodge (decision D37): the lodge end of the Gallery, its wall, the springing
-    /// of its arch and a lit window on each storey. The stage veils its far end.
+    /// The glasshouse seen from the lodge (decision D37): the lodge end of the Gallery, its wall and the
+    /// springing of its arch. The stage veils its far end.
     static func glasshouseProxy() -> [NodeSpec] {
         var p = Parts()
         let ground = -RoomBuilder.slabThickness
@@ -274,7 +274,13 @@ enum GhostOrchidEnvelope {
             outline.append([x, height(x)])
         }
         p.add(MeshMath.extrude(outline: outline, depth: front - back), P.trim, at: [0, 0, (front + back) / 2])
-        windows(&p, rooms: [(x1 - 0.22, 3, 0.58), (x1 - 0.22, 0, 0.58)])
+        // Lit windows only if the part drawn in full has room for one. The glasshouse is only ever seen from
+        // the lodge, which is narrow: the stand-in beside it is a sliver, all of it within a window's width of
+        // its fade, and a lamp there would be cut off as it lit.
+        let nearEdge = x1 + 0.09, lodgeEdge = lodge.x0 - lodge.overhang - 0.02
+        let lodgeWidth = lodge.x1 - lodge.x0 + 2 * (lodge.overhang + 0.02)
+        let drawnInFull = ShotPlanner.standInLength(beside: lodgeWidth, gap: lodgeEdge - nearEdge) * (1 - ShotPlanner.standInFade)
+        if drawnInFull >= 0.45 { windows(&p, rooms: [(x1 - 0.22, 3, 0.58), (x1 - 0.22, 0, 0.58)]) }
         return p.nodes(prefix: "wingProxy.glasshouse.shape", castsShadow: false)
     }
 

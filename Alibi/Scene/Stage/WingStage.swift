@@ -110,8 +110,16 @@ import simd
         let drawn = proxy.visualBounds(relativeTo: scene.dioramaRoot)
         let reach = standIn.isTrailing ? drawn.max.x - standIn.fadeTo : standIn.fadeTo - drawn.min.x
         let runsOn = !drawn.isEmpty && reach > 0.3
+        // The layers hug what is drawn, not the whole wing's box: the camera looks down and across at the
+        // stand-in, so a layer that stood well above or in front of it would be crossed too near the camera
+        // and leave the first part of the fade showing.
         var around = standIn.box
-        if runsOn {
+        if !drawn.isEmpty {
+            around.center = [around.center.x, drawn.center.y, drawn.center.z]
+            around.size = [around.size.x, drawn.extents.y, drawn.extents.z]
+        }
+        // With no plinth of its own under each wing, the plinth under both is veiled with the proxy.
+        if runsOn, wingPlinths.count != layout.wings.count {
             let top = around.center.y + around.size.y / 2
             let bottom = layout.bounds.center.y - layout.bounds.size.y / 2
             around.center = [around.center.x, (top + bottom) / 2, layout.bounds.center.z]
@@ -147,8 +155,8 @@ import simd
         let box = around ?? standIn.box
         let direction: Float = standIn.isTrailing ? 1 : -1
         let fade = abs(standIn.fadeTo - standIn.fadeFrom)
-        // Round the drawn part with room to spare: gutters, chimney pots and lamp glow stay inside.
-        let grow: Float = 0.35
+        // Just clear of what is drawn (see `fitStandIn`): a lit window stands two centimetres proud of its wall.
+        let grow: Float = 0.06
         let end = (end ?? standIn.fadeTo) + direction * 0.25
         for layer in 0..<veilLayers {
             // The outermost layer starts first; each one inside it starts later and is a little smaller.
