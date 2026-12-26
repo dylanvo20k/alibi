@@ -87,6 +87,19 @@ extension GameStore {
         return (found, caseFile.evidence.count)
     }
 
+    /// What there is to take in a room and how much of it has been taken, for the room list. A piece of a
+    /// torn item counts as one thing in its own room (D38); the torn item itself lies nowhere and is counted
+    /// only in `evidenceProgress`, once, when it is whole. Without a layout everything counts under any room.
+    func searchProgress(in room: RoomID) -> (taken: Int, total: Int) {
+        guard let caseFile else { return (0, 0) }
+        let layout = sceneLayout
+        let items = caseFile.evidence.filter { !$0.isTorn && (layout == nil || layout?.evidenceRoom[$0.id] == room) }
+        let pieces = caseFile.evidence.flatMap { $0.pieces ?? [] }
+            .filter { layout == nil || layout?.pieceRoom[$0.id] == room }
+        let taken = items.filter { hasTaken($0.id) }.count + pieces.filter { hasTaken(piece: $0.id) }.count
+        return (taken, items.count + pieces.count)
+    }
+
     var isRevealRunning: Bool { phase == .verdict && !isRevealComplete }
 
     func hasTaken(_ evidence: EvidenceID) -> Bool { state?.hasCollected(evidence) ?? false }

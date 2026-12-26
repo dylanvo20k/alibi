@@ -120,7 +120,21 @@ enum StoreDriver {
         await store.mindsReady?.value
         switch move.move {
         case "take":
-            let id = EvidenceID(rawValue: try #require(move.evidence))
+            let name = try #require(move.evidence)
+            // A take may name one piece of a torn item (D33). Its room is lit and its container opened first,
+            // with the taps a player makes: a piece obeys both exactly as an item does (D38).
+            let piece = PieceID(rawValue: name)
+            if store.state?.item(of: piece) != nil {
+                if let room = store.features.darkRooms.darkRoom(of: piece, in: store) {
+                    store.handleSceneTap(.room(room))
+                    #expect(!store.features.darkRooms.isDark(room, in: store), "\(label): \(room.rawValue) stayed dark")
+                }
+                if let container = store.sceneLayout?.pieceContainer[piece] { store.open(container: container) }
+                store.take(piece: piece)
+                #expect(store.hasTaken(piece: piece), "\(label): piece not taken")
+                break
+            }
+            let id = EvidenceID(rawValue: name)
             // A room that starts dark is lit first, with the tap a player makes (decision D26): a free step.
             if let room = store.features.darkRooms.darkRoom(of: .evidence(id), in: store) {
                 store.handleSceneTap(.room(room))

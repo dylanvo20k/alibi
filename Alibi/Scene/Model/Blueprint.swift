@@ -101,6 +101,10 @@ struct SceneLayout: Hashable, Sendable {
     var evidenceContainer: [EvidenceID: String] = [:]  // concealed items only
     var containers: [String: Box] = [:]
     var containerRoom: [String: RoomID] = [:]
+    var containerTitles: [String: String] = [:]      // as the player reads them ("the steward's locker")
+    var pieces: [PieceID: Box] = [:]                 // the pieces of torn items (D33), each a prop of its own
+    var pieceRoom: [PieceID: RoomID] = [:]
+    var pieceContainer: [PieceID: String] = [:]      // concealed pieces only
     var hidingContainer: String = ""
     var prizeRoom: RoomID?
     var hidingRoom: RoomID?

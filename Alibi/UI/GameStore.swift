@@ -108,6 +108,9 @@ final class GameStore {
 
     /// The evidence whose close-up is open. Examining never collects; `take(_:)` does.
     internal(set) var examining: EvidenceID?
+    /// The last torn item that became whole in this sitting (D33): the piece that completed it, the item, and
+    /// the item's new notebook entry. Nil until a last piece is taken, and after a resume.
+    internal(set) var lastJoin: PieceFind?
     internal(set) var focusedRoom: RoomID?
     internal(set) var revealBeat: RevealBeat?
     /// True once the last reveal beat has played (or was skipped); the verdict panel shows then.
@@ -386,6 +389,22 @@ final class GameStore {
         autosave()
     }
 
+    /// Takes one piece of a torn item (D33, D38). Free, and a second take is a no-op. Like an item, a piece
+    /// cannot be taken while its room is dark; nor while the container it is concealed in is closed. A found
+    /// piece is not a notebook entry. With its last piece the item joins the notebook exactly as a taken item
+    /// does: `evidenceTaken` is emitted for the item, once, and `lastJoin` holds the find.
+    func take(piece: PieceID) {
+        guard phase == .investigation, state?.verdict == nil,
+              !isInTheDark(piece), !isConcealed(piece),
+              let find = state?.collect(piece: piece)
+        else { return }
+        if find.whole != nil {
+            lastJoin = find
+            emit(.evidenceTaken(find.item))
+        }
+        autosave()
+    }
+
     func dismissExamine() {
         examining = nil
     }
@@ -626,6 +645,7 @@ final class GameStore {
         draft = ""
         boardTab = .people
         clearScene()
+        lastJoin = nil
         isJudging = false
         lastFinding = nil
         lastAccusation = nil

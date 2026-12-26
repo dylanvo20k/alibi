@@ -17,6 +17,8 @@ import Observation
         var rooms: [RoomID] = []
         var evidenceRoom: [EvidenceID: RoomID] = [:]
         var containerRoom: [String: RoomID] = [:]
+        /// The room of each piece of a torn item: pieces obey dark rooms exactly as items do (D38).
+        var pieceRoom: [PieceID: RoomID] = [:]
     }
 
     /// The rooms whose lamp the player has lit in this game.
@@ -52,6 +54,7 @@ import Observation
                 staging.rooms = blueprint.layout.orderedRooms.filter(rooms.contains)
                 staging.evidenceRoom = blueprint.layout.evidenceRoom
                 staging.containerRoom = blueprint.layout.containerRoom
+                staging.pieceRoom = blueprint.layout.pieceRoom
             }
         }
         memo = (caseFile.id, caseFile.meta.revision, staging)
@@ -77,6 +80,13 @@ import Observation
         let staging = staging(for: store.caseFile)
         return DarkRoomsDirector.darkRoom(of: target, dark: dark, evidenceRoom: staging.evidenceRoom,
                                           containerRoom: staging.containerRoom)
+    }
+
+    /// The dark room that keeps a piece of a torn item out of reach, if any.
+    func darkRoom(of piece: PieceID, in store: GameStore) -> RoomID? {
+        let dark = dark(in: store)
+        guard !dark.isEmpty, let room = staging(for: store.caseFile).pieceRoom[piece] else { return nil }
+        return dark.contains(room) ? room : nil
     }
 
     /// Titles of the dark rooms that hold something still to be found, by item, as the Sergeant says them.
@@ -131,6 +141,11 @@ extension GameStore {
     /// True when `target` is an item or a container in a room that is still dark.
     func isInTheDark(_ target: SceneTarget) -> Bool {
         features.darkRooms.darkRoom(of: target, in: self) != nil
+    }
+
+    /// True when the piece lies in a room that is still dark.
+    func isInTheDark(_ piece: PieceID) -> Bool {
+        features.darkRooms.darkRoom(of: piece, in: self) != nil
     }
 
     /// The first-time line about dark rooms: shown while a room is dark and no lamp has ever been lit.

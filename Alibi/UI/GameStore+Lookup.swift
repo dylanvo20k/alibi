@@ -12,6 +12,26 @@ struct LieRevealItem: Identifiable, Hashable, Sendable {
     var broken: Bool                 // the player drew out the admission
 }
 
+/// A piece of a torn item in hand (D33), for the notebook's Pieces strip. It is not a notebook entry: there
+/// is nothing here to show a suspect, compare or cite.
+struct PieceInHand: Identifiable, Hashable, Sendable {
+    var id: PieceID
+    /// The torn item the piece belongs to.
+    var item: EvidenceID
+    var title: String
+    /// What this piece shows by itself.
+    var fragment: String
+}
+
+/// How much of a torn item is in hand.
+struct TornProgress: Identifiable, Hashable, Sendable {
+    /// The torn item.
+    var id: EvidenceID
+    var found: Int
+    var total: Int
+    var isWhole: Bool { found == total }
+}
+
 /// Read-only helpers for views. Everything here is derived from `caseFile` and `state`.
 extension GameStore {
     var suspects: [Suspect] { caseFile?.suspects ?? [] }
@@ -42,6 +62,53 @@ extension GameStore {
 
     var statementEntries: [NotebookEntry] {
         notebook.filter { if case .statement = $0.content { true } else { false } }
+    }
+
+    // MARK: Torn evidence (D33, D38)
+
+    /// The pieces in hand, in the order found. A piece stays here once its item is whole.
+    var piecesInHand: [PieceInHand] {
+        guard let state, let caseFile else { return [] }
+        return state.foundPieces.compactMap { id in
+            guard let item = state.item(of: id),
+                  let piece = caseFile.evidence.first(where: { $0.id == item })?.pieces?.first(where: { $0.id == id })
+            else { return nil }
+            return PieceInHand(id: id, item: item, title: piece.title, fragment: piece.detail)
+        }
+    }
+
+    /// Every torn item of the case, in the case's order, with how many of its pieces are in hand.
+    var tornProgress: [TornProgress] {
+        guard let state, let caseFile else { return [] }
+        return caseFile.evidence.filter { state.isTorn($0.id) }.map { item in
+            let pieces = state.pieces(of: item.id)
+            return TornProgress(id: item.id, found: pieces.filter(state.hasFound).count, total: pieces.count)
+        }
+    }
+
+    func hasTaken(piece: PieceID) -> Bool { state?.hasFound(piece) ?? false }
+
+    /// True while the piece is inside a container that has not been opened.
+    func isConcealed(_ piece: PieceID) -> Bool {
+        guard let container = sceneLayout?.pieceContainer[piece] else { return false }
+        return !opened.contains(container)
+    }
+
+    /// Where the pieces of torn items lie, in the words the Sergeant uses (D38): the room of each piece still
+    /// to be found, the container of a concealed one, and the room again when it is still dark.
+    var pieceSites: PieceSites {
+        guard let state, let layout = sceneLayout else { return PieceSites() }
+        var sites = PieceSites()
+        let dark = features.darkRooms.dark(in: self)
+        for (piece, room) in layout.pieceRoom where !state.hasFound(piece) {
+            let title = DetectiveMonologue.roomTitle(room, layout: layout)
+            sites.rooms[piece] = title
+            if dark.contains(room) { sites.dark[piece] = title }
+            if let container = layout.pieceContainer[piece] {
+                sites.containers[piece] = layout.containerTitles[container] ?? "something that opens"
+            }
+        }
+        return sites
     }
 
     // MARK: Notebook text

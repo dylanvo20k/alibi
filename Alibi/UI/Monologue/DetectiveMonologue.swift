@@ -57,7 +57,8 @@ final class DetectiveMonologue {
         lane = (store.generations, claim)
         let brief = MonologuePlanner.brief(caseFile: caseFile, state: state, strength: strength,
                                            rooms: Self.rooms(in: store), minds: store.mindSnapshots,
-                                           darkRooms: store.features.darkRooms.darkRoomTitles(in: store))
+                                           darkRooms: store.features.darkRooms.darkRoomTitles(in: store),
+                                           pieces: store.pieceSites)
         let voice = makeVoice(store.mode, caseFile)
         let number = state.hints.used + 1
         isThinking = true

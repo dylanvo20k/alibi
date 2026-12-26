@@ -164,7 +164,20 @@ enum ShellWalkthrough {
     private static func perform(_ move: Move, file: File, store: GameStore) async throws {
         switch move.move {
         case "take":
-            let id = EvidenceID(rawValue: try required(move.evidence, "evidence"))
+            let name = try required(move.evidence, "evidence")
+            // A take may name one piece of a torn item (D33): lit and opened like an item, then taken.
+            let piece = PieceID(rawValue: name)
+            if store.state?.item(of: piece) != nil {
+                if let room = store.features.darkRooms.darkRoom(of: piece, in: store) {
+                    store.handleSceneTap(.room(room))
+                    emit("light \(room.rawValue)")
+                }
+                if let container = file.staging.containers[name] { store.open(container: container) }
+                store.take(piece: piece)
+                guard store.hasTaken(piece: piece) else { throw Failure(description: "Could not take piece \(name)") }
+                break
+            }
+            let id = EvidenceID(rawValue: name)
             if let room = store.features.darkRooms.darkRoom(of: .evidence(id), in: store) {
                 store.handleSceneTap(.room(room))
                 emit("light \(room.rawValue)")
