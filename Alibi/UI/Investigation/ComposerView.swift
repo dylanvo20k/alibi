@@ -30,11 +30,13 @@ struct ComposerView: View {
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
                                 .accessibilityHidden(true)
+                                .padding(.horizontal, QuestionField.inset.left)
+                                .padding(.vertical, QuestionField.inset.top)
                         }
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 20))
+                    // The text view carries the field's padding itself, so all of the field takes a tap.
+                    .background(Color(uiColor: .tertiarySystemFill))
+                    .clipShape(RoundedRectangle(cornerRadius: 20))
                 Button {
                     store.send()
                     // Put the keyboard away so the reply and the suspect are in view.
