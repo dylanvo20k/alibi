@@ -31,7 +31,7 @@ struct GameShellView: View {
             StageArrangement {
                 StageHost(blueprint: blueprint, sheetHeight: showsSheet ? sheetHeight : 0, isSplit: !isCompact, onTap: handleTap)
             } panel: {
-                PanelHost(hostsExamineCard: false)
+                PanelHost(hostsExamineCard: false, confirmsRestart: $confirmRestart)
             }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -39,13 +39,13 @@ struct GameShellView: View {
             .toolbarVisibility(store.phase.isOutsideCase ? .hidden : .automatic, for: .navigationBar)
             .toolbar { toolbar }
         }
-        .frontSheets(isActive: !showsSheet)
+        .frontSheets(isActive: !showsSheet && !store.accusationOpen, confirmsRestart: $confirmRestart)
         .environment(reconstruction)
         .environment(morningPaper)
         .environment(rewind)
         .background(Theme.night)
-        .sheet(isPresented: Binding(get: { showsSheet }, set: { _ in })) {
-            PanelHost(hostsExamineCard: true, isPeeking: detent == Self.peek)
+        .keptSheet(isPresented: showsSheet) {
+            PanelHost(hostsExamineCard: true, isPeeking: detent == Self.peek, confirmsRestart: $confirmRestart)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sheetHeight = $0 }
                 .presentationDetents(detents, selection: $detent)
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
@@ -58,12 +58,7 @@ struct GameShellView: View {
                 .environment(rewind)
                 .environment(monologue)
                 .environment(desk)
-                .frontSheets(isActive: true)
-        }
-        .confirmationDialog("Restart the case?", isPresented: $confirmRestart, titleVisibility: .visible) {
-            Button("Restart", role: .destructive, action: desk.restartCase)
-        } message: {
-            Text("Your notebook and every conversation will be cleared.")
+                .frontSheets(isActive: !store.accusationOpen, confirmsRestart: $confirmRestart)
         }
         .onChange(of: store.phase) { _, phase in
             rewind.close()
