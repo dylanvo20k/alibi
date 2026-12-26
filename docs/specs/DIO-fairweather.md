@@ -64,7 +64,7 @@ other pair.
 | Watch Room (`watchRoom`) | c2 s2 | Table, keeper's desk with pigeonholes and charts under the seaward window, stool, barometer, long glass on a tripod, ladder | Desk lamp | Silas Marrow | `travelling-case` (bespoke oak case, open and empty; the prize's home), `watch-log` (register) |
 | Quarters (`quarters`) | c2 s1 | Two-tier bunks end-on (the top one unslept in, blanket folded square), the Commodore's cot, the keepers' dry oilskins on pegs, cabin trunk, valise, hat box, ladder | Sconce on the back wall | Commodore Fane | `fuse-link` (bespoke) in the instrument case on the trunk, `rider` (envelope), a decoy |
 | Lamp Store (`lampStore`) | c2 s0 | Switchboard on the back wall with its door open and one fuse carrier gone, store shelves, counter, generating set, oil drum, ladder; doorway to the kitchen | Hand lantern on a hook, beside the switchboard | none | `store-ledger` (ledger) on the counter, `switchboard` (bespoke cut-out, thrown open) on the board's ledge |
-| Kitchen (`kitchen`) | c1 s0 | Range with its fire in and its flue to the chimney, the wet Commission oilskin on its peg with a puddle under it, table with the engineer's readings, stool, plate shelf, coal scuttle, window; the door to the boathouse, open flat against the wall | Pendant over the table | Ines Calder | `key-tag` (key tag) in the oilskin's pocket, `report` (bespoke typed sheaf) in the satchel under the table |
+| Kitchen (`kitchen`) | c1 s0 | Range with its barred firebox door and its flue to the chimney, the wet Commission oilskin on its peg with a puddle under it, table with the engineer's readings, stool, plate shelf, coal scuttle, window; the door to the boathouse, open flat against the wall | Pendant over the table | Ines Calder | `key-tag` (key tag) in the oilskin's pocket, `report` (bespoke typed sheaf) in the satchel under the table |
 | Boathouse (`boathouse`) | c0 s0 | Open at its seaward end; the slip with the tender hauled out and chocked (canvas patch on her port bow, oars shipped), the winch with its handle shipped, the lifebuoy locker with a buoy on the wall above it, oars on brackets, rope, a keeper's shuttered lantern on the boards | Hand lantern on a hook, back wall | Wynn Tolley | `winch-tally` (bespoke slate) on the winch |
 
 Every tower room below the lantern has a ladder in its back right corner and a sash window in the outer wall;
@@ -94,8 +94,8 @@ feet, with a slit of light.
   watch room table (`PrizeSpec.home` is set so the stage's `onDisplay` offset lands its foot on the baize). The
   travelling case is both an item and the prize's home, as the display case is in case 1.
 
-The satchel's flap, the instrument case's lid and the locker's lid are one material each, so each costs one draw;
-the oilskin's pocket has grey piping so that it reads on the coat, and costs two.
+The satchel's flap, the instrument case's lid, the locker's lid and the oilskin's pocket are one material each,
+so each costs one draw. The pocket's piping and button stand proud of the patch and read by their relief.
 
 **The hero spot.** The watch room is not the top storey, and the hero spot hangs 2.5 m over the prize's home,
 which is inside the lantern room. The lantern room's floor therefore has a hatch (0.72 m square) straight over
@@ -160,8 +160,10 @@ stays reserved: nothing in the dressing or the envelope is brass.
 - **Rain**: about 160 slanted streaks over the low roofs, behind the station and over the sea; never in front of
   the open side. They are merged into the grey batch.
 - **Façade (SF6)**: two panels authored closed with their origins on the hinge lines, as `FacadePlugin` expects:
-  the low front of the boathouse and the kitchen, hinged at the seaward end, and the tower's front with its lit
-  windows and the lantern's glow, hinged at the tower's landward edge. Three draws, under 300 triangles.
+  the low front of the boathouse and the kitchen, hinged at the seaward end, and the tower's front, hinged at
+  the tower's landward edge. The tower's two windows and the lantern are openings in its panel, barred like
+  sashes: what shows through them is the lit rooms behind, not glowing panes of the façade's own. Two draws,
+  under 300 triangles.
 - No wing proxy: one wing.
 
 ## 8. Anchors (SF5)
@@ -205,7 +207,9 @@ section 12.
     item's close-up looks through a suspect, at four aspects and three sheet heights.
 13. Face to Face: the leaps between the kitchen or the boathouse and the watch room exist and stay inside the
     longest leap; every leap in the five wide dioramas keeps its curve.
-14. Façade: two panels authored closed, hinged at the outer edges, under 300 triangles.
+14. Façade: two panels authored closed, hinged at the outer edges, one draw each, under 300 triangles.
+15. The two close-up checks of item 12 are themselves checked: a wall put in front of the Commodore, the
+    Commodore put back against the outer wall, and the Commodore put on the line to the rider are each caught.
 
 ## 11. Shots
 
@@ -226,12 +230,26 @@ Three things were moved after looking at the close-ups, and should stay where th
 
 ## 12. Measurements
 
-Built on the simulator test host: 223 nodes, 149 draws, 47,056 triangles, 17 materials, 10 lights (moon and hero
+Built on the simulator test host: 222 nodes, 146 draws, 47,164 triangles, 17 materials, 10 lights (moon and hero
 shadowed). The single wing is always active, so these are also the visible-at-once figures (budget 350, 150,
 60,000, 20, 10). Draws were 160 in the first build. To fit: the satchel's flap and the two lids are one material
 each, the boathouse uses no serge (the tender's sheer strake and the buoy's bands are sea green), the slate's
 tally is gilt like its frame, the rain is merged into the grey batch, the lens and its cage are static, the beam
-is one emissive mesh, and the seaward façade panel has no lit windows. One draw is left.
+is one emissive mesh, and the seaward façade panel has no lit windows.
+
+Three more draws went in the sky and wide-shots pass (149 to 146): the oilskin's pocket lost its grey piping's
+own material; the tower's façade panel lost its glowing panes for openings onto the lit rooms; the range lost
+the glow at its firebox door, which the engineer hides in the overview. Four draws are left.
+
+What the 146 is made of: 56 are the four figures, 39 the six rooms (six materials each from the shell and the
+room's plaque, and three more: serge in the quarters and in the kitchen, the slit of the keeper's lantern in the
+boathouse), 21 the ten items, 12 the six lamps, 6 the envelope and its beam, 4 the openings, 2 the façade, 2 the
+prize, 2 the plinth, 2 the sky. Nothing more can be merged without touching something a statement relies
+on (the green baize, the porcelain fuse link, the slate, the keepers' lanterns) or a figure's look.
+
+The two draws of the sky are the stars and the moon disc, which the blueprint of every case carries. Gull Rock
+Light stands in a storm (decision D36): the stage draws neither, and one mesh of cloud in their place, so
+what is drawn is 145. The count above would fall to 144 if the builder gave the storm its sky in the tree.
 
 The wing's grid is 10.2 x 12 m; its built bounds are 10.32 x 12.0 x 5.08 m (tall envelope 11 x 12.5 x 5.5 m).
 What the wide shots frame, with the plinth, the sea, the gallery, the cupola and the beam, is 12.67 m wide,

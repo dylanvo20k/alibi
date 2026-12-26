@@ -146,8 +146,10 @@ struct ShotPlanner: Sendable {
     /// The most of the other wing an overview shows beside the active one: this many metres of its near end.
     /// An envelope's proxy is this long.
     static let standInLength: Float = 1.1
-    /// The share of the stand-in's length over which it fades into the night, at its far end.
-    static let standInFade: Float = 0.7
+    /// The share of the stand-in's length over which it fades into the night, at its far end. The near half is
+    /// drawn in full: that is where an envelope puts the stand-in's lit window, because a lamp is far brighter
+    /// than a wall and would still shine where the wall round it had faded.
+    static let standInFade: Float = 0.5
     /// The active wing keeps at least this share of the size it has when framed on its own.
     static let standInWingScale: Float = 0.9
     /// Margin kept at the active wing's outer side when a stand-in shares the shot (fraction of the visible
@@ -274,6 +276,35 @@ struct ShotPlanner: Sendable {
             }
         }
         return moved(shot, by: s.isFinite ? s : 0)
+    }
+
+    // MARK: The last reveal beat
+
+    /// Whether the last beat of the reveal, the prize back in its home, frames the culprit with it: only when
+    /// the culprit stands in the prize's home room or in a room that adjoins it (one wall or one floor between
+    /// them). Farther apart, a frame that held both made the prize too small to read.
+    static func restoredFramesTheCulprit(_ culprit: SuspectID?, layout: SceneLayout) -> Bool {
+        guard let culprit, layout.suspects[culprit] != nil else { return false }
+        guard let home = layout.prizeRoom, let room = layout.suspectRoom[culprit],
+              let homeBox = layout.rooms[home], let roomBox = layout.rooms[room] else { return true }
+        return home == room || RoomAdjacency.touches(homeBox, roomBox)
+    }
+
+    /// The last beat of the reveal. The prize's home and the culprit together when they are in the same room
+    /// or adjoining rooms; otherwise the home room, framed as a room is, with the prize back in place. With
+    /// no culprit to show, the home alone.
+    static func restored(culprit: SuspectID?, layout: SceneLayout, aspect: Float, covered: Covered,
+                         wing: WingID? = nil) -> CameraShot {
+        if let culprit, let figure = layout.suspects[culprit] {
+            if restoredFramesTheCulprit(culprit, layout: layout) {
+                let home = grown(layout.prizeHome, toAtLeast: [2.4, 2.4, 2.4], keepFloor: true)
+                return frame([home, figure], yaw: 0, pitch: radians(10), fov: 32, aspect: aspect, covered: covered)
+            }
+            if let room = layout.prizeRoom, layout.rooms[room] != nil {
+                return shot(for: .room(room), layout: layout, aspect: aspect, covered: covered, wing: wing)
+            }
+        }
+        return shot(for: .reveal(.restored), layout: layout, aspect: aspect, covered: covered, wing: wing)
     }
 
     /// The suspects a lineup shows: all of them, or with two wings those standing in the active wing.

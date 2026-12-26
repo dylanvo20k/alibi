@@ -165,11 +165,8 @@ import simd
                 return ShotPlanner.shot(for: .suspect(a), layout: layout, aspect: aspect, covered: covered, wing: wing)
             }
         case .reveal(.restored):
-            if let c = snapshot.culprit, let box = layout.suspects[c] {
-                let caseBox = ShotPlanner.grown(layout.prizeHome, toAtLeast: [2.4, 2.4, 2.4], keepFloor: true)
-                return ShotPlanner.frame([caseBox, box], yaw: 0, pitch: ShotPlanner.radians(10), fov: 32,
-                                         aspect: aspect, covered: covered)
-            }
+            // The home and the culprit together from the same room or adjoining ones; else the home room alone.
+            return ShotPlanner.restored(culprit: snapshot.culprit, layout: layout, aspect: aspect, covered: covered, wing: wing)
         default:
             break
         }

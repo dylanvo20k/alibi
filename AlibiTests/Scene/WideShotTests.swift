@@ -527,9 +527,16 @@ enum ShotPlannerAsItWas {
                     "\(id) \(wing.rawValue): the proxy runs \(drawn.center.x - drawn.size.x / 2)...\(drawn.center.x + drawn.size.x / 2), the longest stand-in \(lo)...\(hi)")
             #expect(drawn.size.x > ShotPlanner.standInLength - 0.3 && drawn.size.x >= standIn.box.size.x - 0.05, "it fills the stand-in")
             // A lit window in the part that is drawn in full or nearly so.
+            // Its lit window stands in the near half, which the longest stand-in draws in full: a lamp is never
+            // left shining in the part that fades.
             let glow = try #require(proxy.children.first { $0.material == Palette.glow }.flatMap { $0.shape }.flatMap(MeshMath.mesh(for:)))
             let lit = try #require(MeshMath.box(around: glow.positions))
-            #expect(abs(lit.center.x - (standIn.isTrailing ? lo : hi)) < ShotPlanner.standInLength * 0.6)
+            let solid = ShotPlanner.standInLength * (1 - ShotPlanner.standInFade)
+            if standIn.isTrailing {
+                #expect(lit.center.x - lit.size.x / 2 >= near && lit.center.x + lit.size.x / 2 <= near + solid, "\(id) \(wing.rawValue): the window runs to \(lit.center.x + lit.size.x / 2 - near) m")
+            } else {
+                #expect(lit.center.x + lit.size.x / 2 <= near && lit.center.x - lit.size.x / 2 >= near - solid, "\(id) \(wing.rawValue): the window runs to \(near - (lit.center.x - lit.size.x / 2)) m")
+            }
         }
         // What ends the joining piece when the first wing stands alone is named for the stage to find.
         let dressing = diorama.children.filter { $0.name.hasPrefix(ShotPlanner.aloneNamePrefix) }
@@ -539,7 +546,15 @@ enum ShotPlannerAsItWas {
     // MARK: The veil
 
     @Test func theVeilIsLayersOfNightRoundTheStandInsFarEnd() throws {
-        #expect(pow(1 - WingStage.veilLayerOpacity, Float(WingStage.veilLayers)) < 0.02, "behind every layer almost nothing is left")
+        // Behind every layer so little is left that a lit window, many times brighter than white, is out.
+        #expect(pow(1 - WingStage.veilLayerOpacity, Float(WingStage.veilLayers)) < 0.0001)
+        // The layers begin where they leave an even fall along the fade: half is left about half way.
+        #expect(WingStage.veilStart(0) > 0.05 && WingStage.veilStart(WingStage.veilLayers - 1) < 1)
+        for index in 1..<WingStage.veilLayers { #expect(WingStage.veilStart(index) > WingStage.veilStart(index - 1)) }
+        for left: Float in [0.75, 0.5, 0.25, 0.1] {
+            let layers = (0..<WingStage.veilLayers).filter { WingStage.veilStart($0) <= 1 - left }.count
+            #expect(abs(pow(1 - WingStage.veilLayerOpacity, Float(layers)) - left) < 0.15, "\(left) of the stand-in is left \(1 - left) of the way along")
+        }
         for blueprint in try Self.twoWingBlueprints() { for active in blueprint.layout.wings {
             let standIn = try #require(ShotPlanner.standIn(beside: active, layout: blueprint.layout))
             let mesh = WingStage.veilMesh(for: standIn)
@@ -550,10 +565,12 @@ enum ShotPlannerAsItWas {
             let s = standIn.box
             // Round the stand-in above, below, in front and behind; from where the fade begins to past its end.
             #expect(lo.y < s.center.y - s.size.y / 2 && hi.y > s.center.y + s.size.y / 2 && lo.z < s.center.z - s.size.z / 2 && hi.z > s.center.z + s.size.z / 2)
+            // From just inside the fade (where the first layer begins) to past its end.
+            let first = standIn.fadeFrom + (standIn.isTrailing ? 1 : -1) * abs(standIn.fadeTo - standIn.fadeFrom) * WingStage.veilStart(0)
             if standIn.isTrailing {
-                #expect(abs(lo.x - standIn.fadeFrom) < 1e-4 && hi.x > standIn.fadeTo)
+                #expect(abs(lo.x - first) < 1e-4 && hi.x > standIn.fadeTo)
             } else {
-                #expect(abs(hi.x - standIn.fadeFrom) < 1e-4 && lo.x < standIn.fadeTo)
+                #expect(abs(hi.x - first) < 1e-4 && lo.x < standIn.fadeTo)
             }
             // The layers start one after another along the fade: more of them cover what lies farther along.
             func layers(over x: Float) -> Int {
@@ -568,8 +585,8 @@ enum ShotPlannerAsItWas {
             }
             let direction: Float = standIn.isTrailing ? 1 : -1
             let fade = abs(standIn.fadeTo - standIn.fadeFrom)
-            #expect(layers(over: standIn.fadeFrom - direction * 0.05) == 0, "nothing over the part drawn in full")
-            #expect(layers(over: standIn.fadeFrom + direction * fade * 0.55) == WingStage.veilLayers / 2 + 1)
+            #expect(layers(over: standIn.fadeFrom - direction * 0.01) == 0, "nothing over the part drawn in full")
+            #expect(layers(over: standIn.fadeFrom + direction * fade * 0.5) == (0..<WingStage.veilLayers).filter { WingStage.veilStart($0) <= 0.5 }.count)
             #expect(layers(over: standIn.fadeTo) == WingStage.veilLayers, "every layer over the far end")
             var last = 0
             for step in 0...20 {
@@ -646,6 +663,22 @@ enum ShotPlannerAsItWas {
             // The veil is night, blended, in layers.
             let model = try #require(veil.components[ModelComponent.self])
             #expect(model.materials.count == 1 && model.materials[0] is UnlitMaterial)
+            // It starts where the stand-in's fade starts and reaches past everything of the proxy that is drawn,
+            // also where the stand-in is shorter than the proxy (beside a narrow wing).
+            let faded = try #require(ShotPlanner.standIn(beside: active, layout: layout))
+            let over = veil.visualBounds(relativeTo: root)
+            var drawn = BoundingBox()
+            for child in try #require(realized.wingProxies[other]).children where child !== veil && child.components.has(ModelComponent.self) {
+                drawn = drawn.union(child.visualBounds(relativeTo: root))
+            }
+            let begins = abs(faded.fadeTo - faded.fadeFrom) * WingStage.veilStart(0)
+            if faded.isTrailing {
+                #expect(abs(over.min.x - (faded.fadeFrom + begins)) < 0.01 && over.max.x >= drawn.max.x + 0.1, "\(id) \(other.rawValue): veil \(over.min.x)...\(over.max.x), proxy to \(drawn.max.x)")
+            } else {
+                #expect(abs(over.max.x - (faded.fadeFrom - begins)) < 0.01 && over.min.x <= drawn.min.x - 0.1, "\(id) \(other.rawValue): veil \(over.min.x)...\(over.max.x), proxy to \(drawn.min.x)")
+            }
+            #expect(over.min.y <= drawn.min.y && over.max.y >= drawn.max.y && over.min.z <= drawn.min.z && over.max.z >= drawn.max.z,
+                    "\(id) \(other.rawValue): the veil is round the proxy")
             // The tap box is the stand-in and the gap, where the planner says.
             let standIn = try #require(ShotPlanner.standIn(beside: active, layout: layout))
             let hit = try #require(realized.interactables[.wing(other)])
@@ -684,7 +717,7 @@ enum ShotPlannerAsItWas {
         let standIn = try #require(ShotPlanner.standIn(beside: KitFixtures.front, layout: layout))
         let far = try #require(layout.wingBounds[KitFixtures.back])
         let bounds = veil.visualBounds(relativeTo: root)
-        #expect(abs(bounds.min.x - standIn.fadeFrom) < 0.01)
+        #expect(abs(bounds.min.x - (standIn.fadeFrom + abs(standIn.fadeTo - standIn.fadeFrom) * WingStage.veilStart(0))) < 0.01)
         #expect(bounds.max.x >= far.center.x + far.size.x / 2 - 0.2, "to the proxy's far end")
         #expect(bounds.min.y <= layout.bounds.center.y - layout.bounds.size.y / 2, "round the plinth too")
     }

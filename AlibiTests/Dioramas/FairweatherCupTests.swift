@@ -24,6 +24,13 @@ import Testing
         blueprint = try #require(DioramaBuilder.blueprint(for: spec, caseFile: file))
     }
 
+    /// The same checks over another build of the diorama: a spec with something moved, to see a check fail.
+    init(building spec: DioramaSpec) throws {
+        file = try CaseRepository().loadCase(id: D.caseID)
+        self.spec = spec
+        blueprint = try #require(DioramaBuilder.blueprint(for: spec, caseFile: file))
+    }
+
     // MARK: Helpers
 
     struct Visit {
@@ -763,12 +770,12 @@ import Testing
         return true
     }
 
-    /// A suspect's close-up sees the whole figure: no wall, floor or piece of furniture stands between the
-    /// camera and the figure's head, chest or either shoulder. (The Commodore stood nearer the tower's outer wall
-    /// once, and his close-up, taken from the right, looked through the end of it.)
-    @Test func suspectCloseUpsSeeTheWholeFigure() {
+    /// Every place where something static stands between a suspect close-up's camera and the figure's head,
+    /// chest or either shoulder, in this build of the diorama.
+    func figuresHiddenInTheirCloseUps() -> [String] {
+        var faults: [String] = []
         let supports = supportMeshes()
-        for (id, box) in layout.suspects {
+        for (id, box) in layout.suspects.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             let top = box.center.y + box.size.y / 2
             let points: [SIMD3<Float>] = [
                 [box.center.x, top - 0.25, box.center.z], [box.center.x, box.center.y, box.center.z],
@@ -782,27 +789,92 @@ import Testing
                     let length = simd_distance(camera, point)
                     let direction = (point - camera) / length
                     let hit = supports.compactMap { MeshMath.raycast(origin: camera, direction: direction, mesh: $0) }.min()
-                    #expect(hit == nil || hit! > length - 0.45,
-                            "\(id.rawValue) at \(aspect), \(covered.bottom): something \(length - (hit ?? 0)) m in front of the figure")
+                    if let hit, hit <= length - 0.45 {
+                        faults.append("\(id.rawValue) at \(aspect), \(covered.bottom): something \(length - hit) m in front of the figure")
+                    }
                 }
             } }
         }
+        return faults
+    }
+
+    /// A suspect's close-up sees the whole figure: no wall, floor or piece of furniture stands between the
+    /// camera and the figure's head, chest or either shoulder. (The Commodore stood nearer the tower's outer wall
+    /// once, and his close-up, taken from the right, looked through the end of it.)
+    @Test func suspectCloseUpsSeeTheWholeFigure() {
+        let faults = figuresHiddenInTheirCloseUps()
+        #expect(faults.isEmpty, "\(faults.prefix(6))")
+    }
+
+    /// The check above was written after its fault was mended by hand and had never been seen to fail. Here a
+    /// wall is moved in front of the Commodore, between him and his close-up's camera, and the check must catch
+    /// it, for him and for nobody else.
+    @Test func aWallInFrontOfAFigureIsCaught() throws {
+        var bad = spec
+        let rooms = bad.wings[0].rooms
+        let quarters = try #require(rooms.firstIndex { $0.id == D.quarters })
+        var wall = Parts()
+        wall.box([1.4, 2.3, 0.08], Palette.wall, at: [0, 1.15, 0], bevel: 0)
+        bad.wings[0].rooms[quarters].props.append(PropPlacement(parts: wall, at: D.faneAt + [0, 0, 0.7]))
+        let faults = try FairweatherCupTests(building: bad).figuresHiddenInTheirCloseUps()
+        #expect(!faults.isEmpty, "a wall 0.7 m in front of the Commodore goes unnoticed")
+        #expect(faults.allSatisfy { $0.hasPrefix("fane ") }, "\(faults.filter { !$0.hasPrefix("fane ") }.prefix(3))")
+        // Every aspect and covering sees it: the wall is wider and taller than he is.
+        #expect(faults.count >= Self.closeUpAspects.count * Self.closeUpCoverings.count)
+        // And he once stood nearer the outer wall: that position is caught too.
+        var old = spec
+        let fane = try #require(old.figures.firstIndex { $0.look.suspect == D.who("fane") })
+        old.figures[fane].feet.x = D.halfWidth(column: D.towerColumn) - 0.3
+        let then = try FairweatherCupTests(building: old).figuresHiddenInTheirCloseUps()
+        #expect(then.contains { $0.hasPrefix("fane ") }, "the Commodore against the outer wall goes unnoticed")
+    }
+
+    /// Every item close-up whose line from the camera to the item passes through a figure, or whose camera
+    /// stands inside one, in this build of the diorama.
+    func itemCloseUpsThroughAFigure() -> [String] {
+        var faults: [String] = []
+        for (item, box) in layout.evidence.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+            for aspect in Self.closeUpAspects { for covered in Self.closeUpCoverings {
+                let shot = ShotPlanner.shot(for: .evidence(item), layout: layout, aspect: aspect, covered: covered)
+                let camera = ShotPlanner.cameraPosition(shot)
+                for (suspect, body) in layout.suspects.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+                    if Self.segment(camera, box.center, crosses: body) {
+                        faults.append("\(item.rawValue) at \(aspect), \(covered.bottom): the close-up looks through \(suspect.rawValue)")
+                    }
+                    if Self.contains(body, camera, slack: 0.1) {
+                        faults.append("\(item.rawValue): the camera is inside \(suspect.rawValue)")
+                    }
+                }
+            } }
+        }
+        return faults
     }
 
     /// An item's close-up never looks through a suspect: the line from the camera to the item misses every
     /// figure. (The rider lay behind the Commodore once, and its close-up was taken from inside his head.)
     @Test func itemCloseUpsNeverLookThroughASuspect() {
-        for (item, box) in layout.evidence {
-            for aspect in Self.closeUpAspects { for covered in Self.closeUpCoverings {
-                let shot = ShotPlanner.shot(for: .evidence(item), layout: layout, aspect: aspect, covered: covered)
-                let camera = ShotPlanner.cameraPosition(shot)
-                for (suspect, body) in layout.suspects {
-                    #expect(!Self.segment(camera, box.center, crosses: body),
-                            "\(item.rawValue) at \(aspect), \(covered.bottom): the close-up looks through \(suspect.rawValue)")
-                    #expect(!Self.contains(body, camera, slack: 0.1), "\(item.rawValue): the camera is inside \(suspect.rawValue)")
-                }
-            } }
-        }
+        let faults = itemCloseUpsThroughAFigure()
+        #expect(faults.isEmpty, "\(faults.prefix(6))")
+    }
+
+    /// The check above had never been seen to fail either. Here the Commodore is moved onto the line from the
+    /// rider's close-up to the rider, where he once stood, and the check must catch it: for the rider, through
+    /// him, and for no other item.
+    @Test func aFigureOnTheLineToAnItemIsCaught() throws {
+        var bad = spec
+        let fane = try #require(bad.figures.firstIndex { $0.look.suspect == D.who("fane") })
+        // On the floor in front of the cot, between the rider and the open front.
+        bad.figures[fane].feet = [D.riderAt.x, 0, D.riderAt.z + 0.55]
+        let faults = try FairweatherCupTests(building: bad).itemCloseUpsThroughAFigure()
+        #expect(!faults.isEmpty, "the Commodore standing in front of the rider goes unnoticed")
+        #expect(faults.contains { $0.hasPrefix("rider ") && $0.hasSuffix("looks through fane") })
+        #expect(faults.allSatisfy { $0.contains("fane") }, "\(faults.filter { !$0.contains("fane") }.prefix(3))")
+        // The segment test itself: through the box, past it, and stopping short of it.
+        let box = Box(center: [0, 1, 0], size: [1, 2, 1])
+        #expect(Self.segment([0, 1, 5], [0, 1, -5], crosses: box))
+        #expect(!Self.segment([2, 1, 5], [2, 1, -5], crosses: box))
+        #expect(!Self.segment([0, 1, 5], [0, 1, 1], crosses: box))
+        #expect(Self.segment([0, 3, 2], [0, 0.5, 0], crosses: box), "down into it from above and in front")
     }
 
     /// PLAN-GAME 8.6: on the Duo's outer display every suspect, item and container is on screen in the overview
@@ -882,6 +954,10 @@ import Testing
             #expect(lo.y >= -0.01 && lo.z >= E.front)
         }
         #expect(triangles <= 300, "façade triangles \(triangles)")
-        #expect(draws <= 4)
+        // One draw a panel: the tower's windows are openings onto the lit rooms, not glowing panes of its own.
+        #expect(draws == 2)
+        for panel in panels {
+            MeshMath.walk(panel.node) { n, _ in #expect(n.material == nil || n.material == Palette.cut, "\(n.name)") }
+        }
     }
 }

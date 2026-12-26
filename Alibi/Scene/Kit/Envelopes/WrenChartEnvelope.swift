@@ -199,7 +199,7 @@ enum WrenChartEnvelope {
     // MARK: Proxies
 
     /// A wing seen from the other wing (decision D37): only its near end, the stand-in an overview shows beside
-    /// the active wing. End wall and gable, the roof, the string course and one lit sash window per storey by
+    /// the active wing. End wall and gable, the roof, the string course and one narrow lit sash per storey by
     /// the corner (three meshes, well under 1,500 triangles). The stage veils its far end, so it fades into
     /// the night; nothing of the wing beyond that is drawn.
     static func proxy(for wing: WingSpec) -> [NodeSpec] {
@@ -221,12 +221,14 @@ enum WrenChartEnvelope {
             let y = wing.floor(storey: k)
             roof.block(from: [x0, y - 0.2, zFront], to: [x1, y, zFront + 0.05], P.trim, bevel: 0)
         }
-        // A lit sash by the corner on each storey, split by a glazing bar so it reads as a window, not a panel.
-        let x = nearIsLow ? x0 + 0.46 : x1 - 0.46
+        // A narrow lit sash by the corner on each storey, split by a glazing bar so it reads as a window, not a
+        // panel. It stands in the near half of the stand-in, which is drawn in full: a lamp in the half that
+        // fades would outshine the wall round it.
+        let x = nearIsLow ? x0 + 0.2 : x1 - 0.2
         for storey in 0..<wing.storeys {
             let y = wing.floor(storey: storey) + 1.0
             for half: Float in [-1, 1] {
-                windows.box([0.26, 1.3, 0.02], P.glow, at: [x + half * 0.16, y + 0.65, zFront + 0.012], bevel: 0)
+                windows.box([0.11, 1.3, 0.02], P.glow, at: [x + half * 0.065, y + 0.65, zFront + 0.012], bevel: 0)
             }
         }
         let name = "wingProxy.\(wing.id.rawValue)"

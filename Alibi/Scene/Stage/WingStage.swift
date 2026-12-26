@@ -81,9 +81,17 @@ import simd
     // MARK: The stand-in (decision D37)
 
     /// How many layers the veil has. Each lets through `1 - veilLayerOpacity` of what is behind it, so behind
-    /// all of them about a hundredth is left.
-    nonisolated static let veilLayers = 12
-    nonisolated static let veilLayerOpacity: Float = 0.32
+    /// all of them a hundred-thousandth is left: enough to put out a lit window, which is many times brighter
+    /// than white, and not only a wall.
+    nonisolated static let veilLayers = 40
+    nonisolated static let veilLayerOpacity: Float = 0.25
+
+    /// Where along the fade (0 at its start, 1 at its end) layer `index` begins. Spaced so that what is left
+    /// behind the layers falls evenly along the fade, not all at its start: after `n` layers
+    /// `(1 - veilLayerOpacity)^n` is left, so layer `n` begins where one less than that much has been taken.
+    nonisolated static func veilStart(_ index: Int) -> Float {
+        1 - powf(1 - veilLayerOpacity, Float(index) + 0.5)
+    }
 
     /// The stand-in for `wing` (drawn while the other wing is active): its tap box shrinks to the part that is
     /// drawn and the gap beside it, and a veil goes over its far end.
@@ -96,19 +104,20 @@ import simd
             hit.setPosition(standIn.tapBox.center, relativeTo: scene.dioramaRoot)
             hit.components.set(CollisionComponent(shapes: [.generateBox(size: standIn.tapBox.size)]))
         }
-        // An envelope's proxy is only the stand-in, and the veil covers its fade. A proxy that is the whole
-        // wing (a generated one) is veiled to its far end, plinth and all.
+        // An envelope's proxy is only the stand-in, and the veil covers its fade. A proxy that runs on past
+        // the stand-in (a generated one is the whole wing; an envelope's is longer than the little that fits
+        // beside a narrow wing) is veiled to its far end, plinth and all.
         let drawn = proxy.visualBounds(relativeTo: scene.dioramaRoot)
         let reach = standIn.isTrailing ? drawn.max.x - standIn.fadeTo : standIn.fadeTo - drawn.min.x
-        let wholeWing = !drawn.isEmpty && reach > 0.3
+        let runsOn = !drawn.isEmpty && reach > 0.3
         var around = standIn.box
-        if wholeWing {
+        if runsOn {
             let top = around.center.y + around.size.y / 2
             let bottom = layout.bounds.center.y - layout.bounds.size.y / 2
             around.center = [around.center.x, (top + bottom) / 2, layout.bounds.center.z]
             around.size = [around.size.x, top - bottom, layout.bounds.size.z]
         }
-        let end: Float? = wholeWing ? (standIn.isTrailing ? drawn.max.x : drawn.min.x) : nil
+        let end: Float? = runsOn ? (standIn.isTrailing ? drawn.max.x : drawn.min.x) : nil
         let shape = Self.veilMesh(for: standIn, around: around, to: end).shape
         guard let mesh = try? MeshFactory().mesh(shape, node: "stage.veil") else { return }
         // The night exactly as the view behind the stage paints it: not tone mapped, and it writes no depth,
@@ -128,7 +137,7 @@ import simd
     }
 
     /// The veil: `veilLayers` open boxes of night, one inside the next, round the stand-in's far end. Each
-    /// starts a step farther along the fade and all run past the end, so from in front, above or the side a
+    /// starts farther along the fade (`veilStart`) and all run past the end, so from in front, above or the side a
     /// line of sight to the stand-in passes through more layers the farther along it lands: the stand-in
     /// fades into the night. `around` is the box the layers enclose (the stand-in's own by default) and `end`
     /// where they stop (a little past the stand-in's end by default). Pure: the same mesh for the same input.
@@ -142,9 +151,9 @@ import simd
         let grow: Float = 0.35
         let end = (end ?? standIn.fadeTo) + direction * 0.25
         for layer in 0..<veilLayers {
-            // The outermost layer starts first; each one inside it starts a step later and is a little smaller.
-            let start = standIn.fadeFrom + direction * fade * Float(layer) / Float(veilLayers)
-            let inset = Float(layer) * 0.006
+            // The outermost layer starts first; each one inside it starts later and is a little smaller.
+            let start = standIn.fadeFrom + direction * fade * veilStart(layer)
+            let inset = Float(layer) * 0.002
             let lo = SIMD3<Float>(min(start, end), box.center.y - box.size.y / 2 - grow + inset, box.center.z - box.size.z / 2 - grow + inset)
             let hi = SIMD3<Float>(max(start, end), box.center.y + box.size.y / 2 + grow - inset, box.center.z + box.size.z / 2 + grow - inset)
             let capX = standIn.isTrailing ? hi.x : lo.x

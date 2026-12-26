@@ -274,7 +274,7 @@ enum GhostOrchidEnvelope {
             outline.append([x, height(x)])
         }
         p.add(MeshMath.extrude(outline: outline, depth: front - back), P.trim, at: [0, 0, (front + back) / 2])
-        windows(&p, rooms: [(x1 - 0.48, 3, 1.1), (x1 - 0.48, 0, 1.1)])
+        windows(&p, rooms: [(x1 - 0.22, 3, 0.58), (x1 - 0.22, 0, 0.58)])
         return p.nodes(prefix: "wingProxy.glasshouse.shape", castsShadow: false)
     }
 
@@ -288,11 +288,13 @@ enum GhostOrchidEnvelope {
         let roof = MeshMath.extrude(outline: [[back - l.overhang, eaves], [front, eaves], [0, eaves + l.rise]],
                                     depth: x1 - x0 + l.overhang)
         p.add(roof, P.trim, at: [(x0 - l.overhang + x1) / 2, 0, 0], rotation: MeshMath.rotation(yaw: -90))
-        windows(&p, rooms: [(x0 + 0.48, 3, 1.1), (x0 + 0.48, 0, 1.1)])
+        windows(&p, rooms: [(x0 + 0.2, 3, 0.58), (x0 + 0.2, 0, 0.58)])
         return p.nodes(prefix: "wingProxy.lodge.shape", castsShadow: false)
     }
 
-    /// A lit window on the proxy's front face for each room (centre x, floor y, interior width).
+    /// A lit window on the proxy's front face for each room (centre x, floor y, interior width). A proxy's are
+    /// narrow and by the corner, in the near half of the stand-in, which is drawn in full: a lamp in the half
+    /// that fades would outshine the wall round it.
     static func windows(_ p: inout Parts, rooms: [(Float, Float, Float)]) {
         for (x, floor, w) in rooms {
             p.box([min(w * 0.45, 1.6), 1.1, 0.02], P.glow, at: [x, floor + 1.0, front + 0.012], bevel: 0)

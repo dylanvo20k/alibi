@@ -66,7 +66,10 @@ struct PlayableDioramasUnchangedTests {
         // of its own, a proxy is only the near end of its wing, and the Orchid's link has a rail for its end.
         "ghost-orchid": Record(stats: [288, 200, 63282, 19, 12, 2], fingerprint: 17721547898561273053),
         "wren-chart": Record(stats: [330, 227, 56898, 18, 14, 2], fingerprint: 8319980952970985141),
-        "fairweather-cup": Record(stats: [226, 149, 47056, 17, 10, 2], fingerprint: 12710257513014415008),
+        // Case 6 was recorded again when three of its draws were merged away: the oilskin's pocket is one
+        // material, the tower's façade panel has openings where it had glowing panes, and the range has no
+        // glow of its own.
+        "fairweather-cup": Record(stats: [222, 146, 47164, 17, 10, 2], fingerprint: 13602326139504282129),
     ]
 
     static func record(_ blueprint: SceneBlueprint) -> Record {

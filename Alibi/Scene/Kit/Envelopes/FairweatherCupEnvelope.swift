@@ -442,8 +442,10 @@ enum FairweatherCupEnvelope {
 
     /// The front of the station, in two panels authored closed (`FacadePlugin` swings each about its own vertical
     /// axis, the node's origin, at the station's outer edges): the low front of the boathouse and the kitchen,
-    /// hinged at the seaward end, and the tower's front, hinged at its landward edge. Whitewash with lit windows
-    /// and the lantern's glow on the tower: three draws, about 170 triangles together.
+    /// hinged at the seaward end, and the tower's front, hinged at its landward edge. Whitewash. The tower's
+    /// windows and the lantern are openings in its panel, barred like sashes, and what shows through them is
+    /// the lit rooms behind: no glowing panes of the façade's own, so each panel is one draw. Two draws, under
+    /// 300 triangles together.
     static let facadeZ: Float = front + 0.05
     static func facade() -> [NodeSpec] {
         let t: Float = 0.06
@@ -462,24 +464,37 @@ enum FairweatherCupEnvelope {
         }
         lowWall.append(plate([boat + 1.7, 1.07], [boat + 2.65, 1.15], depth: 0.05, z: t / 2 + 0.025))
         // Right panel: x runs from the hinge (the tower's landward edge) back towards the kitchen, so negative.
+        // The wall is built in bands round its openings: a window on each of the two middle storeys and the
+        // lantern's wide pane.
         let w = towerRight - towerLeft
-        var tower = plate([-w, 0], [0, towerTop])
+        var openings: [(x0: Float, x1: Float, y0: Float, y1: Float)] = (1...2).map { s in
+            let y = Float(s) * storey + 1.2
+            return (-w / 2 - 0.35, -w / 2 + 0.35, y, y + 0.95)
+        }
+        openings.append((-w + 0.35, -0.35, lanternFloor + 0.95, lanternFloor + 2.6))
+        var tower = Mesh()
+        var y: Float = 0
+        for o in openings {
+            tower.append(plate([-w, y], [0, o.y0]))                 // the band under the opening
+            tower.append(plate([-w, o.y0], [o.x0, o.y1]))           // and the wall either side of it
+            tower.append(plate([o.x1, o.y0], [0, o.y1]))
+            y = o.y1
+        }
+        tower.append(plate([-w, y], [0, towerTop]))
+        // A glazing bar down each window, two astragals in the lantern.
+        for o in openings.dropLast() { tower.append(plate([(o.x0 + o.x1) / 2 - 0.02, o.y0], [(o.x0 + o.x1) / 2 + 0.02, o.y1], depth: 0.03)) }
+        if let lantern = openings.last {
+            for k: Float in [1, 2] {
+                let x = lantern.x0 + (lantern.x1 - lantern.x0) * k / 3
+                tower.append(plate([x - 0.02, lantern.y0], [x + 0.02, lantern.y1], depth: 0.03))
+            }
+        }
         tower.append(plate([-w / 2 - 0.45, 0], [-w / 2 + 0.45, 2.1], depth: 0.03, z: t / 2 + 0.015))   // the tower door
         tower.append(plate([-w, lanternFloor - 0.16], [0, lanternFloor], depth: 0.05, z: t / 2 + 0.025))   // the gallery's line
-        var towerGlow = Mesh()
-        for s in 1...2 {
-            let y = Float(s) * storey + 1.2
-            towerGlow.append(plate([-w / 2 - 0.35, y], [-w / 2 + 0.35, y + 0.95], depth: 0.02, z: t / 2 + 0.01))
+        func panel(left: Bool, wall: Mesh) -> NodeSpec {
+            NodeSpec(name: left ? "facade.left" : "facade.right", position: [left ? columns[0] : towerRight, 0, facadeZ],
+                     role: .facade(left: left), children: [NodeSpec(name: "facade.wall", shape: wall.shape, material: P.cut)])
         }
-        towerGlow.append(plate([-w + 0.35, lanternFloor + 0.95], [-0.35, lanternFloor + 2.6], depth: 0.02, z: t / 2 + 0.01))
-        func panel(left: Bool, wall: Mesh, glow: Mesh?) -> NodeSpec {
-            var children = [NodeSpec(name: "facade.wall", shape: wall.shape, material: P.cut)]
-            if let glow {
-                children.append(NodeSpec(name: "facade.windows", shape: glow.shape, material: P.glow, castsShadow: false))
-            }
-            return NodeSpec(name: left ? "facade.left" : "facade.right", position: [left ? columns[0] : towerRight, 0, facadeZ],
-                            role: .facade(left: left), children: children)
-        }
-        return [panel(left: true, wall: lowWall, glow: nil), panel(left: false, wall: tower, glow: towerGlow)]
+        return [panel(left: true, wall: lowWall), panel(left: false, wall: tower)]
     }
 }
