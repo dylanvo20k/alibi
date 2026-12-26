@@ -13,6 +13,9 @@ import XCTest
 /// - `ALIBI_LAYOUT=split|stacked`: forces the composition (debug builds only).
 /// - `ALIBI_LANDSCAPE=1`: the tour also captures landscape.
 /// - `ALIBI_ORIENTATION=landscape`: every scenario plays in landscape.
+/// - `ALIBI_ROTATES=1`: the device under test turns the game with it (the iPhone Duo). Without it the device is
+///   a regular iPhone, which plays upright only by decision (`OrientationPolicy`): wherever a scenario turns
+///   the device it then asserts that the game stayed upright and lost nothing.
 @MainActor
 final class PlaythroughUITests: XCTestCase {
     private var app = XCUIApplication()
@@ -166,8 +169,10 @@ final class PlaythroughUITests: XCTestCase {
         XCTAssertEqual(questionField.value as? String, next)
     }
 
-    /// Rotates (or, on the Duo, changes size class) in the middle of a close-up, an interview, the notebook
-    /// and an open accusation: the scene keeps its shot and the accusation keeps its choices.
+    /// Turns the device in the middle of a close-up, an interview, the notebook and an open accusation. On the
+    /// Duo (`ALIBI_ROTATES=1`) the layout follows and the scene keeps its shot. A regular iPhone plays upright
+    /// only, by decision, so there the game must stay as it was: upright, with the same card, tab and sheet.
+    /// Either way the accusation keeps its choices.
     func testRotateMidGame() throws {
         begin("rotate")
         openCase()
@@ -199,6 +204,7 @@ final class PlaythroughUITests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(3)
         snap("accusation landscape")
+        assertUprightUnlessItRotates("With the accusation open")
         XCTAssertTrue(app.navigationBars["Accuse"].waitForExistence(timeout: 5), "Rotating dismissed the accusation")
         XCTAssertTrue(topmost("Accuse").isEnabled, "Rotating lost the culprit or the citation")
         XCUIDevice.shared.orientation = .portrait
@@ -224,12 +230,28 @@ final class PlaythroughUITests: XCTestCase {
     }
 
     private func turn(_ name: String) {
+        let panelBefore = isSplit || !grabber.exists ? nil : grabber.frame
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(3)
         snap("\(name) landscape")
+        assertUprightUnlessItRotates("In the \(name)")
+        if !rotates, let panelBefore {
+            XCTAssertEqual(grabber.frame, panelBefore, "In the \(name): turning a regular iPhone moved the panel")
+        }
         XCUIDevice.shared.orientation = .portrait
         sleep(3)
         snap("\(name) portrait again")
+    }
+
+    /// The device under test turns the game with it: the iPhone Duo, when the runner says so.
+    private var rotates: Bool { ProcessInfo.processInfo.environment["ALIBI_ROTATES"] == "1" }
+
+    /// Regular iPhones play upright only (`OrientationPolicy`): after the device is turned, the game's window
+    /// must still be taller than wide.
+    private func assertUprightUnlessItRotates(_ step: String) {
+        guard !rotates, ProcessInfo.processInfo.environment["ALIBI_ORIENTATION"] != "landscape" else { return }
+        let frame = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(frame.height, frame.width, "\(step): a regular iPhone plays upright only, but the game turned")
     }
 
     /// Show suspects things that have nothing to do with their stories.
@@ -325,6 +347,125 @@ final class PlaythroughUITests: XCTestCase {
         beginInvestigation()
     }
 
+    /// More > Restart Case asks first wherever the panel is and More can be reached: at the panel's peek, at its
+    /// middle height, and with the accusation sheet over it (the toolbar stays in reach behind both).
+    /// Cancelling changes nothing; confirming opens the briefing afresh with the panel up. Pause opens over the
+    /// accusation sheet as well.
+    func testRestartCaseAsksFirst() throws {
+        begin("restart")
+        openCase()
+        tapScene("Evidence: coat-ticket")
+        take("Coat-check ticket")
+        XCTAssertTrue(evidenceCount(1).exists, "One clue should be counted before the restart is asked for")
+
+        lowerSheet()
+        askToRestartThenCancel(at: isSplit ? "the panel beside the scene" : "the peek")
+        if !isSplit {
+            // Higher up the sheet may cover the More button: all of the toolbar at full height on every phone,
+            // and the foot of the Duo's toolbar strip at the middle height. Ask wherever More can be reached.
+            for (place, move) in [("the middle height", settleSheetAtMiddle), ("full height", raiseSheet)] {
+                move()
+                if app.buttons["More"].firstMatch.isHittable {
+                    askToRestartThenCancel(at: place)
+                } else {
+                    XCTAssertFalse(isTall && place == "the middle height", "On a tall phone More should be in reach at \(place)")
+                    transcript.append("[restart] At \(place) the sheet covers the More button: nothing to ask from")
+                    snap("\(place) covers the more button")
+                }
+            }
+            lowerSheet()
+        }
+
+        app.buttons["Accuse"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Accuse"].waitForExistence(timeout: 10), "The accusation sheet did not open")
+        sleep(1)
+        if app.buttons["More"].firstMatch.isHittable {
+            askToRestartThenCancel(at: "the accusation sheet")
+            XCTAssertTrue(app.navigationBars["Accuse"].exists, "Cancelling the restart closed the accusation sheet")
+            chooseFromMore("Pause")
+            let resume = app.buttons["Resume"].firstMatch
+            XCTAssertTrue(resume.waitForExistence(timeout: 5), "Pause did not open over the accusation sheet")
+            snap("paused over the accusation")
+            resume.tap()
+            sleep(1)
+            XCTAssertTrue(app.navigationBars["Accuse"].exists, "Resuming closed the accusation sheet")
+        } else {
+            // The Duo's outer display: the accusation sheet covers the foot of the toolbar strip.
+            XCTAssertFalse(isTall, "On a tall phone More should be in reach behind the accusation sheet")
+            transcript.append("[restart] The accusation sheet covers the More button: nothing to ask from")
+            snap("the accusation sheet covers the more button")
+        }
+        topmost("Cancel").tap()
+        sleep(1)
+
+        chooseFromMore("Restart Case")
+        let restart = app.buttons["Restart"].firstMatch
+        XCTAssertTrue(restart.waitForExistence(timeout: 5), "Restart Case never asked for confirmation")
+        restart.tap()
+        XCTAssertTrue(beginButton.waitForExistence(timeout: 15), "Restart did not return to the briefing")
+        sleep(2)
+        snap("briefing after restart")
+        if !isSplit { XCTAssertTrue(grabber.exists, "The panel is not up on the briefing after a restart") }
+        beginInvestigation()
+        if !isSplit { XCTAssertTrue(grabber.exists, "The panel is not up after beginning again") }
+    }
+
+    /// The compact panel sheet is taken down behind the shell's back (`-AlibiDropPanelSheet`, debug builds):
+    /// it must be back within a moment, and the game goes on.
+    func testPanelComesBack() throws {
+        begin("panel")
+        extraArguments = ["-AlibiDropPanelSheet", "YES"]
+        openCaseSelect()
+        openCaseButton.tap()
+        XCTAssertTrue(beginButton.waitForExistence(timeout: 15), "The briefing never appeared")
+        if isSplit { throw XCTSkip("The split layout has no panel sheet") }
+        XCTAssertTrue(grabber.waitForExistence(timeout: 5), "The briefing's panel sheet is not up")
+        // The sheet goes eight seconds after it first shows and is back about a second later: look often.
+        let deadline = Date().addingTimeInterval(30)
+        var dropped: Date?
+        while dropped == nil, Date() < deadline {
+            if !grabber.exists { dropped = Date() }
+        }
+        guard let dropped else { return XCTFail("The panel sheet was never seen to be taken down") }
+        XCTAssertTrue(grabber.waitForExistence(timeout: 6), "The panel sheet did not come back")
+        transcript.append(String(format: "[panel] back %.1f s after it was seen gone", Date().timeIntervalSince(dropped)))
+        sleep(1)
+        snap("panel back")
+        XCTAssertTrue(beginButton.exists, "The briefing is not back in the panel")
+        beginInvestigation()
+        choose(Suspect.bell)
+        ask("Where were you after the toast?", of: Suspect.bell)
+    }
+
+    /// A suspect chosen by a tap in the scene raises the panel to its middle height, with the question field
+    /// at the bottom edge of the screen: one tap on the field must bring the keyboard up.
+    func testKeyboardOnFirstTap() throws {
+        begin("keyboard")
+        openCase()
+        tapScene("Suspect: park")
+        snap("park chosen in the scene")
+        let field = questionField
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "No question field")
+        XCTAssertTrue(field.isHittable, "The question field is not in reach after a suspect is chosen in the scene")
+        field.tap()
+        let up = app.keyboards.firstMatch.waitForExistence(timeout: 2)
+        snap(up ? "keyboard up" : "no keyboard after one tap")
+        XCTAssertTrue(up, "One tap on the question field did not bring the keyboard up within two seconds")
+        field.typeText("Who had the master key tonight?")
+        XCTAssertEqual(questionField.value as? String, "Who had the master key tonight?")
+
+        // The whole rounded field is the target, not only its line of text: a tap on its rim counts too.
+        app.buttons["Send question"].tap()
+        _ = awaitReply(of: Suspect.park, since: Date())
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "The keyboard should be away after Send")
+        let rim = questionField
+        XCTAssertGreaterThanOrEqual(rim.frame.height, 36, "The field's own target should be as tall as the field looks")
+        rim.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+        let again = app.keyboards.firstMatch.waitForExistence(timeout: 2)
+        snap(again ? "keyboard up from the rim" : "no keyboard from the rim")
+        XCTAssertTrue(again, "A tap on the rim of the question field did not bring the keyboard up")
+    }
+
     /// One pass through every screen, for screenshots: optionally in landscape too.
     func testTour() throws {
         begin("tour")
@@ -367,6 +508,9 @@ final class PlaythroughUITests: XCTestCase {
         static let park = "Theo Park"
         static let bell = "Marcus Bell"
     }
+
+    /// Launch arguments a scenario adds to the usual ones.
+    private var extraArguments: [String] = []
 
     private var isScripted: Bool { ProcessInfo.processInfo.environment["ALIBI_SCRIPTED"] == "1" }
     private var layout: String? { ProcessInfo.processInfo.environment["ALIBI_LAYOUT"] }
@@ -415,6 +559,7 @@ final class PlaythroughUITests: XCTestCase {
             app.launchArguments += ["-AlibiSaves", "memory"]
             if isScripted { app.launchArguments += ["-AlibiForceScripted", "YES"] }
             if let layout { app.launchArguments += ["-AlibiForceLayout", layout] }
+            app.launchArguments += extraArguments
             app.launch()
             if ProcessInfo.processInfo.environment["ALIBI_ORIENTATION"] == "landscape" {
                 XCUIDevice.shared.orientation = .landscapeLeft
@@ -603,6 +748,42 @@ final class PlaythroughUITests: XCTestCase {
         sleep(1)
     }
 
+    /// Compact width: drags the sheet to the middle of the screen, where it settles at its middle detent.
+    private func settleSheetAtMiddle() {
+        guard !isSplit, grabber.exists else { return }
+        let start = grabber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+        sleep(1)
+        let share = grabber.frame.minY / app.windows.firstMatch.frame.height
+        XCTAssertTrue(share > 0.3 && share < 0.7, "The sheet did not settle at its middle height (top at \(share) of the screen)")
+    }
+
+    /// More > Restart Case with the panel where it is: the confirmation must come up, and dismissing it must
+    /// leave the case, the panel and whatever is over the panel as they were.
+    private func askToRestartThenCancel(at place: String) {
+        let found = evidenceCount(1).exists
+        chooseFromMore("Restart Case")
+        let restart = app.buttons["Restart"].firstMatch
+        let asked = restart.waitForExistence(timeout: 5)
+        snap(asked ? "restart asked at \(place)" : "no restart confirmation at \(place)")
+        XCTAssertTrue(asked, "Restart Case never asked for confirmation with the panel at \(place)")
+        // The confirmation has no Cancel of its own on a phone: a tap outside it dismisses it. The title in the
+        // navigation bar is outside it and does nothing itself.
+        let cancel = app.buttons.matching(NSPredicate(format: "label == 'Cancel'")).allElementsBoundByIndex.last
+        if place != "the accusation sheet", let cancel, cancel.isHittable {
+            cancel.tap()
+        } else {
+            let window = app.windows.firstMatch.frame
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.width * 0.22, dy: 84)).tap()
+        }
+        sleep(1)
+        XCTAssertFalse(restart.exists, "The restart confirmation is still up after a tap outside it")
+        XCTAssertEqual(evidenceCount(1).exists, found, "Cancelling the restart changed the case")
+        XCTAssertFalse(beginButton.exists, "Cancelling the restart went to the briefing")
+        if !isSplit { XCTAssertTrue(grabber.exists, "The panel is gone after the restart was cancelled at \(place)") }
+        transcript.append("[restart] asked and cancelled at \(place)")
+    }
+
     private func showTab(_ name: String) {
         let tab = app.segmentedControls.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
         XCTAssertTrue(tab.waitForExistence(timeout: 10), "No \(name) tab")
@@ -633,6 +814,15 @@ final class PlaythroughUITests: XCTestCase {
 
     private func openMore(_ item: String) {
         lowerSheet()
+        chooseFromMore(item)
+    }
+
+    /// A regular iPhone's display, where the toolbar is a bar across the top and stays clear of a sheet at its
+    /// middle height. (The Duo's outer display is 678 pt tall, with its toolbar in a strip down the side.)
+    private var isTall: Bool { app.windows.firstMatch.frame.height >= 800 }
+
+    /// Picks an item of the More menu with the panel left where it is.
+    private func chooseFromMore(_ item: String) {
         let more = app.buttons["More"].firstMatch
         XCTAssertTrue(more.waitForExistence(timeout: 5), "No overflow menu")
         more.tap()
