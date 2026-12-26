@@ -170,6 +170,48 @@ struct ClaimGuard: Sendable {
 - A mention is **allowed** when some normalized allowed term equals it, contains it as a word sequence, or is contained in it (so "Theo" is fine when "Theo Park" is allowed, and the reverse).
 - Output: nil when nothing offends. Otherwise the offending canonical terms, deduplicated, with shorter mentions dropped when they sit inside a longer reported one, sorted.
 
+## 5b. StoryGuard and what is left out
+
+`ClaimGuard` catches invented names and times; `StoryGuard` catches invented story. Its rules, in the order
+of the file's header: (1) phrases of self-incrimination and speculation, and "no one" / "nobody", unless the
+suspect's memory holds them; (2) with nothing served, narration from a fixed list of phrases; (3)
+contradictions of a served claim (staying against moving, "never X" against "I X"); (4) admission drift (no
+longer used, see "Admissions"); and two rules added after the live replies were measured
+(`scripts/live-replies.sh`, `docs/specs/DEV.md` 4.1.1):
+
+- **(5) Unfounded statements.** "Memory" is the claims served this turn, everything the suspect has told
+  before in its current state, and the suspect's own stock lines. Every first-person clause is read as
+  "I [auxiliaries] <word> <rest>" (a clause that opens on a past verb with no subject carries the subject
+  over). Knowing, thinking, saying and feeling are let be, and so is a habit or an inability ("I don't
+  gossip", "I can't say"). Otherwise: an action needs its verb in the memory, in any form (`lemma`); "I was
+  <somewhere>" needs the place in the memory; a past denial ("I never", "I didn't", "I wasn't") that names
+  something needs a denial in the memory that names it too, and a bare "I didn't see it" is let be. And a
+  sentence of three or more content words of which fewer than a quarter occur in the memory, the setting or
+  the question is an unfounded sentence, whoever its subject is.
+- **(6) Telling nothing that was served.** When claims were served, the reply must use at least 30% of the
+  content words of one of them. The served claims are recorded as said and a pinned statement cites them, so
+  a reply that answers from elsewhere would leave the record and the words apart.
+
+**Leaving out, before asking again** (`StoryGuard.trimmed`). Most of what rule 5 and the phrases of rule 1
+object to is a sentence or a stretch after a dash that the model added to an otherwise faithful reply ("...
+I would know it anywhere. I did not see anyone near the display case after the toast."). Such a sentence or
+stretch is left out and the rest kept: every word that remains is the model's own, in its order, with a full
+stop where a stretch was cut and a capital where one now begins. The shortened reply then goes through every
+check like any other; if nothing would be left, or what is left fails, the reply is regenerated as before.
+The console says `ALIBI_LIVE guard ... action=trimmed detail=<what was left out>`.
+
+**Prompts.** The instructions gained "Do not add what you did not see or did not do. Once you have told what
+you remember, stop."; a question with claims heads them with "Tell only this, in your own voice:"; and when a reply is asked for
+again that line becomes "Say only this, in nearly these words, with the same names and times:" (with nothing
+to tell: "Say only that, in a few words, and nothing else."). The direction stands before the claims, never
+between them and the detective's line: there, the model said the detective's line back after its answer in
+one reply out of three (measured). A list marker at the head of a line of the model's reply is dropped before
+anything is checked (`tidy`).
+
+**Recap.** After an admission the recap no longer quotes the admission as "the last exchange": the fresh
+session said that quotation back to whatever was asked next. The admission is in the recap once, among what
+the suspect has told.
+
 ## 6. ContextLedger
 
 ```swift
@@ -200,6 +242,7 @@ struct ContextLedger: Sendable, Equatable {
 - `ContextLedgerTests`: threshold math; `record` sets rather than accumulates; (0,0) is ignored; `didReset` sets the baseline and counts; contextSize 0 falls back to 4096; fraction clamping.
 - `SuspectPromptBuilderTests`: built over the shipped case via `CaseRepository`, plus a fixture. Instructions contain no memory text (truthful, cover, admission, deflection), no fact text, and none of the solution narrative, motive or method. They contain the name, setting and rules, and avoid the forbidden vocabulary. The recap has at most 8 items, deduplicated, and includes the last exchange. Question prompts cap claims at 3 and include the `dontKnow` suggestion when there are no claims. The presentation prompt follows the broke / noEffect wording.
 - `AdmissionBeatTests` (decision D44): the rules of a beat one by one, on finished and on streaming text; then the admission turn through `SessionDriving` with fake sessions: a good beat (beat, then the authored admission, one prompt), each kind of bad beat (the admission alone, nothing of the model's kept, no regeneration), a beat stopped at the word that breaks a rule, a slow beat and one that starts and never ends, every class of error on the beat, the D32 count untouched by a failed beat and cleared by a spoken one, a degraded suspect, the replacement session built from the recap, and the same for an overheard line that is an admission.
+- `StoryGroundingTests`: rules 5 and 6 and the trimming, on replies the live model gave in the measuring runs, each with the shipped case's claims as its memory: an action, a place and a denial no memory holds; a sentence from nowhere; what stands (telling what was served, colour around it, not knowing, a habit, seeing what the memory shows); an added sentence left out, a stretch cut at a dash, "no one" left out; a reply that tells nothing served; and, through the interrogator with fake sessions, a tail left out without a second generation, a reply regenerated once, two bad replies replaced by the engine's words.
 - `LiveInterrogatorErrorTests`: uses a fixture case, the real `SuspectMind` and a scripted fake driver with real FM errors. Covered: guardrail gives deflect, refunded and not pinnable, with the hint on the 3rd in a row; refusal; contextOverflow resets and retries (the factory is called twice and the second instructions contain the recap); contextOverflow twice gives the fallback; transient retries then succeeds; transient twice gives busy; unavailable switches to degraded and later turns are degraded; ToolCallError and ParsingError give other; ClaimGuard failing once regenerates and failing twice substitutes verbatim; a broke presentation survives a guardrail error with its admission; cancellation throws and emits no final; the ledger reset with a low `resetFraction` triggers a recap rebuild; and `LiveJudge` falls back for both verdict and compare and clamps grades. Optional live test, gated on the `ALIBI_LIVE_TESTS=1` env var and model availability: 10 questions per suspect on the shipped case with `resetFraction: 0.05`, asserting no crash, a final on every turn, and at least one reset.
 
 ## 10. Deviations from PLAN

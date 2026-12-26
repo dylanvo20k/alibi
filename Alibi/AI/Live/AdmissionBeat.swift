@@ -70,8 +70,10 @@ enum AdmissionBeat {
     /// Stage directions, labels and quoted speech have no place in a beat.
     private static let markup: Set<Character> = ["*", "_", "#", "[", "]", "(", ")", "{", "}", "<", ">", ":", "\"", "\u{201C}", "\u{201D}"]
 
+    /// Negations, and the words that deny without one ("Ah—this is wrong." before an admission).
     static let negations: Set<String> = [
         "never", "not", "no", "none", "nobody", "nothing", "nowhere", "neither", "nor", "cannot", "nope", "nah",
+        "wrong", "impossible", "unthinkable", "untrue", "false", "nonsense",
     ]
 
     /// Every first-person subject, so no beat can say what the suspect did, saw or was.

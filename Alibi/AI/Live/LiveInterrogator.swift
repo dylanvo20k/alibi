@@ -249,8 +249,19 @@ actor LiveInterrogator: Interrogating {
             if Task.isCancelled { return try await cancelTurn() }
 
             let allowed = await allowedTerms(for: p)
-            let text = Self.tidy(output.text)
-            let story = StoryGuard.Context(served: p.claims.map(\.text), said: await mind.saidSoFar().map(\.text))
+            var text = Self.tidy(output.text)
+            let lines = suspect.fallbackLines
+            let story = StoryGuard.Context(served: p.claims.map(\.text), said: await mind.saidSoFar().map(\.text),
+                                           ownLines: [lines.dontKnow, lines.deflect, lines.noEffect],
+                                           background: [builder.setting, p.playerText])
+            // What the suspect added on their own account is left out; the rest of the reply stands or
+            // falls like any other.
+            if LiveTuning.leavesOutUnfoundedParts, let cut = storyGuard.trimmed(text, context: story) {
+                LiveDiagnostics.emit(LiveDiagnostics.guardLine(who: suspect.id.rawValue, tripped: .storyGuard,
+                                                               action: .trimmed, detail: cut.dropped))
+                text = cut.text
+                partial(text)
+            }
             if let trip = guardTrip(text, promptLine: p.detectiveLine, allowed: allowed, story: story) {
                 guardFailures += 1
                 driver.discardLastTurn()
@@ -381,7 +392,11 @@ actor LiveInterrogator: Interrogating {
         LiveDiagnostics.emit(LiveDiagnostics.admissionLine(who: suspect.id.rawValue, beat: outcome, classify: classify))
         let text = AdmissionBeat.reply(beat: beat, admission: admission)
         partial(text)
-        return await finish(p, text: text, origin: origin, counts: true, pinnable: true)
+        let reply = await finish(p, text: text, origin: origin, counts: true, pinnable: true)
+        // The replacement's recap already holds the admission among what the suspect has told. Quoting it
+        // again as the last exchange made the fresh session say it back to whatever was asked next.
+        lastExchange = nil
+        return reply
     }
 
     /// Recoverable failure: refunded.
@@ -400,7 +415,7 @@ actor LiveInterrogator: Interrogating {
     /// The first check a model reply fails, with what it objected to; nil when the reply stands.
     private func guardTrip(_ text: String, promptLine: String, allowed: Set<String>,
                            story: StoryGuard.Context) -> (tripped: LiveDiagnostics.GuardTrip, detail: [String])? {
-        if PromptEcho.isEcho(text, promptLine: promptLine) { return (.promptEcho, []) }
+        if PromptEcho.isEcho(text, promptLine: promptLine) { return (.promptEcho, [String(text.prefix(160))]) }
         if let terms = claimGuard.violations(in: text, allowed: allowed, caseEntities: caseEntities) {
             return (.claimGuard, terms)
         }
@@ -413,10 +428,18 @@ actor LiveInterrogator: Interrogating {
         throw CancellationError()
     }
 
-    /// One paragraph of speech: markdown hard breaks and stray newlines become spaces.
+    /// One paragraph of speech: markdown hard breaks and stray newlines become spaces, and a list marker at
+    /// the head of a line is dropped (asked to tell what it remembers, the model sometimes hands the lines
+    /// back as the list it was given; the words are the suspect's, the dashes are not speech).
     static func tidy(_ text: String) -> String {
         text.split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .map { line -> String in
+                var line = line.trimmingCharacters(in: .whitespaces)
+                while let marker = ["- ", "* ", "\u{2022} "].first(where: line.hasPrefix) {
+                    line = String(line.dropFirst(marker.count)).trimmingCharacters(in: .whitespaces)
+                }
+                return line
+            }
             .filter { !$0.isEmpty }
             .joined(separator: " ")
     }

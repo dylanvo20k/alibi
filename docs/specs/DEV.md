@@ -225,7 +225,7 @@ Arguments and console lines of the walkthrough (`UI/Shell/ShellWalkthrough.swift
 | `ALIBI_REPLY kind=<ask\|present\|confront> suspect=<id> seconds=<s> source=<model\|scripted\|fallback(<reason>)\|none> refunded=<yes\|no> text=<reply>` | One per question or presentation: the time from send to the finished reply, where the text came from, whether the question was refunded, and the reply on one line. `source=none` means no reply was recorded. For a live reply that breaks a story (decision D44) `source=model` means a beat from the model followed by the authored admission, and `source=fallback(<reason>)` the authored admission alone; the `ALIBI_LIVE admission` line just before it says the same. |
 | `ALIBI_LIVE admission who=<id> beat=spoken` / `beat=none why=<rules(...) said=<text>\|slow\|error(<class>)\|degraded>` | Live suspects: a story broke and the admission was spoken in the authored words, with or without a beat of reaction in front of it. A beat turned down by the rules is quoted after `said=`; the player never saw more of it than had streamed. `who=<id>(overheard)` for a line of an overheard conversation. |
 | `ALIBI_ASKED kind=<kind> suspect=<id> claims=<ids> text=<the question, or what was shown>` | With the probes option only, before each `ALIBI_REPLY`: what was asked and which claims the engine served for it. |
-| `ALIBI_LIVE guard who=<id> tripped=<prompt-echo\|claim-guard\|story-guard> action=<regenerate\|replaced> detail=<...>` | Live suspects: a check turned a model reply down; it was asked for again, or replaced by the engine's words. |
+| `ALIBI_LIVE guard who=<id> tripped=<prompt-echo\|claim-guard\|story-guard> action=<regenerate\|replaced\|trimmed> detail=<...>` | Live suspects: a check turned a model reply down; it was asked for again, or replaced by the engine's words. `trimmed`: a sentence or a closing stretch the suspect's memory does not found was left out and the rest kept (`detail` is what was left out). For an echo, `detail` is the start of the reply that was turned down. |
 | `ALIBI_LIVE error who=<id> attempt=<n> type=<...> description=<...>`, `ALIBI_LIVE degraded who=<id> reason=<...>` | Live suspects: a generation error with no class, and a suspect who answers in the engine's words from here on (decision D32). |
 | `ALIBI_WALK move i/n <kind> ok`, `ALIBI_WALK verdict <outcome> stars <n>`, `ALIBI_WALK expected <outcome> stars <n>` | Progress, the result, and what the walkthrough file says it should be (a difference fails the case). |
 | `ALIBI_WALK light <room>` | The walkthrough lit a dark room before taking from it (a free step, decision D26). |
@@ -262,7 +262,9 @@ scripts/live-replies.sh --tables build/live-replies --labels labels.tsv   # only
   `ALIBI_LIVE` line (id, run, case, suspect, kind, source, seconds, reply, label, asked, served, text);
   `transcripts.md`, the same replies as conversations with the question and the texts of the claims the
   engine served; and `summary.txt` with the counts: admissions with and without a beat, the share of other
-  replies replaced by the engine's words, guard trips, errors and reply times.
+  replies replaced by the engine's words, how many model replies tell none of the claims served, guard
+  trips, errors and reply times.
+- Do not edit the script while it runs: bash reads it as it goes.
 - **Labels.** Reading the replies is done by hand. `--labels <file>` takes `id<TAB>label<TAB>note` lines,
   adds them to the table and counts them in the summary.
 - It refuses to start a run with less than `--min-free-gb` (8) free on the startup disk.

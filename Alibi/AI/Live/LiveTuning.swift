@@ -43,6 +43,12 @@ enum LiveTuning {
     static let beatTimeout: Duration = .seconds(6)
     static let beatMaximumWords = 12
 
+    /// When a reply holds a sentence or a closing stretch that the suspect's memory does not found
+    /// (`StoryGuard.trimmed`), leave that part out and keep the rest, instead of asking for the whole reply
+    /// again. False: such a reply is regenerated like any other that trips a guard. (A reply that leaks the
+    /// prompt is never cut and kept; that one is not trusted at all.)
+    static let leavesOutUnfoundedParts = true
+
     /// The constant head of every per-turn prompt; used for `prewarm(promptPrefix:)`.
     static let promptPrefix = "What you remember:"
 

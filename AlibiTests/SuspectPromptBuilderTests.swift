@@ -94,8 +94,15 @@ struct SuspectPromptBuilderTests {
         let empty = builder.questionPrompt("Anything?", claims: [])
         #expect(empty.contains("Nothing comes to mind"))
         #expect(empty.contains(LiveTestFixture.ada.fallbackLines.dontKnow))
-        #expect(!empty.contains(SuspectPromptBuilder.strictLine))
-        #expect(builder.questionPrompt("Anything?", claims: [], strict: true).contains(SuspectPromptBuilder.strictLine))
+        #expect(!empty.contains(SuspectPromptBuilder.strictEmptyLine))
+        #expect(builder.questionPrompt("Anything?", claims: [], strict: true).contains(SuspectPromptBuilder.strictEmptyLine))
+        // With claims the direction heads them, so the prompt still ends on the detective's line: placed
+        // after the claims it made the model say that line back.
+        let lines = prompt.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        #expect(lines[0] == LiveTuning.promptPrefix && lines[1] == SuspectPromptBuilder.tellLine)
+        #expect(lines[2] == "- Memory line 0.")
+        let again = builder.questionPrompt("Where were you?", claims: claims, strict: true)
+        #expect(again.contains(SuspectPromptBuilder.strictLine) && !again.contains(SuspectPromptBuilder.tellLine))
 
         let long = String(repeating: "a", count: 500)
         #expect(builder.questionPrompt(long, claims: []).hasSuffix("Detective: " + String(repeating: "a", count: 200)))

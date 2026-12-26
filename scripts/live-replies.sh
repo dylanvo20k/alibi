@@ -42,8 +42,8 @@
 #   transcripts.md  The same replies as conversations, per run, case and suspect, each with the question and
 #                   the texts of the claims the engine served: what a reader needs to judge a reply.
 #   summary.txt     The counts: walkthrough results, replies by source, admissions with and without a beat,
-#                   the share of other replies replaced by the engine's words, guard trips, errors, reply
-#                   times, and the labels.
+#                   the share of other replies replaced by the engine's words, how many model replies tell
+#                   none of the claims served, guard trips, errors, reply times, and the labels.
 #
 # It exits non-zero when a walkthrough did not end as it should, or a run could not be made.
 set -euo pipefail
@@ -267,6 +267,18 @@ for name, group in (("walkthrough", [r for r in others if not r["kind"].startswi
                     ("probes", [r for r in others if r["kind"].startswith("probe-")])):
     part = sum(1 for r in group if r["reply"] == "engine")
     lines.append(f"    {name}: {part} of {len(group)} ({share(part, len(group))})")
+
+def told(row):
+    """True when the reply uses at least 30% of the longer words of some claim that was served for it."""
+    said = set(re.findall(r"[a-z']+", row["text"].lower().replace("\u2019", "'")))
+    for text in row["served_texts"]:
+        wanted = {w for w in re.findall(r"[a-z']+", text.lower().replace("\u2019", "'")) if len(w) >= 4}
+        if not wanted or len(wanted & said) / len(wanted) >= 0.3:
+            return True
+    return False
+with_claims = [r for r in others if r["reply"] == "model" and r["served_texts"]]
+silent = [r for r in with_claims if not told(r)]
+lines.append(f"  Model replies with claims served: {len(with_claims)}; telling none of them: {len(silent)} ({share(len(silent), len(with_claims))}).")
 
 trips = Counter()
 for row in rows:

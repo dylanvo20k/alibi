@@ -72,6 +72,8 @@ struct AdmissionBeatRuleTests {
         ("No one asks you.", "negation: no one"),
         ("Nobody asks you.", "negation: nobody"),
         ("Nothing to say to that.", "negation: nothing"),
+        ("Ah, this is wrong.", "negation: wrong"),
+        ("Good heavens, impossible.", "negation: impossible"),
         ("I see.", "first person: i"),
         ("I'm only passing through.", "first person: i'm"),
         ("We're finished here.", "first person: we're"),
@@ -414,7 +416,7 @@ struct AdmissionTurnTests {
     // MARK: After the admission
 
     /// The session that told the broken story is not asked again. Its replacement starts from the recap,
-    /// which holds the admission in the authored words and the exchange that drew it out.
+    /// which holds the admission in the authored words.
     @Test func theNextQuestionGoesToASessionThatKnowsTheAdmission() async throws {
         let farm = SessionFarm { index in
             index == 0 ? .answers("Well, well.") : .answers("I gave the toast in the Dome Room at 8:30.")
@@ -429,8 +431,10 @@ struct AdmissionTurnTests {
         #expect(recap.contains("Earlier in this conversation you told the detective:"))
         #expect(recap.contains("- " + Self.admission))
         #expect(!recap.contains("gift shop"), "the story that broke is not in it")
-        #expect(recap.contains("Detective: Take a look at this: Till log."))
-        #expect(recap.contains("You: Well, well. " + Self.admission))
+        // The admission is there once, as something told. It is not quoted again as the last exchange:
+        // measured live, a fresh session said such a quotation back to whatever was asked next.
+        #expect(!recap.contains("The last exchange was:"))
+        #expect(!recap.contains("Well, well."))
         #expect(next.origin == .model)
         #expect(farm.prompts == [1, 1])
     }

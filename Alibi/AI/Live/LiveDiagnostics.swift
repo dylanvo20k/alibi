@@ -18,6 +18,8 @@ enum LiveDiagnostics {
         case regenerate
         /// The engine's own words were used (`fallback(guardFailed)`).
         case replaced
+        /// The parts objected to were left out and the rest of the model's reply was kept.
+        case trimmed
     }
 
     /// `ALIBI_LIVE error who=<id> attempt=<n> type=<error type> description=<what it says>`: a generation
@@ -27,7 +29,8 @@ enum LiveDiagnostics {
             + "description=\(oneLine(String(describing: error))) localized=\(oneLine(error.localizedDescription))"
     }
 
-    /// `ALIBI_LIVE guard who=<id> tripped=<guard> action=<regenerate|replaced> detail=<terms or problems>`.
+    /// `ALIBI_LIVE guard who=<id> tripped=<guard> action=<regenerate|replaced|trimmed> detail=<terms or
+    /// problems, or for a trim what was left out>`.
     static func guardLine(who: String, tripped: GuardTrip, action: GuardAction, detail: [String]) -> String {
         "ALIBI_LIVE guard who=\(who) tripped=\(tripped.rawValue) action=\(action.rawValue) "
             + "detail=\(oneLine(detail.joined(separator: "; ")))"
