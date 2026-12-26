@@ -388,6 +388,57 @@ struct LiveInterrogatorErrorTests {
         #expect(h.script.discards == 2)
     }
 
+    // MARK: Prompt echo
+
+    /// A reply that carries the prompt's "Detective:" line in the middle is not shown: one more try with the
+    /// strict prompt, and that try's reply stands when it is clean.
+    @Test func aReplyThatLeaksTheDetectivesLineIsRegeneratedOnce() async throws {
+        let question = "Tell me about the toast."
+        let h = Self.make([.reply("I gave the toast in the Dome Room at 8:30. Detective: \(question)"),
+                           .reply("I gave the toast in the Dome Room at 8:30.")])
+        let (partials, reply) = try await Self.run(h.interrogator, .question(question))
+        let r = try #require(reply)
+        #expect(r.origin == .model)
+        #expect(r.text == "I gave the toast in the Dome Room at 8:30.")
+        #expect(!r.text.contains("Detective"))
+        #expect(partials.last == r.text)
+        #expect(h.script.discards == 1)
+        #expect(h.script.prompts.count == 2)
+        #expect(h.script.prompts.last?.contains(SuspectPromptBuilder.strictLine) == true)
+    }
+
+    /// Leaked twice: the engine's words, whole. The clean head of the leaked reply is not kept.
+    @Test func aReplyThatLeaksTwiceGivesTheEnginesWords() async throws {
+        let question = "Tell me about the toast you gave tonight."
+        #expect(question.count >= PromptEcho.minimumQuoteLength + 8)
+        let h = Self.make([.reply("I gave the toast at 8:30, and a fine one it was.\nDetective: \(question)"),
+                           .reply("A fine toast it was. \(question) I gave it at 8:30.")])
+        let r = try await Self.ask(h.interrogator, question)
+        #expect(r.origin == .fallback(.guardFailed))
+        #expect(r.text == "I gave the toast in the Dome Room at 8:30.")
+        #expect(r.claims == [ClaimID(rawValue: "ada-toast/truth")])
+        #expect(r.isPinnable && r.countsAgainstLimit)
+        #expect(h.script.discards == 2)
+    }
+
+    /// An admission that leaks the presentation's line is replaced at once, like any admission that trips a guard.
+    @Test func anAdmissionThatLeaksThePresentationLineIsReplacedAtOnce() async throws {
+        let h = Self.make([.reply("Fine, I stayed in the Dome Room after the toast. Detective: Take a look at this: Till log.")])
+        let (_, reply) = try await Self.run(h.interrogator, .present(.evidence(F.tillLog), title: "Till log", comment: nil))
+        let r = try #require(reply)
+        #expect(r.text == "Fine, I stayed in the Dome Room after the toast.")
+        #expect(r.origin == .fallback(.guardFailed))
+        #expect(h.script.prompts.count == 1)
+    }
+
+    /// Honest speech that names the detective before a colon is the model's reply, untouched.
+    @Test func speakingToTheDetectiveIsNotALeak() async throws {
+        let h = Self.make([.reply("I'll tell you what I told the detective: I gave the toast in the Dome Room at 8:30.")])
+        let r = try await Self.ask(h.interrogator, "Tell me about the toast.")
+        #expect(r.origin == .model)
+        #expect(h.script.discards == 0)
+    }
+
     @Test func echoingThePlayersOwnTermsIsNotFabrication() async throws {
         let h = Self.make([.reply("I don't know anything about Ben Stone.")])
         let r = try await Self.ask(h.interrogator, "What about Ben Stone?")

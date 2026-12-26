@@ -97,7 +97,7 @@ struct OverheardDialogue: Eavesdropping {
             }
             let text = output.text.trimmingCharacters(in: .whitespacesAndNewlines)
             let trip: (LiveDiagnostics.GuardTrip, [String])?
-            if text.isEmpty || PromptEcho.isEcho(text, speakers: speakers(beat), partnerLine: partner) {
+            if text.isEmpty || PromptEcho.isEcho(text, speakers: speakers(beat), promptLine: partner) {
                 trip = (.promptEcho, text.isEmpty ? ["empty line"] : [])
             } else if let terms = guardrail.violations(in: text, allowed: allowed, caseEntities: caseEntities) {
                 trip = (.claimGuard, terms)

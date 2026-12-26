@@ -230,7 +230,7 @@ actor LiveInterrogator: Interrogating {
             let text = Self.tidy(output.text)
             let story = StoryGuard.Context(served: p.claims.map(\.text), said: await mind.saidSoFar().map(\.text),
                                            isAdmission: p.isBrokenPresentation)
-            if let trip = guardTrip(text, allowed: allowed, story: story) {
+            if let trip = guardTrip(text, promptLine: p.detectiveLine, allowed: allowed, story: story) {
                 guardFailures += 1
                 driver.discardLastTurn()
                 // An admission gets pinned and cited: when in doubt, use the engine's words at once.
@@ -323,9 +323,9 @@ actor LiveInterrogator: Interrogating {
     }
 
     /// The first check a model reply fails, with what it objected to; nil when the reply stands.
-    private func guardTrip(_ text: String, allowed: Set<String>,
+    private func guardTrip(_ text: String, promptLine: String, allowed: Set<String>,
                            story: StoryGuard.Context) -> (tripped: LiveDiagnostics.GuardTrip, detail: [String])? {
-        if PromptEcho.isEcho(text) { return (.promptEcho, []) }
+        if PromptEcho.isEcho(text, promptLine: promptLine) { return (.promptEcho, []) }
         if let terms = claimGuard.violations(in: text, allowed: allowed, caseEntities: caseEntities) {
             return (.claimGuard, terms)
         }
