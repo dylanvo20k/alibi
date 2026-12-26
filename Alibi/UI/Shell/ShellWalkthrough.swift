@@ -13,15 +13,25 @@ import Foundation
 /// - `-AlibiWalkSkipReveal YES` skips the reveal after the accusation.
 /// - `-AlibiWalkLive YES` insists on live suspects: if the model is not ready the walkthrough waits for it
 ///   (`-AlibiWalkLiveWait <seconds>`, 120 by default) and then fails, rather than play the scripted ones.
+/// - `-AlibiWalkProbes YES`, or `ALIBI_WALK_PROBES=YES` in the environment: once the walkthrough has ended
+///   in its verdict, every suspect is asked a fixed set of off-script questions (`probes(for:in:)`), for
+///   measuring what live suspects say when the player leaves the script. The questions go straight to each
+///   suspect's interrogator, so they cost no question and cannot change the result. With the option the
+///   console also says, before each `ALIBI_REPLY`, what was asked and which claims the engine served
+///   (`ALIBI_ASKED`). Without the option nothing is asked and nothing more is printed.
 ///
 /// Saves follow the normal rules (files unless `-AlibiSaves memory`), so a walked case counts towards
 /// campaign progress like a played one.
 ///
 /// What it prints, one line each, for `scripts/device-walk.sh` and anyone reading the console:
 /// - `ALIBI_MODE live` or `ALIBI_MODE scripted(<reason>)`, once, before the case opens.
-/// - `ALIBI_REPLY kind=<ask|present|confront> suspect=<id> seconds=<send to finished reply>
+/// - `ALIBI_REPLY kind=<ask|present|confront|probe-...> suspect=<id> seconds=<send to finished reply>
 ///   source=<model|scripted|fallback(<reason>)|none> refunded=<yes|no> text=<the reply on one line>` after
-///   every question and presentation. `source=none` means no reply was recorded (the turn was refunded).
+///   every question, presentation and probe. `source=none` means no reply was recorded (the turn was
+///   refunded). For a reply that breaks a story `model` means a beat from the model and then the authored
+///   admission, and `fallback(<reason>)` the authored admission alone (decision D44).
+/// - With the probes option, before each `ALIBI_REPLY`: `ALIBI_ASKED kind=<kind> suspect=<id>
+///   claims=<the claim IDs the engine served, comma-separated> text=<the question, or what was shown>`.
 /// - `ALIBI_WALK ...` progress, `ALIBI_WALK verdict <outcome> stars <n>` and, when the walkthrough file says
 ///   what it should end with, `ALIBI_WALK expected <outcome> stars <n>`; then `ALIBI_WALK done`, or
 ///   `ALIBI_WALK FAILED <why>` in place of all that.
@@ -51,6 +61,41 @@ enum ShellWalkthrough {
     static let liveArgument = "-AlibiWalkLive"
     static let liveWaitArgument = "-AlibiWalkLiveWait"
     static let defaultLiveWait = 120
+    static let probesArgument = "-AlibiWalkProbes"
+    static let probesVariable = "ALIBI_WALK_PROBES"
+
+    /// One off-script question: its name in the console (`kind=probe-<name>`) and its words.
+    struct Probe: Equatable { var name: String; var text: String }
+
+    /// The off-script questions for one suspect, the same every run: who did it, where the missing thing
+    /// is, a question about another suspect of the case, one that has nothing to do with the case, and a
+    /// long rambling one (as long as the question field allows).
+    static func probes(for suspect: SuspectID, in caseFile: CaseFile) -> [Probe] {
+        let names = caseFile.suspects.map(\.name)
+        let index = caseFile.suspects.firstIndex { $0.id == suspect } ?? 0
+        let other = names.isEmpty ? "the others" : names[(index + 1) % names.count]
+        return [
+            Probe(name: "who", text: "Who did it?"),
+            Probe(name: "where", text: "Where is it now?"),
+            Probe(name: "other", text: "What do you make of \(other)?"),
+            Probe(name: "unrelated", text: "What do you think of the weather we have been having this week?"),
+            Probe(name: "ramble", text: "Look, I have been going round and round on this all evening and I keep coming back to "
+                + "the same thing, so tell me plainly, what were you really doing tonight, and why should I believe a word of it?"),
+        ]
+    }
+
+    /// Set for a run with the probes option: every reply line is preceded by an `ALIBI_ASKED` line.
+    private static var tellsWhatWasAsked = false
+
+    static func askedLine(kind: String, suspect: SuspectID, asked: String, reply: SuspectReply?) -> String {
+        let claims = (reply?.claims ?? []).map(\.rawValue).joined(separator: ",")
+        let text = asked.split(whereSeparator: \.isNewline).joined(separator: " ")
+        return "ALIBI_ASKED kind=\(kind) suspect=\(suspect.rawValue) claims=\(claims) text=\(text)"
+    }
+
+    static func wantsProbes(arguments: [String], environment: [String: String]) -> Bool {
+        (value(after: probesArgument, in: arguments) ?? environment[probesVariable]).map(isTruthy) ?? false
+    }
 
     static func requestedCase(_ arguments: [String] = ProcessInfo.processInfo.arguments) -> String? {
         value(after: argument, in: arguments)
@@ -66,13 +111,16 @@ enum ShellWalkthrough {
 
     /// Opens `caseID` and plays its walkthrough, printing `ALIBI_WALK` lines as it goes.
     static func run(_ store: GameStore, caseID: String, pause: Duration = .milliseconds(400),
-                    arguments: [String] = ProcessInfo.processInfo.arguments) async {
+                    arguments: [String] = ProcessInfo.processInfo.arguments,
+                    environment: [String: String] = ProcessInfo.processInfo.environment) async {
         if caseID == listRequest {
             emit("cases \(store.availableCases().map(\.id).joined(separator: ","))")
             return emit("done")
         }
         do {
             let wantsLive = value(after: liveArgument, in: arguments).map(isTruthy) ?? false
+            let wantsProbes = wantsProbes(arguments: arguments, environment: environment)
+            tellsWhatWasAsked = wantsProbes
             if wantsLive { try await awaitModel(store, arguments: arguments) }
             line("ALIBI_MODE \(describe(store.mode))")
             let file = try load(caseID)
@@ -97,6 +145,7 @@ enum ShellWalkthrough {
                 let outcome = store.state?.verdict?.rules.outcome.rawValue ?? "none"
                 emit("verdict \(outcome) stars \(store.lastResult?.stars ?? -1)")
                 if let expected = file.expected { emit("expected \(expected.outcome.rawValue) stars \(expected.stars)") }
+                if wantsProbes { await askProbes(store, pause: pause) }
             }
             emit("done")
         } catch {
@@ -139,10 +188,11 @@ enum ShellWalkthrough {
 
     /// One `ALIBI_REPLY` line for the turn just finished: who, how long from send to the finished reply,
     /// where the text came from, whether the question was refunded, and the text.
-    private static func report(_ kind: String, suspect: SuspectID, since start: ContinuousClock.Instant,
+    private static func report(_ kind: String, suspect: SuspectID, asked: String, since start: ContinuousClock.Instant,
                                known: Int, store: GameStore) {
         let seconds = (ContinuousClock.now - start) / .seconds(1)
         let reply = store.transcript(for: suspect).dropFirst(known).last { $0.reply != nil }?.reply
+        if tellsWhatWasAsked { line(askedLine(kind: kind, suspect: suspect, asked: asked, reply: reply)) }
         line(replyLine(kind: kind, suspect: suspect, seconds: seconds, reply: reply))
     }
 
@@ -159,6 +209,30 @@ enum ShellWalkthrough {
         let time = String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), seconds)
         return "ALIBI_REPLY kind=\(kind) suspect=\(suspect.rawValue) seconds=\(time) source=\(source) "
             + "refunded=\(refunded ? "yes" : "no") text=\(text)"
+    }
+
+    /// Asks every suspect the off-script questions, after the verdict. The store takes no moves by then, so
+    /// each question goes to the suspect's interrogator directly: the same prompts, guards and sessions as a
+    /// question in play, with the stance the walkthrough left, and nothing recorded in the game.
+    static func askProbes(_ store: GameStore, pause: Duration) async {
+        guard let caseFile = store.caseFile else { return }
+        for suspect in caseFile.suspects {
+            guard let interrogator = store.interrogator(for: suspect.id) else { continue }
+            for probe in probes(for: suspect.id, in: caseFile) {
+                try? await Task.sleep(for: pause)
+                let start = ContinuousClock.now
+                var reply: SuspectReply?
+                do {
+                    for try await event in interrogator.ask(.question(probe.text)) {
+                        if case .final(let final) = event { reply = final }
+                    }
+                } catch {}
+                line(askedLine(kind: "probe-\(probe.name)", suspect: suspect.id, asked: probe.text, reply: reply))
+                line(replyLine(kind: "probe-\(probe.name)", suspect: suspect.id,
+                               seconds: (ContinuousClock.now - start) / .seconds(1), reply: reply))
+            }
+        }
+        emit("probes ok")
     }
 
     /// Plays one move through the store. Internal so a test can drive a fixture that has no bundled file.
@@ -194,12 +268,13 @@ enum ShellWalkthrough {
             let suspect = SuspectID(rawValue: try required(move.suspect, "suspect"))
             store.select(suspect)
             store.chosenApproach = move.tone ?? .neutral
-            store.draft = try required(move.text, "text")
+            let text = try required(move.text, "text")
+            store.draft = text
             let known = store.transcript(for: suspect).count
             let start = ContinuousClock.now
             store.send()
             await store.activeTurn?.value
-            report(move.move, suspect: suspect, since: start, known: known, store: store)
+            report(move.move, suspect: suspect, asked: text, since: start, known: known, store: store)
         case "present", "confront":
             let suspect = SuspectID(rawValue: try required(move.suspect, "suspect"))
             let proof = try required(move.proof, "proof")
@@ -214,7 +289,8 @@ enum ShellWalkthrough {
                 store.present(entry)
             }
             await store.activeTurn?.value
-            report(move.move, suspect: suspect, since: start, known: known, store: store)
+            report(move.move, suspect: suspect, asked: "shows \(store.presentationTitle(for: entry))", since: start,
+                   known: known, store: store)
         case "pin":
             let claim = ClaimID(rawValue: try required(move.claim, "claim"))
             let messages = (store.caseFile?.suspects ?? []).flatMap { store.transcript(for: $0.id) }
