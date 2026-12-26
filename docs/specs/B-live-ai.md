@@ -212,6 +212,17 @@ anything is checked (`tidy`).
 session said that quotation back to whatever was asked next. The admission is in the recap once, among what
 the suspect has told.
 
+**Measured** (three runs of the six playable cases with the off-script probes, a simulator, before and after
+these changes; 423 replies that are not admissions each time, read by hand against the claims served). Model
+replies that invent an event, an action or a detail, or contradict what the suspect told earlier: 143, then
+26. Replies that contradict a claim served in the same reply: 8, then 0. Model replies that tell none of the
+claims served: 98 of 311, then 6 of 300. Replaced by the engine's words: 10, then 11. After the changes 249
+replies stood untouched, 117 had a part left out and 57 were asked for again. What still gets through is
+mostly a statement with no "I" in it that uses only words the memory has ("The Wren Chart remains in the
+Gallery frame", from the suspect who has admitted taking it out), and a first-person verb the memory holds in
+another sense. Known and not handled: a reply cut down to a fragment ("Nell Okafor.") is kept if it passes
+the checks, and clock times written as "ten past seven" are not read by `ClaimGuard`.
+
 ## 6. ContextLedger
 
 ```swift
