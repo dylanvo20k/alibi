@@ -2,6 +2,9 @@
 // The night every diorama stands in: about 300 star quads on a 30 m shell behind and above the model, the moon
 // disc, and the moonlight. Fixed seed, so every case shares the same sky; the theme tints it. The moon hangs
 // at a fixed place in the sky, except on the title, where it keeps a place on screen clear of the wordmark.
+// A theme chooses its sky (decision D36): under a storm the stage draws neither the stars nor the disc, and
+// low bands of cloud instead; the moonlight stays, as storm light. However it is placed, the disc is drawn
+// whole or not at all.
 import Foundation
 import simd
 
@@ -15,6 +18,8 @@ enum Sky {
 
     // MARK: The moon disc
 
+    static let skyName = "sky"
+    static let starsName = "sky.stars"
     static let moonName = "sky.moon"
     /// The disc's radius in metres at its resting place.
     static let moonRadius: Float = 1.5
@@ -46,8 +51,8 @@ enum Sky {
         }
         // The disc is its own node (not baked into place) so the stage can move it for the title.
         let moon = MeshMath.cylinder(height: 0.15, radius: moonRadius, segments: 24, bevel: 0.05)
-        return NodeSpec(name: "sky", castsShadow: false, children: [
-            NodeSpec(name: "sky.stars", shape: stars.shape, material: Palette.glow, castsShadow: false),
+        return NodeSpec(name: skyName, castsShadow: false, children: [
+            NodeSpec(name: starsName, shape: stars.shape, material: Palette.glow, castsShadow: false),
             NodeSpec(name: moonName, position: moonRestPosition, rotation: moonRestRotation, shape: moon.shape,
                      material: Palette.paper, castsShadow: false),
         ])
@@ -87,12 +92,19 @@ enum Sky {
     /// in the sky and not as something resting on the roof.
     static let titleMoonSkyGap: Float = 8
 
+    /// At most this share of the title's disc may stand behind the model; with more hidden it is not drawn.
+    static let titleMoonMostHidden: Float = 0.4
+
     /// The title's moon: in the upper left of the sky that is left uncovered, right under the wordmark.
     /// `covered.top` already holds the wordmark and tagline block (`StageHost` reports it), so the disc is
     /// below the whole block whatever the device, the text size or the menu under it. With the model's
     /// `skyline` it also stays in open sky: it slides along that height to the free place nearest its usual
     /// one, and where the model fills the whole width up there, to the place that hides least of it.
-    static func titleMoonSpot(viewSize: SIMD2<Float>, covered: ShotPlanner.Covered, skyline: Skyline? = nil) -> MoonSpot {
+    ///
+    /// The disc is whole or it is not drawn (decision D36): nil where no place holds all of it on screen,
+    /// clear of the wordmark and of what covers the other edges, with at most `titleMoonMostHidden` of it
+    /// behind the model.
+    static func titleMoonSpot(viewSize: SIMD2<Float>, covered: ShotPlanner.Covered, skyline: Skyline? = nil) -> MoonSpot? {
         let leading = max(covered.leading, 0) * viewSize.x
         let trailing = max(covered.trailing, 0) * viewSize.x
         let width = max(viewSize.x - leading - trailing, 1)
@@ -101,14 +113,17 @@ enum Sky {
         let y = top + titleMoonClearance + titleMoonSlack + radius
         let low = leading + radius + titleMoonClearance
         let high = viewSize.x - trailing - radius - titleMoonClearance
+        // Room for the whole disc: between what covers the sides, and above what covers the bottom.
+        let floor = viewSize.y - max(covered.bottom, 0) * viewSize.y
+        guard high >= low, y + radius + titleMoonClearance <= floor else { return nil }
         let usual = max(leading + width * 0.2, low)
-        guard let skyline, high > low else { return MoonSpot(centre: [usual, y], radius: radius) }
+        let start = min(usual, high)
+        guard let skyline else { return MoonSpot(centre: [start, y], radius: radius) }
 
         // Open sky at `x`: the outline stays a gap away from the disc on every side.
         func isOpen(_ x: Float) -> Bool {
             skyline.top(from: x - radius - titleMoonSkyGap, to: x + radius + titleMoonSkyGap) >= y + radius + titleMoonSkyGap
         }
-        let start = min(usual, high)
         if isOpen(start) { return MoonSpot(centre: [start, y], radius: radius) }
         var open: Float?
         var least = (x: start, hidden: skyline.hidden(of: MoonSpot(centre: [start, y], radius: radius)))
@@ -124,7 +139,10 @@ enum Sky {
             }
             x += skyline.columnWidth
         }
-        return MoonSpot(centre: [open ?? least.x, y], radius: radius)
+        if let open { return MoonSpot(centre: [open, y], radius: radius) }
+        // No open sky at that height: the place that hides least, if it hides little enough.
+        guard least.hidden <= titleMoonMostHidden else { return nil }
+        return MoonSpot(centre: [least.x, y], radius: radius)
     }
 
     /// The pose that draws the disc as a circle of the spot's radius at the spot, for the camera as it is
@@ -156,6 +174,114 @@ enum Sky {
         return MoonPose(position: simd_mix(moonRestPosition, placed.position, SIMD3(repeating: t)),
                         rotation: simd_slerp(moonRestRotation, placed.rotation, t),
                         scale: 1 + (placed.scale - 1) * t)
+    }
+
+    // MARK: Whole or not drawn (decision D36)
+
+    /// True when the screen's edge cuts the disc as it hangs at rest in `shot`: some of its rim is on screen and
+    /// some is off. A disc wholly on screen, or wholly off it, is not cut.
+    static func restingMoonIsCut(shot: CameraShot, viewSize: SIMD2<Float>) -> Bool {
+        guard viewSize.x > 1, viewSize.y > 1 else { return false }
+        let aspect = viewSize.x / viewSize.y
+        var inside = 0, outside = 0
+        // The rim, and the centre with it: a disc larger than the view is cut too.
+        var points: [SIMD3<Float>] = [moonRestPosition]
+        for k in 0..<24 {
+            let a = Float(k) / 24 * 2 * .pi
+            points.append(moonRestPosition + moonRestRotation.act([cos(a) * moonRadius, 0, sin(a) * moonRadius]))
+        }
+        for point in points {
+            // Half a point of slack: a rim that only touches the edge is not cut.
+            if let p = ShotPlanner.project(point, shot: shot, aspect: aspect),
+               abs(p.x) <= 1 - 1 / viewSize.x, abs(p.y) <= 1 - 1 / viewSize.y {
+                inside += 1
+            } else {
+                outside += 1
+            }
+        }
+        return inside > 0 && outside > 0
+    }
+
+    /// Whether the disc is drawn in a settled shot: never under a storm; on the title only where a whole disc
+    /// has a place (`spot`); in every other shot wherever the screen's edge does not cut it at rest.
+    static func drawsMoon(_ kind: SkyKind, onTitle: Bool, spot: MoonSpot?, shot: CameraShot, viewSize: SIMD2<Float>) -> Bool {
+        guard kind == .clear else { return false }
+        return onTitle ? spot != nil : !restingMoonIsCut(shot: shot, viewSize: viewSize)
+    }
+
+    // MARK: Storm cloud (decision D36)
+
+    static let cloudName = "sky.cloud"
+
+    /// One band of cloud: where it hangs and how far round the sky it runs.
+    struct CloudBand: Hashable, Sendable {
+        /// Height of the band's middle above the sky's centre, and how thick it is (metres).
+        var height: Float
+        var thickness: Float
+        /// The runs of the band, in degrees round the sky; 0 is straight behind the model, positive to the right.
+        var runs: [ClosedRange<Float>]
+    }
+
+    /// A few low bands, lowest first. Each is one mesh, and so one draw.
+    static let cloudBands: [CloudBand] = [
+        CloudBand(height: 1.6, thickness: 2.6, runs: [-86 ... -24, -9 ... 72]),
+        CloudBand(height: 6.4, thickness: 2.1, runs: [-62 ... 14, 33 ... 84]),
+        CloudBand(height: 11.4, thickness: 1.7, runs: [-80 ... -31, -12 ... 52]),
+    ]
+
+    /// How far inside the stars the lowest band hangs; each band above it hangs a little farther out, so
+    /// where two overlap on screen the lower one is in front.
+    static let cloudInset: Float = 2.5
+
+    /// The storm's cloud, one mesh per band: rows of flat puffs that face the middle of the scene, joined by a
+    /// thin core so a band never breaks into beads. Fixed seed. The stage draws them unlit, in
+    /// `Palette.cloud(band:theme:)`.
+    static func cloudMeshes() -> [Mesh] {
+        var rng = SeededRandom(seed: 3_607)
+        return cloudBands.enumerated().map { index, band in
+            var mesh = Mesh()
+            let radius = shellRadius - cloudInset + Float(index) * 0.5
+            let y = centre.y + band.height
+            /// The point of the band's wall at `angle` (radians) and `lift` above its middle.
+            func point(_ angle: Float, _ lift: Float) -> SIMD3<Float> {
+                [centre.x + sin(angle) * radius, y + lift, centre.z - cos(angle) * radius]
+            }
+            for run in band.runs {
+                let a0 = run.lowerBound * .pi / 180, a1 = run.upperBound * .pi / 180
+                // The core: a strip a quarter of the band's thickness, tapering to nothing at both ends.
+                let steps = max(Int(((a1 - a0) * radius / 1.5).rounded(.up)), 2)
+                for k in 0..<steps {
+                    let u0 = Float(k) / Float(steps), u1 = Float(k + 1) / Float(steps)
+                    let h0 = band.thickness * 0.25 * sin(u0 * .pi), h1 = band.thickness * 0.25 * sin(u1 * .pi)
+                    let b0 = a0 + (a1 - a0) * u0, b1 = a0 + (a1 - a0) * u1
+                    let inward = SIMD3<Float>(-sin((b0 + b1) / 2), 0, cos((b0 + b1) / 2))
+                    mesh.addQuad(point(b0, -h0), point(b1, -h1), point(b1, h1), point(b0, h0), normal: inward)
+                }
+                // The puffs: flat ellipses along the run, widest in its middle.
+                var angle = a0
+                while angle < a1 {
+                    let u = (angle - a0) / (a1 - a0)
+                    let swell = 0.45 + 0.55 * sin(u * .pi)
+                    let rx = (1.5 + rng.next() * 1.9) * swell
+                    let ry = band.thickness * (0.32 + rng.next() * 0.26) * swell
+                    let lift = (rng.next() - 0.5) * band.thickness * 0.4 * swell
+                    let middle = point(angle, lift)
+                    let right = SIMD3<Float>(cos(angle), 0, sin(angle))
+                    let inward = SIMD3<Float>(-sin(angle), 0, cos(angle))
+                    // A hair in front of the core and of each other, so no two faces share a depth.
+                    let towards = inward * (0.02 + rng.next() * 0.06)
+                    let sides = 10
+                    for k in 0..<sides {
+                        let t0 = Float(k) / Float(sides) * 2 * .pi, t1 = Float(k + 1) / Float(sides) * 2 * .pi
+                        mesh.addTriangle(middle + towards,
+                                         middle + towards + right * (rx * cos(t0)) + [0, ry * sin(t0), 0],
+                                         middle + towards + right * (rx * cos(t1)) + [0, ry * sin(t1), 0], normal: inward)
+                    }
+                    angle += rx * (0.75 + rng.next() * 0.5) / radius
+                }
+            }
+            return mesh
+        }
     }
 
     // MARK: The model's outline against the sky
@@ -236,7 +362,7 @@ enum Sky {
             }
         }
         func visit(_ node: NodeSpec, _ parent: simd_float4x4) {
-            guard node.name != "sky" else { return }
+            guard node.name != skyName else { return }
             let world = parent * MeshMath.transform(of: node)
             if let shape = node.shape {
                 if case .text = shape {
