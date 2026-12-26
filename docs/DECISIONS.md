@@ -18,9 +18,9 @@ Status on 2026-12-25, after the first round of work on this list.
 
 - [x] Cases 1 to 5, each with its own diorama and a three-star walkthrough (`docs/FULL-GAME-REPORT.md`).
 - [x] Daily Cold Case with a seven-day shelf.
-- [ ] Case 6, The Fairweather Cup. Playable with its three dark rooms and solved by its walkthrough
-      (`docs/specs/CASE-fairweather-cup.md`, `docs/specs/DIO-fairweather.md`, `docs/features/dark-rooms.md`);
-      open: a storm sky with no moon (D36), five draws of headroom.
+- [x] Case 6, The Fairweather Cup. Playable with its three dark rooms under a storm sky, solved by its
+      walkthrough (`docs/specs/CASE-fairweather-cup.md`, `docs/specs/DIO-fairweather.md`,
+      `docs/features/dark-rooms.md`). Draws 146 of 150; 144 once the storm's sky leaves the tree (D48).
 - [ ] Case 7, The Ludgate Negative, at the Ludgate Print Works. Content done; torn evidence works in the
       engine, the planner, the hints, the store and the diorama data (`docs/specs/CASE-ludgate-negative.md`,
       `docs/features/torn-evidence.md`); open: the views for pieces (D33, D38, D41), the diorama.
@@ -52,9 +52,15 @@ Status on 2026-12-25, after the first round of work on this list.
 - [ ] Case Briefing chosen behind the accusation sheet leaves the accusation marked open (D47; seen in the
       code, not yet tried).
 - [ ] In-case panel and chat visual pass, including the largest text sizes.
-- [ ] Scene framing pass over every case: two-wing wide shots (D37), the moon cut by the screen edge on the
-      lighthouse title (D36), the last reveal beat when home and culprit are far apart, close-ups and the
-      lineup on all three devices.
+- [x] Wide shots of all six playable cases, checked in 96 images on four layouts: a theme's sky (D36), the
+      first wing alone on the title and case select and a faded stand-in in the overview (D37), the last
+      reveal beat framing the prize's home when the culprit is far from it.
+- [ ] Left from that pass: the resting moon sits behind the case title and evidence chip in The Wren
+      Chart's overview on the Duo (D48); the stand-in façade spans both wings on a two-wing title; every case
+      is painted on the observatory's night colour; the selection light falls on the roof above an upstairs
+      culprit in the last beat.
+- [ ] Close-ups and the lineup on all three devices for every case (stacked close-ups could not be judged
+      until the debug states stop drawing the front-of-house card).
 - [ ] In-case copy and fit: the interview's opening line says "at the gala" in every case; the case title is
       cut beside the back button on a small phone ("The Fairweath...").
 - [ ] VoiceOver: the scene reads names a person would say (it still reads raw identifiers), and case 1 can
@@ -349,3 +355,25 @@ briefing and an open accusation cannot both be on screen, and the store was left
 
 A debug-only sheet (the voice settings demo) hangs on the app's root in the way that caused the Restart
 Case defect. It is moved behind the same front-sheet rule with the panel pass; players never see it.
+
+### 2026-12-26, the scene pass
+
+Accepted: the sky kinds, the two-wing wide shots, the last reveal beat, the lighthouse's merged dressing
+and the fixed order of `Parts.bounds`. The pinned figures for cases 4, 5 and 6 were re-recorded on purpose;
+cases 1 to 3 are unchanged. The lighthouse stands at 146 draws rather than the 144 asked for, because every
+diorama's tree still carries the stars and the moon; see D48.
+
+**D48. The sky is built for its theme, and the moon keeps clear of the screen's furniture.**
+
+- A storm diorama's tree carries no stars and no moon disc at all; the builder asks the theme for its sky.
+- Inside a case the resting moon is not drawn when any of it would sit behind the case title, the evidence
+  chip or the toolbar, or be cut by the screen's edge. It is whole and in open sky, or absent.
+- The night behind a diorama is its own theme's night colour, not the first case's.
+
+Reason: the scene pass found the last two draws of the lighthouse's budget were a sky it never shows, a
+moon behind the words "The Wren Chart" on the Duo, and one night colour painted behind all six cases.
+Extends D36.
+
+**D49. Build-time tests take the best of seven.** The limits stay (a diorama in under 300 ms of processor
+time). Reason: best of three still failed twice at a hair over the limit while another build was running;
+more samples cost two seconds and say more about the code than about the machine. Amends D29.
