@@ -47,6 +47,19 @@ struct SergeantCampaignTests {
                 let title = MonologuePlanner.itemName(.evidence(item), in: caseFile)
                 #expect(!direction.plainText.contains(title), "\(id): \(direction.plainText)")
             }
+            if case .piece(let piece) = turn.step {
+                // At no strength does a lead to a piece borrow the piece's words or the whole item's (D38).
+                let item = try #require(caseFile.evidence.first { $0.pieces?.contains { $0.id == piece } == true })
+                let own = try #require(item.pieces?.first { $0.id == piece })
+                for strength in [HintStrength.nudge, .direction, .answer] {
+                    let brief = MonologuePlanner.brief(caseFile: caseFile, state: turn.state, strength: strength, minds: turn.minds)
+                    for text in [brief.lead.plainText, brief.tornLine ?? ""] {
+                        for secret in [item.title, item.detail, own.title, own.detail] {
+                            #expect(!text.localizedCaseInsensitiveContains(secret), "\(id): \(text)")
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -61,6 +74,8 @@ struct SergeantCampaignTests {
             switch turn.step {
             case .search(let item):
                 #expect(text.contains(MonologuePlanner.itemName(.evidence(item), in: caseFile)), "\(id): \(text)")
+            case .piece:
+                #expect(text.contains(MonologuePlanner.tornPieceName), "\(id): \(text)")
             case .ask(let suspect, let topic):
                 #expect(text.contains(MonologuePlanner.name(suspect, in: caseFile)), "\(id): \(text)")
                 #expect(text.contains(MonologuePlanner.topicLabel(topic, in: caseFile)), "\(id): \(text)")

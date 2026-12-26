@@ -27,7 +27,7 @@
         "ashby": "cello",
         "thorne": "oboe",
         "stroud": "bassoon",
-        "calloway": "clarinet",
+        "penhale": "clarinet",
         "pruett": "horn"
       }
     }
@@ -461,9 +461,9 @@
         "miss thorne",
         "stroud",
         "barnaby",
-        "calloway",
+        "penhale",
         "iris",
-        "miss calloway",
+        "miss penhale",
         "pruett",
         "ned",
         "editor",
@@ -483,14 +483,14 @@
       "id": "f-plate",
       "minute": 0,
       "place": "Darkroom",
-      "text": "Iris Calloway hangs the depot negative on the darkroom drying rack and pins the only print to the newsroom board.",
+      "text": "Iris Penhale hangs the depot negative on the darkroom drying rack and pins the only print to the newsroom board.",
       "topics": [
         "negative",
         "picture"
       ],
       "room": "darkroom",
       "who": [
-        "calloway"
+        "penhale"
       ]
     },
     {
@@ -540,14 +540,14 @@
       "id": "f-call",
       "minute": 65,
       "place": "Newsroom",
-      "text": "Iris Calloway shuts herself in the newsroom telephone box to offer a duplicate print to a wire agency. The darkroom stands empty.",
+      "text": "Iris Penhale shuts herself in the newsroom telephone box to offer a duplicate print to a wire agency. The darkroom stands empty.",
       "topics": [
         "telephone",
         "darkroom"
       ],
       "room": "newsroom",
       "who": [
-        "calloway"
+        "penhale"
       ]
     },
     {
@@ -650,13 +650,13 @@
       "id": "f-discovered",
       "minute": 80,
       "place": "Darkroom",
-      "text": "Iris Calloway turns to the drying rack and finds the depot negative gone. The print is gone from the newsroom board as well.",
+      "text": "Iris Penhale turns to the drying rack and finds the depot negative gone. The print is gone from the newsroom board as well.",
       "topics": [
         "negative"
       ],
       "room": "darkroom",
       "who": [
-        "calloway"
+        "penhale"
       ]
     },
     {
@@ -700,7 +700,7 @@
       "id": "f-wire",
       "minute": null,
       "place": null,
-      "text": "Iris Calloway's contract forbids her to sell the Dispatch's pictures to anyone else.",
+      "text": "Iris Penhale's contract forbids her to sell the Dispatch's pictures to anyone else.",
       "topics": [
         "telephone"
       ],
@@ -897,7 +897,7 @@
                 },
                 {
                   "claim": {
-                    "_0": "calloway-plate/admission"
+                    "_0": "penhale-plate/admission"
                   }
                 }
               ]
@@ -912,7 +912,7 @@
           "about": "f-taken",
           "policy": {
             "lie": {
-              "cover": "I have not set foot in the darkroom in a year. The chemicals ruin a good cuff, and Miss Calloway guards the place like a strongroom.",
+              "cover": "I have not set foot in the darkroom in a year. The chemicals ruin a good cuff, and Miss Penhale guards the place like a strongroom.",
               "admission": "Those are my gloves, and that is her fixer on them. I lifted the plate off the rack wet and slid it into one of her holders. Glass keeps, if it is carried properly.",
               "brokenBy": [
                 {
@@ -1035,7 +1035,7 @@
           "about": null,
           "policy": {
             "truthful": {
-              "text": "A glass negative, half-plate, and the only one. I am told it was drying in the darkroom. Glass is fragile; for Miss Calloway's sake I hope it is found whole."
+              "text": "A glass negative, half-plate, and the only one. I am told it was drying in the darkroom. Glass is fragile; for Miss Penhale's sake I hope it is found whole."
             }
           },
           "coverPlaces": [],
@@ -1205,7 +1205,7 @@
           "about": null,
           "policy": {
             "truthful": {
-              "text": "One negative and one print; there was no time for a second. At twenty past ten Miss Calloway raised the alarm, and the print was gone from the board as well."
+              "text": "One negative and one print; there was no time for a second. At twenty past ten Miss Penhale raised the alarm, and the print was gone from the board as well."
             }
           },
           "coverPlaces": [],
@@ -1277,7 +1277,7 @@
           "about": null,
           "policy": {
             "truthful": {
-              "text": "Miss Calloway developed the plate herself and hung it on her rack. It is her darkroom. Nobody else works in it."
+              "text": "Miss Penhale developed the plate herself and hung it on her rack. It is her darkroom. Nobody else works in it."
             }
           },
           "coverPlaces": [],
@@ -1486,7 +1486,7 @@
           "about": null,
           "policy": {
             "truthful": {
-              "text": "I never saw the plate itself. Glass stays upstairs with Miss Calloway till the block's made."
+              "text": "I never saw the plate itself. Glass stays upstairs with Miss Penhale till the block's made."
             }
           },
           "coverPlaces": [],
@@ -1500,8 +1500,8 @@
       }
     },
     {
-      "id": "calloway",
-      "name": "Iris Calloway",
+      "id": "penhale",
+      "name": "Iris Penhale",
       "role": "Staff photographer",
       "persona": {
         "voice": "Quick and sharp-eyed, a press photographer who talks in exposures, light and seconds and notices what people wear.",
@@ -1516,7 +1516,7 @@
       },
       "memories": [
         {
-          "id": "calloway-darkroom",
+          "id": "penhale-darkroom",
           "topic": "whereabouts",
           "about": "f-call",
           "policy": {
@@ -1534,7 +1534,7 @@
           },
           "coverPlaces": [
             {
-              "who": "calloway",
+              "who": "penhale",
               "room": "darkroom",
               "from": 0,
               "to": 80
@@ -1542,19 +1542,19 @@
           ],
           "truthPlaces": [
             {
-              "who": "calloway",
+              "who": "penhale",
               "room": "darkroom",
               "from": 0,
               "to": 65
             },
             {
-              "who": "calloway",
+              "who": "penhale",
               "room": "newsroom",
               "from": 65,
               "to": 75
             },
             {
-              "who": "calloway",
+              "who": "penhale",
               "room": "darkroom",
               "from": 75,
               "to": 90
@@ -1562,7 +1562,7 @@
           ]
         },
         {
-          "id": "calloway-plate",
+          "id": "penhale-plate",
           "topic": "picture",
           "about": "f-in-picture",
           "policy": {
@@ -1585,7 +1585,7 @@
           }
         },
         {
-          "id": "calloway-print",
+          "id": "penhale-print",
           "topic": "picture",
           "about": null,
           "policy": {
@@ -1597,7 +1597,7 @@
           "truthPlaces": []
         },
         {
-          "id": "calloway-rack",
+          "id": "penhale-rack",
           "topic": "darkroom",
           "about": "f-taken",
           "policy": {
@@ -1617,7 +1617,7 @@
           "truthPlaces": []
         },
         {
-          "id": "calloway-safelight",
+          "id": "penhale-safelight",
           "topic": "darkroom",
           "about": null,
           "policy": {
@@ -1629,7 +1629,7 @@
           "truthPlaces": []
         },
         {
-          "id": "calloway-negative",
+          "id": "penhale-negative",
           "topic": "negative",
           "about": null,
           "policy": {
@@ -1641,7 +1641,7 @@
           "truthPlaces": []
         },
         {
-          "id": "calloway-telephone",
+          "id": "penhale-telephone",
           "topic": "telephone",
           "about": null,
           "policy": {
@@ -1653,7 +1653,7 @@
           "truthPlaces": []
         },
         {
-          "id": "calloway-edition",
+          "id": "penhale-edition",
           "topic": "edition",
           "about": null,
           "policy": {
@@ -1665,7 +1665,7 @@
           "truthPlaces": []
         },
         {
-          "id": "calloway-gloves",
+          "id": "penhale-gloves",
           "topic": "gloves",
           "about": null,
           "policy": {
@@ -1677,7 +1677,7 @@
           "truthPlaces": []
         },
         {
-          "id": "calloway-ashby",
+          "id": "penhale-ashby",
           "topic": "staff",
           "about": null,
           "policy": {
@@ -1950,12 +1950,12 @@
     {
       "id": "trunk-docket",
       "title": "Trunk call docket",
-      "detail": "The exchange's docket for the newsroom telephone. Trunk call to the Central Press Agency, picture desk: connected 10:06 pm, cleared 10:14 pm. Booked in the name of Miss Calloway.",
+      "detail": "The exchange's docket for the newsroom telephone. Trunk call to the Central Press Agency, picture desk: connected 10:06 pm, cleared 10:14 pm. Booked in the name of Miss Penhale.",
       "availableAtStart": false,
       "isDecoy": false,
       "whereabouts": [
         {
-          "who": "calloway",
+          "who": "penhale",
           "room": "newsroom",
           "from": 66,
           "to": 74
@@ -2034,8 +2034,8 @@
     },
     {
       "a": "ashby-depot/cover",
-      "b": "calloway-plate/admission",
-      "explanation": "Clement Ashby says he was nowhere near the tram depot, but Iris Calloway saw him there and has him on her plate, at the door of the motor car."
+      "b": "penhale-plate/admission",
+      "explanation": "Clement Ashby says he was nowhere near the tram depot, but Iris Penhale saw him there and has him on her plate, at the door of the motor car."
     },
     {
       "a": "ashby-returns/cover",
@@ -2104,7 +2104,7 @@
           },
           {
             "claim": {
-              "_0": "calloway-plate/admission"
+              "_0": "penhale-plate/admission"
             }
           }
         ]

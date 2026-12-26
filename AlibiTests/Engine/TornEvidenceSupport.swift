@@ -3,22 +3,6 @@
 import Foundation
 @testable import Alibi
 
-extension GameState {
-    /// Takes an item the way a player who is told only "take this item" does. An ordinary item is
-    /// collected; a torn one has every missing piece taken, and the whole item's entry comes back.
-    ///
-    /// A stopgap: the planner and the Sergeant still plan a torn item as one find, under the room of its last
-    /// piece (docs/specs/CASE-ludgate-negative.md, section 12). Once they plan piece by piece, their players
-    /// take the piece each step names and this helper goes.
-    @discardableResult
-    mutating func collectWhole(_ evidence: EvidenceID) -> NotebookEntry? {
-        guard isTorn(evidence) else { return collect(evidence) }
-        var whole: NotebookEntry?
-        for piece in missingPieces(of: evidence) { whole = collect(piece: piece)?.whole ?? whole }
-        return whole
-    }
-}
-
 /// `MiniCase` with its note torn in three. The note is the only way into Ada's guarded key memory, which is
 /// the means group, so the case needs the whole note for a three-group finish. Nothing but the note is torn;
 /// the other items stay in hand from the start, as in `MiniCase`.

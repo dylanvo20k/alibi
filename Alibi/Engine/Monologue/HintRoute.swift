@@ -9,6 +9,8 @@ import Foundation
 enum HintStep: Hashable, Sendable {
     /// Take an item from the scene.
     case search(EvidenceID)
+    /// Take one piece of a torn item from the scene (D33). The item is in hand when its last piece is.
+    case piece(PieceID)
     /// Ask a suspect about a subject.
     case ask(SuspectID, TopicID)
     /// Show something from the notebook to a suspect.
@@ -25,9 +27,20 @@ enum HintStep: Hashable, Sendable {
     var spends: SuspectID? {
         switch self {
         case .ask(let suspect, _), .present(_, let suspect), .warmUp(let suspect, _, _): suspect
-        case .search, .pin, .accuse: nil
+        case .search, .piece, .pin, .accuse: nil
         }
     }
+}
+
+/// Where the pieces of torn items lie, as the player reads it (D38). Diorama data, like the room titles and
+/// the dark rooms the Sergeant is given for items; never from the case.
+struct PieceSites: Sendable, Hashable {
+    /// The room of each piece, by its title ("press hall").
+    var rooms: [PieceID: String] = [:]
+    /// What each concealed piece is inside, as the player reads it ("the box of spent type").
+    var containers: [PieceID: String] = [:]
+    /// The room of each piece that lies in a room still dark (D26), by its title.
+    var dark: [PieceID: String] = [:]
 }
 
 enum HintRoute {
@@ -71,17 +84,23 @@ enum HintRoute {
     /// The dark room that stands before a step (decision D26): an item cannot be taken until the lamp of its
     /// room is lit, and lighting it is free, so the Sergeant names the room and not the item. `darkRooms`
     /// gives, for each item lying in a room that is still dark, that room as the player reads it; like the
-    /// planner's `containers`, it comes from the diorama, never from the case.
-    static func darkRoom(before step: HintStep, darkRooms: [EvidenceID: String]) -> String? {
-        guard case .search(let item) = step else { return nil }
-        return darkRooms[item]
+    /// planner's `containers`, it comes from the diorama, never from the case. `darkPieces` gives the same for
+    /// each piece of a torn item: pieces obey dark rooms exactly as items do (D38).
+    static func darkRoom(before step: HintStep, darkRooms: [EvidenceID: String],
+                         darkPieces: [PieceID: String] = [:]) -> String? {
+        switch step {
+        case .search(let item): darkRooms[item]
+        case .piece(let piece): darkPieces[piece]
+        case .ask, .present, .pin, .warmUp, .accuse: nil
+        }
     }
 
     /// The same for the next step of the route from this state, or nil when nothing dark is in the way.
     static func darkRoomAhead(caseFile: CaseFile, state: GameState, minds: [SuspectID: MindSnapshot] = [:],
-                              darkRooms: [EvidenceID: String]) -> String? {
-        guard !darkRooms.isEmpty, let step = plan(caseFile: caseFile, state: state, minds: minds)?.first else { return nil }
-        return darkRoom(before: step, darkRooms: darkRooms)
+                              darkRooms: [EvidenceID: String], darkPieces: [PieceID: String] = [:]) -> String? {
+        guard !darkRooms.isEmpty || !darkPieces.isEmpty,
+              let step = plan(caseFile: caseFile, state: state, minds: minds)?.first else { return nil }
+        return darkRoom(before: step, darkRooms: darkRooms, darkPieces: darkPieces)
     }
 
     /// Questions a route spends, per suspect.
@@ -141,10 +160,13 @@ enum HintRoute {
         let heard: [ClaimID: SuspectID]
         /// Each suspect's rapport and the proofs shown to them, from their mind.
         let minds: [SuspectID: MindSnapshot]
+        /// The pieces of torn items found so far (D33).
+        let foundPieces: Set<PieceID>
 
         init(caseFile: CaseFile, state: GameState, minds: [SuspectID: MindSnapshot] = [:]) {
             self.caseFile = caseFile
             self.minds = minds
+            foundPieces = Set(state.foundPieces)
             held = MonologuePlanner.heldProofs(state)
             var heard: [ClaimID: SuspectID] = [:]
             var broken = Set<MemoryID>()
@@ -168,7 +190,11 @@ enum HintRoute {
             var recipes: [Proof: Recipe] = [:]
             for proof in held { recipes[proof] = Recipe() }
             for evidence in caseFile.evidence where recipes[.evidence(evidence.id)] == nil {
-                recipes[.evidence(evidence.id)] = Recipe(steps: [.search(evidence.id)])
+                // A torn item is found piece by piece, in the case's order; it is in hand with the last.
+                let pieces = (evidence.pieces ?? []).map(\.id)
+                recipes[.evidence(evidence.id)] = pieces.isEmpty
+                    ? Recipe(steps: [.search(evidence.id)])
+                    : Recipe(steps: pieces.filter { !foundPieces.contains($0) }.map(HintStep.piece))
             }
             // Claims that need no presentation: heard (pin), or askable in the memory's current state.
             for suspect in caseFile.suspects {

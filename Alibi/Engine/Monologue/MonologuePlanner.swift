@@ -143,6 +143,9 @@ struct MonologueBrief: Sendable, Hashable {
     /// The next thing to take lies in this room and its lamp is not lit (decision D26). The lead then names
     /// the room at most, never the item, and the thought's pointer is the Sergeant's own line.
     var darkRoom: String?
+    /// The next thing to take is a piece of a torn item (D38): the thought's pointer is this line, the
+    /// Sergeant's own, at the strength asked for. The lead behind it names the room at most.
+    var tornLine: String?
     /// A thought that can only say a room is still dark does not use one of the case's thoughts (decision
     /// D35): lighting a lamp is free, so being told to is too.
     var isFree: Bool { darkRoom != nil }
@@ -153,12 +156,16 @@ struct MonologueBrief: Sendable, Hashable {
     }
 
     /// The thought as the player reads it. While a dark room is in the way, the pointer says so in fixed
-    /// words whatever the voice made of the lead; otherwise the thought is the voice's.
+    /// words whatever the voice made of the lead; a pointer at a piece of a torn item is fixed too, so it can
+    /// never say what the whole will show; otherwise the thought is the voice's.
     func settled(_ thought: MonologueThought) -> MonologueThought {
-        guard let darkRoom else { return thought }
         var thought = thought
-        thought.nudge = MonologuePlanner.darkRoomLine(darkRoom)
-        thought.darkRoom = darkRoom
+        if let darkRoom {
+            thought.nudge = MonologuePlanner.darkRoomLine(darkRoom)
+            thought.darkRoom = darkRoom
+        } else if let tornLine {
+            thought.nudge = tornLine
+        }
         return thought
     }
 }
@@ -190,17 +197,23 @@ enum MonologuePlanner {
 
     /// The brief for a thought of `strength`. `rooms` gives the room title for each item, from the diorama's
     /// layout; without it directions speak of "the rooms". `minds` gives rapport for guarded memories (SF1).
-    /// `darkRooms` gives the room title for each item that lies in a room still dark (D26).
+    /// `darkRooms` gives the room title for each item that lies in a room still dark (D26). `pieces` gives
+    /// the same three things for the pieces of torn items (D38): room, container and dark room.
     static func brief(caseFile: CaseFile, state: GameState, strength: HintStrength = .nudge,
                       rooms: [EvidenceID: String] = [:], minds: [SuspectID: MindSnapshot] = [:],
-                      darkRooms: [EvidenceID: String] = [:]) -> MonologueBrief {
+                      darkRooms: [EvidenceID: String] = [:], pieces: PieceSites = PieceSites()) -> MonologueBrief {
         let notebook = notebookLines(caseFile: caseFile, state: state)
-        if let room = HintRoute.darkRoomAhead(caseFile: caseFile, state: state, minds: minds, darkRooms: darkRooms) {
+        let step = HintRoute.plan(caseFile: caseFile, state: state, minds: minds)?.first
+        if let step, let room = HintRoute.darkRoom(before: step, darkRooms: darkRooms, darkPieces: pieces.dark) {
             return MonologueBrief(caseTitle: caseFile.title, notebook: notebook,
                                   lead: darkRoomLead(room, strength: strength), darkRoom: room)
         }
-        return MonologueBrief(caseTitle: caseFile.title, notebook: notebook,
-                              lead: lead(caseFile: caseFile, state: state, strength: strength, rooms: rooms, minds: minds))
+        let lead = lead(to: step, caseFile: caseFile, state: state, strength: strength, rooms: rooms, pieces: pieces)
+        var brief = MonologueBrief(caseTitle: caseFile.title, notebook: notebook, lead: lead)
+        if case .piece(let piece)? = step, lead != .firstLook {
+            brief.tornLine = tornLine(piece, strength: strength, state: state, pieces: pieces)
+        }
+        return brief
     }
 
     // MARK: Dark rooms (D26)
@@ -214,6 +227,45 @@ enum MonologuePlanner {
     /// anything stronger names the room. It is never an answer, and the thought is free (`MonologueBrief.isFree`).
     static func darkRoomLead(_ room: String, strength: HintStrength) -> MonologueLead {
         strength == .nudge ? .lookAgain : .searchRoom(room: room)
+    }
+
+    // MARK: Torn evidence (D38)
+
+    /// The words a lead may use for a piece of a torn item. It never borrows the piece's title or the item's:
+    /// either would begin to say what the whole shows.
+    static let tornPieceName = "torn piece"
+
+    /// What the Sergeant says when the next thing to take is a piece of a torn item. A nudge: something was
+    /// torn up, and how many of its pieces are in hand. A direction: the room of a missing piece. An answer:
+    /// where in that room, the container if it is in one. He never says what the whole will show.
+    static func tornLine(_ piece: PieceID, strength: HintStrength, state: GameState, pieces: PieceSites) -> String {
+        let room = pieces.rooms[piece]
+        switch strength {
+        case .nudge:
+            let all = state.item(of: piece).map { state.pieces(of: $0) } ?? []
+            return "Something was torn up here. \(piecesInHand(all.filter(state.hasFound).count, of: all.count))"
+        case .direction:
+            guard let room else { return "A piece of what was torn up is still out in the rooms." }
+            return "A piece of what was torn up is in the \(room)."
+        case .answer:
+            guard let room else { return "A piece of what was torn up is still out in the rooms. Find it and take it." }
+            if let container = pieces.containers[piece] {
+                return "A piece of what was torn up is in the \(room), inside \(container). Open it and take the piece."
+            }
+            return "A piece of what was torn up lies in the open in the \(room). Take it."
+        }
+    }
+
+    /// "None of its three pieces is in hand yet.", "One of its three pieces is in hand.", "Two ... are in hand."
+    static func piecesInHand(_ found: Int, of total: Int) -> String {
+        let words = ["no", "one", "two", "three", "four"]
+        func word(_ n: Int) -> String { n < words.count ? words[n] : "\(n)" }
+        let pieces = "its \(word(total)) pieces"
+        switch found {
+        case 0: return "None of \(pieces) is in hand yet."
+        case 1: return "One of \(pieces) is in hand."
+        default: return "\(capitalizedFirst(word(found))) of \(pieces) are in hand."
+        }
     }
 
     // MARK: Notebook recap
@@ -237,17 +289,35 @@ enum MonologuePlanner {
 
     /// The next step of the route, worded at `strength`.
     static func lead(caseFile: CaseFile, state: GameState, strength: HintStrength = .nudge,
-                     rooms: [EvidenceID: String] = [:], minds: [SuspectID: MindSnapshot] = [:]) -> MonologueLead {
+                     rooms: [EvidenceID: String] = [:], minds: [SuspectID: MindSnapshot] = [:],
+                     pieces: PieceSites = PieceSites()) -> MonologueLead {
+        lead(to: HintRoute.plan(caseFile: caseFile, state: state, minds: minds)?.first, caseFile: caseFile,
+             state: state, strength: strength, rooms: rooms, pieces: pieces)
+    }
+
+    /// The lead to `step`, the route's first (nil: there is no route).
+    private static func lead(to step: HintStep?, caseFile: CaseFile, state: GameState, strength: HintStrength,
+                             rooms: [EvidenceID: String], pieces: PieceSites) -> MonologueLead {
         let heard = heardClaims(state)
         let evidenceFound = state.notebook.contains { if case .evidence = $0.content { true } else { false } }
-        if strength == .nudge, !evidenceFound, heard.isEmpty { return .firstLook }
-        guard let step = HintRoute.plan(caseFile: caseFile, state: state, minds: minds)?.first else { return .stuck }
-        return word(step, strength: strength, caseFile: caseFile, state: state, heard: heard, rooms: rooms)
+        // A piece in hand is something found, though it is not an entry yet.
+        if strength == .nudge, !evidenceFound, heard.isEmpty, state.foundPieces.isEmpty { return .firstLook }
+        guard let step else { return .stuck }
+        return word(step, strength: strength, caseFile: caseFile, state: state, heard: heard, rooms: rooms, pieces: pieces)
     }
 
     static func word(_ step: HintStep, strength: HintStrength, caseFile: CaseFile, state: GameState,
-                     heard: [ClaimID: String], rooms: [EvidenceID: String]) -> MonologueLead {
+                     heard: [ClaimID: String], rooms: [EvidenceID: String],
+                     pieces: PieceSites = PieceSites()) -> MonologueLead {
         switch step {
+        case .piece(let piece):
+            // The lead behind `tornLine`: an existing lead that names the room at most, never the item.
+            let room = pieces.rooms[piece]
+            switch strength {
+            case .nudge: return .lookAgain
+            case .direction: return .searchRoom(room: room)
+            case .answer: return .take(item: tornPieceName, room: room)
+            }
         case .search(let item):
             let room = rooms[item]
             switch strength {

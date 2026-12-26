@@ -119,10 +119,9 @@ final class EngineHarness {
         return out
     }
 
-    /// Takes an item. Asked for a torn item, takes every piece of it: the planner still plans a torn item
-    /// as one find (the stopgap of docs/specs/CASE-ludgate-negative.md, section 12).
+    /// Takes an item. A torn item is refused by the engine: it is taken piece by piece.
     func take(_ evidence: EvidenceID) {
-        _ = state.collectWhole(evidence)
+        _ = state.collect(evidence)
     }
 
     /// Takes one piece of a torn item, as a walkthrough's `take` move names it.
@@ -272,10 +271,15 @@ enum CatalogPlayer {
             switch step {
             case .light:
                 break   // lighting a lamp is the diorama's business; the engine has no rooms
+            // A search and an opening take what lies there, items and pieces alike (D38), and nothing else.
             case .search(let room):
                 for (id, at) in entry.evidenceRooms where at == room && entry.containers[id] == nil { game.take(id) }
+                for piece in entry.pieces where entry.pieceRooms[piece] == room && entry.pieceContainers[piece] == nil {
+                    game.take(piece: piece)
+                }
             case .open(let container, _):
                 for (id, inside) in entry.containers where inside == container { game.take(id) }
+                for piece in entry.pieces where entry.pieceContainers[piece] == container { game.take(piece: piece) }
             case .ask(let suspect, let topic):
                 try await game.ask(suspect, SolutionPlanner.question(about: topic, in: file),
                                    approach: temperament[suspect]?.favouredApproach ?? .neutral)

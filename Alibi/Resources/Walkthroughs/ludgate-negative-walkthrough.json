@@ -3,7 +3,6 @@
   "staging": {
     "evidenceRooms": {
       "drying-rack": "darkroom",
-      "depot-print": "pressHall",
       "page-schedule": "composingRoom",
       "stone-proof": "editorsOffice",
       "trunk-docket": "newsroom",
@@ -202,17 +201,17 @@
     },
     {
       "move": "ask",
-      "suspect": "calloway",
+      "suspect": "penhale",
       "text": "Where were you while the plate dried?",
       "tone": "pressing",
       "expect": [
-        "calloway-darkroom/cover"
+        "penhale-darkroom/cover"
       ],
       "opens": []
     },
     {
       "move": "present",
-      "suspect": "calloway",
+      "suspect": "penhale",
       "proof": {
         "evidence": {
           "_0": "trunk-docket"
@@ -220,14 +219,14 @@
       },
       "tone": "pressing",
       "breaks": [
-        "calloway-darkroom",
-        "calloway-plate"
+        "penhale-darkroom",
+        "penhale-plate"
       ],
       "opens": []
     },
     {
       "move": "present",
-      "suspect": "calloway",
+      "suspect": "penhale",
       "proof": {
         "evidence": {
           "_0": "drying-rack"
@@ -235,7 +234,7 @@
       },
       "tone": "pressing",
       "breaks": [
-        "calloway-rack"
+        "penhale-rack"
       ],
       "opens": []
     },

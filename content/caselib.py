@@ -226,8 +226,8 @@ def staging(evidence_rooms, concealed, prize, piece_rooms=None):
     IDs, so readers of the descriptions are unchanged.
     `piece_rooms`: {PieceID: room} for a case with torn evidence (D33), emitted as `pieceRooms`; the
     pieces of one item lie in different rooms. A torn item is never concealed itself (a piece may be),
-    and `evidence_rooms` lists it under the room of its last piece: a stopgap, so the planner has a room
-    for the item until it plans piece by piece."""
+    and `evidence_rooms` never lists it: the item has no place of its own, it is in hand when its last
+    piece is, and the planner takes the rooms of its pieces (D38)."""
     out = {"evidenceRooms": dict(evidence_rooms),
            "concealed": {eid: desc for eid, (_, desc) in concealed.items()},
            "containers": {eid: cid for eid, (cid, _) in concealed.items()},
@@ -855,8 +855,12 @@ def lint(built):
 
     # Staging.
     st = walk["staging"]
-    if set(st["evidenceRooms"]) != set(evidence):
-        err("staging.evidenceRooms must place every item")
+    whole_items = {eid for eid, e in evidence.items() if "pieces" not in e}
+    for eid in sorted(set(st["evidenceRooms"]) - whole_items):
+        if eid in evidence:
+            err(f"staging.evidenceRooms lists torn item {eid}; a torn item has no room, its pieces do (pieceRooms)")
+    if set(st["evidenceRooms"]) - set(evidence) or whole_items - set(st["evidenceRooms"]):
+        err("staging.evidenceRooms must place every item that is not torn, and nothing else")
     for eid, r in st["evidenceRooms"].items():
         if r not in rooms:
             err(f"staging puts {eid} in unknown room {r}")
@@ -875,9 +879,6 @@ def lint(built):
         placed = [piece_rooms.get(p["id"]) for p in pieces_of(e)]
         if len(set(placed)) != len(placed):
             err(f"the pieces of {e['id']} must lie in different rooms")
-        # Stopgap until the planner plans piece by piece: the item's room is its last piece's.
-        if placed and st["evidenceRooms"].get(e["id"]) != placed[-1]:
-            err(f"staging.evidenceRooms must list torn item {e['id']} under the room of its last piece ({placed[-1]})")
     ident = re.compile(r"^[a-z][A-Za-z0-9]*$")
     containers = list(st["containers"].values()) + [st["prize"].get("containerID", "")]
     for cid in containers:

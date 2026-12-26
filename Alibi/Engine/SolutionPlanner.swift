@@ -9,9 +9,9 @@ enum PlanStep: Codable, Sendable, Hashable {
     /// Light this room's lamp (decision D26). Nothing in a dark room can be taken, and no container in it
     /// opens, until this is done; it is free and done once.
     case light(room: String)
-    /// Take every untaken item lying in this room.
+    /// Take every untaken item lying in this room, and every piece of a torn item lying there (D38).
     case search(room: String)
-    /// Open this container (in this room) and take what is inside.
+    /// Open this container (in this room) and take what is inside: items and pieces alike.
     case open(container: String, room: String)
     /// Ask this suspect about this topic, in their favoured approach.
     case ask(SuspectID, TopicID)
@@ -58,23 +58,45 @@ enum SolutionPlanner {
     ///   - darkRooms: the rooms (as named in `evidenceRooms`) whose lamp is not lit yet (D26). The plan
     ///     lights each one, for free, before the first thing it takes there. A lamp is a step, so of two
     ///     routes that cost the same questions the one with fewer lamps to light wins.
+    ///   - pieceRooms: the room of every piece of a torn item still to be found (D33, D38). A torn item is
+    ///     never listed in `evidenceRooms`: it is in hand when its last piece is, so the plan searches every
+    ///     room that holds a missing piece before it uses the item. A torn item with a missing piece that
+    ///     has no room cannot be found.
+    ///   - pieceContainers: the container hiding each concealed piece.
     static func plan(caseFile: CaseFile, state: GameState, minds: [SuspectID: MindSnapshot],
                      evidenceRooms: [EvidenceID: String], containers: [EvidenceID: String] = [:],
-                     darkRooms: Set<String> = []) -> [PlanStep]? {
+                     darkRooms: Set<String> = [], pieceRooms: [PieceID: String] = [:],
+                     pieceContainers: [PieceID: String] = [:]) -> [PlanStep]? {
         guard state.verdict == nil else { return [] }
-        let start = PlannerStart(caseFile: caseFile, state: state, minds: minds, findable: Set(evidenceRooms.keys))
+        let findable = findable(caseFile: caseFile, state: state, evidenceRooms: evidenceRooms, pieceRooms: pieceRooms)
+        let start = PlannerStart(caseFile: caseFile, state: state, minds: minds, findable: findable)
         var sim = Simulation(caseFile: caseFile, state: state, minds: minds,
-                             evidenceRooms: evidenceRooms, containers: containers, darkRooms: darkRooms)
+                             evidenceRooms: evidenceRooms, containers: containers, darkRooms: darkRooms,
+                             pieceRooms: pieceRooms, pieceContainers: pieceContainers)
         sim.budget = state.questionsLeft
         return best(caseFile: caseFile, start: start, simulation: sim)
     }
 
-    /// The plan for a fresh game in which every item in `evidenceRooms` can be found. The validator's
-    /// cheapest solution is `cost(of:)` of this plan.
+    /// The plan for a fresh game in which every item in `evidenceRooms`, and every torn item whose pieces
+    /// are all in `pieceRooms`, can be found. The validator's cheapest solution is `cost(of:)` of this plan.
     static func plan(caseFile: CaseFile, evidenceRooms: [EvidenceID: String],
-                     containers: [EvidenceID: String] = [:], darkRooms: Set<String> = []) -> [PlanStep]? {
+                     containers: [EvidenceID: String] = [:], darkRooms: Set<String> = [],
+                     pieceRooms: [PieceID: String] = [:], pieceContainers: [PieceID: String] = [:]) -> [PlanStep]? {
         plan(caseFile: caseFile, state: GameState(caseFile: caseFile), minds: [:],
-             evidenceRooms: evidenceRooms, containers: containers, darkRooms: darkRooms)
+             evidenceRooms: evidenceRooms, containers: containers, darkRooms: darkRooms,
+             pieceRooms: pieceRooms, pieceContainers: pieceContainers)
+    }
+
+    /// The items that can still be found: every ordinary item with a room, and every torn item whose
+    /// missing pieces all have one. A room given for a torn item itself counts for nothing.
+    static func findable(caseFile: CaseFile, state: GameState, evidenceRooms: [EvidenceID: String],
+                         pieceRooms: [PieceID: String]) -> Set<EvidenceID> {
+        var findable = Set(evidenceRooms.keys)
+        for item in caseFile.evidence where item.isTorn {
+            let missing = (item.pieces ?? []).filter { !state.hasFound($0.id) }
+            if missing.allSatisfy({ pieceRooms[$0.id] != nil }) { findable.insert(item.id) } else { findable.remove(item.id) }
+        }
+        return findable
     }
 
     /// Questions the plan uses (asks, warm-ups and presentations).
@@ -178,12 +200,17 @@ private struct Simulation {
     let matcher: TopicMatcher
     let evidenceRooms: [EvidenceID: String]
     let containers: [EvidenceID: String]
+    let pieceRooms: [PieceID: String]
+    let pieceContainers: [PieceID: String]
+    /// Every torn item's pieces, in the case's order (D33). A torn item is collected with its last piece.
+    let torn: [EvidenceID: [PieceID]]
     /// Rooms whose lamp is still unlit; a room leaves the set when the plan lights it.
     var darkRooms: Set<String>
     var costs: [Proof: QuestionCost] = [:]
     var budget: [SuspectID: Int] = [:]
 
     var collected: Set<EvidenceID> = []
+    var foundPieces: Set<PieceID> = []
     var pinned: Set<ClaimID> = []
     var replies: [Reply] = []
     var pinnedReplies: Set<Int> = []
@@ -194,9 +221,15 @@ private struct Simulation {
     var steps: [PlanStep] = []
 
     init(caseFile: CaseFile, state: GameState, minds: [SuspectID: MindSnapshot],
-         evidenceRooms: [EvidenceID: String], containers: [EvidenceID: String], darkRooms: Set<String> = []) {
+         evidenceRooms: [EvidenceID: String], containers: [EvidenceID: String], darkRooms: Set<String> = [],
+         pieceRooms: [PieceID: String] = [:], pieceContainers: [PieceID: String] = [:]) {
         self.caseFile = caseFile
         self.darkRooms = darkRooms
+        self.pieceRooms = pieceRooms
+        self.pieceContainers = pieceContainers
+        torn = Dictionary(caseFile.evidence.filter(\.isTorn).map { ($0.id, ($0.pieces ?? []).map(\.id)) },
+                          uniquingKeysWith: { first, _ in first })
+        foundPieces = Set(state.foundPieces)
         suspects = Dictionary(caseFile.suspects.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var owners: [MemoryID: SuspectID] = [:]
         for suspect in caseFile.suspects { for memory in suspect.memories { owners[memory.id] = owners[memory.id] ?? suspect.id } }
@@ -283,15 +316,16 @@ private struct Simulation {
     private mutating func tryAcquire(_ proof: Proof) -> Bool {
         switch proof {
         case .evidence(let id):
-            guard let room = evidenceRooms[id] else { return false }
-            if darkRooms.remove(room) != nil { emit(.light(room: room)) }
-            if let container = containers[id] {
-                emit(.open(container: container, room: room))
-                collected.formUnion(containers.filter { $0.value == container }.map(\.key))
-            } else {
-                emit(.search(room: room))
-                collected.formUnion(evidenceRooms.filter { $0.value == room && containers[$0.key] == nil }.map(\.key))
+            if let pieces = torn[id] {
+                // A torn item: every room that holds a missing piece, in the case's order of pieces.
+                for piece in pieces where !foundPieces.contains(piece) {
+                    guard let room = pieceRooms[piece] else { return false }
+                    take(from: room, container: pieceContainers[piece])
+                }
+                return collected.contains(id)
             }
+            guard let room = evidenceRooms[id] else { return false }
+            take(from: room, container: containers[id])
             return collected.contains(id)
         case .claim(let id):
             guard let kind = id.kind, let memory = memory(of: id), let suspect = owners[memory.id] else { return false }
@@ -303,6 +337,26 @@ private struct Simulation {
             }
             return admit(memory, of: suspect, claim: id)
         }
+    }
+
+    /// Lights the room if it is dark, then opens the container, or searches the room when there is none.
+    /// Either takes everything there, items and pieces alike (D38); a torn item is collected with the last
+    /// of its pieces, never by a search of a room listed for it.
+    private mutating func take(from room: String, container: String?) {
+        if darkRooms.remove(room) != nil { emit(.light(room: room)) }
+        let pieces: [PieceID]
+        if let container {
+            emit(.open(container: container, room: room))
+            collected.formUnion(containers.filter { $0.value == container && torn[$0.key] == nil }.map(\.key))
+            pieces = pieceContainers.filter { $0.value == container }.map(\.key)
+        } else {
+            emit(.search(room: room))
+            collected.formUnion(evidenceRooms.filter { $0.value == room && containers[$0.key] == nil && torn[$0.key] == nil }
+                .map(\.key))
+            pieces = pieceRooms.filter { $0.value == room && pieceContainers[$0.key] == nil }.map(\.key)
+        }
+        foundPieces.formUnion(pieces)
+        for (item, parts) in torn where parts.allSatisfy(foundPieces.contains) { collected.insert(item) }
     }
 
     /// Gets `memory`'s admission said and pinned.

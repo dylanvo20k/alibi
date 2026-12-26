@@ -1,6 +1,7 @@
 // AlibiTests/Engine/TornEvidenceTests.swift
 // Torn evidence (docs/DECISIONS.md D33): the case file, the state, the save, the rules that follow from a
-// piece not being a notebook entry, the validator's rules, and the planner's stopgap.
+// piece not being a notebook entry, and the validator's rules. The planner and the Sergeant are in
+// TornEvidencePlannerTests.swift.
 import Foundation
 import Testing
 @testable import Alibi
@@ -104,7 +105,7 @@ struct TornGameStateTests {
         #expect(state.collect(piece: T.top) == nil)
         #expect(state.foundPieces.isEmpty)
         #expect(state.hasCollected(note))
-        #expect(state.collectWhole(note) == nil, "already in hand")
+        #expect(state.collect(note) == nil, "already in hand")
     }
 
     @Test func aPieceIsFoundOnceAndIsNotAnEntry() {
@@ -335,7 +336,8 @@ struct TornRulesTests {
         #expect(forged.allSatisfy { rules.groups(satisfiedBy: $0).isEmpty })
 
         var state = GameState(caseFile: c)
-        let taken = state.collectWhole(T.note)
+        var taken: NotebookEntry?
+        for piece in T.pieces { taken = state.collect(piece: piece)?.whole ?? taken }
         let whole = try #require(taken)
         #expect(rules.evaluate(Accusation(culprit: M.bo, cited: [whole], theory: "")).satisfied == [.means])
     }
@@ -508,82 +510,5 @@ struct TornValidatorTests {
             c.evidence[self.noteIndex(c)].pieces?[2].detail = "The foot of a sheet, signed by the thief."
         }
         #expect(errors.contains("Banned word 'thief' in piece note-bottom."))
-    }
-}
-
-// MARK: - Planner (the stopgap)
-
-@MainActor
-@Suite("Torn evidence: planner stopgap")
-struct TornPlannerTests {
-    typealias T = TornCase
-    typealias M = MiniCase
-
-    /// Only the means and the opportunity prove this case, so the note is needed.
-    static func needsTheNote() -> CaseFile {
-        var c = T.make()
-        c.solution.requiredProof.removeAll { $0.id == .motive }
-        return c
-    }
-
-    func staged(_ c: CaseFile, rooms: [String: String], pieceRooms: [String: String]) -> CatalogEntry {
-        CatalogEntry(file: c, walkthrough: Walkthrough(
-            caseID: c.id,
-            staging: .init(evidenceRooms: rooms, concealed: [:], containers: [:],
-                           prize: .init(name: "", home: "", hidden: "", container: "", containerID: ""),
-                           pieceRooms: pieceRooms),
-            pending: [], moves: [], expected: .init(outcome: .solved, groups: [], stars: 0)))
-    }
-
-    /// Until the planner plans piece by piece, a torn item is one find in the room of its last piece, and a
-    /// player told to search that room takes every piece.
-    @Test func aTornItemIsPlannedAsOneFindAndThePlayerTakesEveryPiece() async throws {
-        let c = Self.needsTheNote()
-        let plan = try #require(SolutionPlanner.plan(caseFile: c, evidenceRooms: [T.note: "study"]))
-        #expect(plan.first == .search(room: "study"))
-        #expect(plan.contains(.present(.evidence(T.note), to: M.ada)))
-        let game = EngineHarness(c)
-        let entry = staged(c, rooms: ["note": "study"],
-                           pieceRooms: ["note-top": "hall", "note-middle": "hall", "note-bottom": "study"])
-        let result = try await CatalogPlayer.execute(plan, entry: entry, on: game)
-        #expect(result.outcome == .solved)
-        #expect(result.questions == SolutionPlanner.cost(of: plan))
-        #expect(game.state.foundPieces == T.pieces)
-        #expect(T.entries(of: T.note, in: game.state).count == 1)
-    }
-
-    /// With some pieces found the item is still to be found; whole, it is in hand and is not searched for.
-    @Test func thePlannerReadsTheItemAsHeldOnlyWhenWhole() throws {
-        let c = Self.needsTheNote()
-        var state = GameState(caseFile: c)
-        _ = state.collect(piece: T.top)
-        _ = state.collect(piece: T.middle)
-        #expect(!PlannerStart(caseFile: c, state: state, minds: [:], findable: []).collected.contains(T.note))
-        #expect(SolutionPlanner.plan(caseFile: c, state: state, minds: [:], evidenceRooms: [:]) == nil,
-                "no room for the item, and it is not whole")
-        let partial = try #require(SolutionPlanner.plan(caseFile: c, state: state, minds: [:], evidenceRooms: [T.note: "study"]))
-        #expect(partial.first == .search(room: "study"))
-
-        _ = state.collect(piece: T.bottom)
-        #expect(PlannerStart(caseFile: c, state: state, minds: [:], findable: []).collected.contains(T.note))
-        let whole = try #require(SolutionPlanner.plan(caseFile: c, state: state, minds: [:], evidenceRooms: [T.note: "study"]))
-        #expect(!whole.contains { if case .search = $0 { true } else { false } })
-        #expect(SolutionPlanner.cost(of: whole) == SolutionPlanner.cost(of: partial))
-    }
-
-    /// A walkthrough takes pieces by their own IDs with the ordinary `take` move.
-    @Test func aWalkthroughTakesPiecesByID() async throws {
-        let c = Self.needsTheNote()
-        let moves = try JSONDecoder().decode([Walkthrough.Move].self, from: Data("""
-        [{"move": "take", "evidence": "note-bottom"}, {"move": "take", "evidence": "note-top"},
-         {"move": "take", "evidence": "note-middle"}]
-        """.utf8))
-        var entry = staged(c, rooms: ["note": "study"], pieceRooms: [:])
-        entry.walkthrough.moves = moves
-        let game = EngineHarness(c)
-        var whole: [Bool] = []
-        try await CatalogPlayer.play(entry, on: game) { _ in whole.append(game.state.hasCollected(T.note)) }
-        #expect(whole == [false, false, true])
-        #expect(game.state.foundPieces == [T.bottom, T.top, T.middle])
     }
 }

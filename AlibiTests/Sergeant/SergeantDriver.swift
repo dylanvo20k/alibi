@@ -52,7 +52,9 @@ final class SergeantDriver {
             turns.append(Turn(state: state, minds: snapshots, step: step))
             switch step {
             case .search(let item):
-                #expect(state.collectWhole(item) != nil, "\(caseFile.id): \(item.rawValue) already taken")
+                #expect(state.collect(item) != nil, "\(caseFile.id): \(item.rawValue) already taken")
+            case .piece(let piece):
+                #expect(state.collect(piece: piece) != nil, "\(caseFile.id): piece \(piece.rawValue) already taken")
             case .ask(let suspect, let topic):
                 _ = try await send(.question(question(about: topic)), to: suspect)
             case .present(let proof, let suspect):

@@ -60,7 +60,8 @@ struct CaseCatalogTests {
         let entry = try Catalog.load(id)
         let staging = entry.walkthrough.staging
         let rooms = Set(entry.file.meta.audio.rooms.keys)
-        #expect(Set(staging.evidenceRooms.keys) == Set(entry.file.evidence.map(\.id.rawValue)))
+        // A torn item has no place of its own (D38): its pieces do (`stagingPlacesEveryPieceOfATornItem`).
+        #expect(Set(staging.evidenceRooms.keys) == Set(entry.file.evidence.filter { !$0.isTorn }.map(\.id.rawValue)))
         #expect(staging.evidenceRooms.values.allSatisfy(rooms.contains))
         #expect(Set(staging.containers.keys) == Set(staging.concealed.keys), "\(id): every concealed item has a container ID")
         let containerIDs = Array(staging.containers.values) + [staging.prize.containerID]
@@ -69,8 +70,8 @@ struct CaseCatalogTests {
         #expect(rooms.contains(staging.prize.home) && rooms.contains(staging.prize.hidden))
     }
 
-    /// D33: every piece of a torn item has a room of its own, a concealed piece has a container, and the
-    /// torn item itself is listed under the room of its last piece (the planner's stopgap).
+    /// D33, D38: every piece of a torn item has a room of its own, a concealed piece has a container, and
+    /// the torn item itself is placed nowhere.
     @Test(arguments: Catalog.ids())
     func stagingPlacesEveryPieceOfATornItem(_ id: String) throws {
         let entry = try Catalog.load(id)
@@ -83,7 +84,7 @@ struct CaseCatalogTests {
         for item in entry.file.evidence where item.isTorn {
             let pieceRooms = (item.pieces ?? []).compactMap { entry.pieceRooms[$0.id] }
             #expect(Set(pieceRooms).count == (item.pieces ?? []).count, "\(id): pieces of \(item.id.rawValue) share a room")
-            #expect(staging.evidenceRooms[item.id.rawValue] == pieceRooms.last, "\(id): \(item.id.rawValue) is listed under its last piece's room")
+            #expect(staging.evidenceRooms[item.id.rawValue] == nil, "\(id): torn item \(item.id.rawValue) is given a room")
             #expect(entry.containers[item.id] == nil, "\(id): a torn item is never concealed whole")
         }
         // The walkthrough takes every piece by its own ID and never the torn item.
@@ -135,9 +136,19 @@ struct CaseCatalogTests {
     func plannerSolvesEveryCaseBlindly(_ id: String) async throws {
         let entry = try Catalog.load(id)
         let plan = try #require(SolutionPlanner.plan(caseFile: entry.file, evidenceRooms: entry.evidenceRooms,
-                                                     containers: entry.containers), "\(id): no plan")
-        let result = try await CatalogPlayer.execute(plan, entry: entry, on: EngineHarness(entry.file))
+                                                     containers: entry.containers, pieceRooms: entry.pieceRooms,
+                                                     pieceContainers: entry.pieceContainers), "\(id): no plan")
+        let game = EngineHarness(entry.file)
+        let result = try await CatalogPlayer.execute(plan, entry: entry, on: game)
         #expect(result.outcome == .solved, "\(id): \(result.outcome) with \(plan)")
+        // A torn item the plan used was found piece by piece: every room of a piece was searched or opened.
+        for item in entry.file.evidence where item.isTorn && game.state.hasCollected(item.id) {
+            for piece in item.pieces ?? [] {
+                let room = try #require(entry.pieceRooms[piece.id])
+                let step: PlanStep = entry.pieceContainers[piece.id].map { .open(container: $0, room: room) } ?? .search(room: room)
+                #expect(plan.contains(step), "\(id): the plan never takes \(piece.id.rawValue)")
+            }
+        }
         #expect(result.questions == SolutionPlanner.cost(of: plan), "\(id): used \(result.questions), planned \(SolutionPlanner.cost(of: plan))")
         let measure = try #require(CaseValidator().measure(entry.file, discoverable: entry.discoverable))
         #expect(measure.cheapest == SolutionPlanner.cost(of: plan), "\(id): validator \(String(describing: measure.cheapest))")
@@ -154,7 +165,8 @@ struct CaseCatalogTests {
         try await CatalogPlayer.play(entry, on: game, limit: half)
         let minds = await game.snapshots()
         let plan = try #require(SolutionPlanner.plan(caseFile: entry.file, state: game.state, minds: minds,
-                                                     evidenceRooms: entry.evidenceRooms, containers: entry.containers),
+                                                     evidenceRooms: entry.evidenceRooms, containers: entry.containers,
+                                                     pieceRooms: entry.pieceRooms, pieceContainers: entry.pieceContainers),
                                 "\(id): no plan from move \(half)")
         let before = game.state.questionsUsed
         let result = try await CatalogPlayer.execute(plan, entry: entry, on: game)

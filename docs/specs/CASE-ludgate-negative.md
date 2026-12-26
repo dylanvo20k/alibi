@@ -51,14 +51,14 @@ room's case racks where nobody at the stone can see it, and with the press runni
 
 | Time | Where | What |
 |---|---|---|
-| 9:00 | darkroom | Iris Calloway hangs the depot negative on the drying rack and pins the only print to the newsroom board. |
+| 9:00 | darkroom | Iris Penhale hangs the depot negative on the drying rack and pins the only print to the newsroom board. |
 | 9:00 on | composingRoom | Barnaby Stroud is at the stone all evening. |
 | 9:00 on | pressHall | Ned Pruett is at the press, which has been running since nine. |
 | 9:40 | newsroom | Clement Ashby stops at the board and sees himself in the print. |
 | 9:50 | composingRoom | Stroud locks the forme of page one. |
 | 10:00 | editorsOffice | Ashby brings the advertising dummy up to Augusta Thorne. Copy has closed; the reporters go home and the newsroom empties. |
 | 10:05 | composingRoom | Thorne comes down the back stair to the stone and has Stroud unlock page one to re-set the headline, against the proprietor's standing order. She stays until 10:20. Ashby is alone at her desk. |
-| 10:05 to 10:15 | newsroom | Calloway is shut in the telephone box, offering a duplicate print to a wire agency (the trunk call runs 10:06 to 10:14). The darkroom stands empty. |
+| 10:05 to 10:15 | newsroom | Penhale is shut in the telephone box, offering a duplicate print to a wire agency (the trunk call runs 10:06 to 10:14). The darkroom stands empty. |
 | 10:08 | newsroom | Ashby crosses the newsroom. |
 | 10:09 | darkroom | He lifts the wet plate off the rack and slides it into a plate holder from the shelf. |
 | 10:11 | newsroom | He unpins the print from the board. |
@@ -70,22 +70,22 @@ room's case racks where nobody at the stone can see it, and with the press runni
 | 10:17, 10:18 | pressHall, composingRoom | He goes back the way he came. |
 | 10:19 | editorsOffice | He is in the editor's chair with the dummy open. |
 | 10:19 | composingRoom | Stroud locks page one again. |
-| 10:20 | darkroom | Calloway, back since 10:15, turns to the rack and finds the plate gone. The print is gone from the board. |
+| 10:20 | darkroom | Penhale, back since 10:15, turns to the rack and finds the plate gone. The print is gone from the board. |
 | 10:21 | editorsOffice | Thorne comes up the back stair and finds Ashby where she left him. |
 
 ## 3. Suspects and the lie graph
 
 | Suspect | Temperament | Says at first | Truth | Broken or opened by |
 |---|---|---|---|---|
-| `ashby` Clement Ashby, advertising manager (**culprit**) | steady | Lie: in the editor's office with the night editor from ten until half past; nowhere near the depot today. | Took the negative, tore the print, hid the holder in the returns hamper. He is in the photograph. | The office story: **only** Thorne's admission. The depot: the whole print, or Calloway's account of her plate. |
+| `ashby` Clement Ashby, advertising manager (**culprit**) | steady | Lie: in the editor's office with the night editor from ten until half past; nowhere near the depot today. | Took the negative, tore the print, hid the holder in the returns hamper. He is in the photograph. | The office story: **only** Thorne's admission. The depot: the whole print, or Penhale's account of her plate. |
 | `thorne` Augusta Thorne, night editor | yields to pressure | Withholds: "I was in my office with the edition." | Left Ashby alone at 10:05 and was at the stone until 10:20, re-setting the headline to name the alderman against the proprietor's standing order. | **Only** Stroud's admission, and it is **guarded**: rapport 2 as well. Her headline: the page one proof. |
 | `stroud` Barnaby Stroud, head compositor | opens to warmth | Lie: made up page one alone; nobody has touched the forme since 9:50. | The night editor stood at the stone with him from 10:05 to 10:20. He covers for her. | The page schedule. |
-| `calloway` Iris Calloway, staff photographer | yields to pressure | Lie: never left the darkroom while the plate dried. | In the newsroom telephone box from 10:05 to 10:15, offering a duplicate to a wire agency against her contract. | The trunk call docket. |
+| `penhale` Iris Penhale, staff photographer | yields to pressure | Lie: never left the darkroom while the plate dried. | In the newsroom telephone box from 10:05 to 10:15, offering a duplicate to a wire agency against her contract. | The trunk call docket. |
 | `pruett` Ned Pruett, press foreman | opens to warmth | Lie: never left his press. | Stepped out on the dock for air at about a quarter past ten and saw Ashby at the returns hamper. | The foreman's mug on the sill by the hoist. What he saw is **guarded**. |
 
 Every innocent has something to hide: Thorne defied the proprietor's standing order; Stroud is covering for her;
-Calloway tried to sell the paper's picture; Pruett left a running press. Red herrings (innocents who lie):
-Stroud, Calloway and Pruett. Thorne only withholds.
+Penhale tried to sell the paper's picture; Pruett left a running press. Red herrings (innocents who lie):
+Stroud, Penhale and Pruett. Thorne only withholds.
 
 Ashby's stories:
 
@@ -93,7 +93,7 @@ Ashby's stories:
 |---|---|---|---|
 | `ashby-whereabouts` | In Miss Thorne's office from ten until half past, and never left the room. | Thorne's admission only. | opportunity |
 | `ashby-office` | She was at her desk the whole half hour. | Thorne's admission only. | opportunity |
-| `ashby-depot` | Lunched in town, back by three, nowhere near the depot. | The whole print, or Calloway's admission. | motive |
+| `ashby-depot` | Lunched in town, back by three, nowhere near the depot. | The whole print, or Penhale's admission. | motive |
 | `ashby-darkroom` | Has not set foot in the darkroom in a year. | The kid gloves. | means |
 | `ashby-dummy` | The dummy never left Miss Thorne's desk. | The advertising dummy. | means |
 | `ashby-returns` | Cannot tell one hamper from another. | The returns ticket. | means |
@@ -105,7 +105,7 @@ Guarded memories (3, of which 1 is required):
 |---|---|---|---|
 | `thorne-left` | rapport 2, pressing | Stroud's admission shown to her | **Required.** The only way into Ashby's office story. |
 | `pruett-hamper` | rapport 3, warm | the foreman's mug shown to him | Ashby at the returns hamper at a quarter past ten, with a big folded sheet under his arm. A route to means. |
-| `calloway-plate` | rapport 2, pressing | the trunk call docket shown to her | The third man on her plate is Ashby; she saw him at the depot. The second route to motive. |
+| `penhale-plate` | rapport 2, pressing | the trunk call docket shown to her | The third man on her plate is Ashby; she saw him at the depot. The second route to motive. |
 
 The straight memories that make the route legible: Thorne ("the back stair runs from my office down to the
 composing room, so that an editor can reach the stone without crossing the newsroom"), Stroud ("it comes down
@@ -118,7 +118,7 @@ print: Pruett ("the only man in the works who wears a flower to it; check motori
 
 Authored contradictions: Ashby's office stories against Thorne's admission; Thorne's "in my office" against
 Stroud's admission; Ashby's "back by three" against Thorne, who saw him come in at half past four; his "nowhere
-near the depot" against Calloway; his "one hamper from another" against Pruett.
+near the depot" against Penhale; his "one hamper from another" against Pruett.
 
 ## 4. Proof groups and routes
 
@@ -128,14 +128,14 @@ All three groups are needed.
 |---|---|---|
 | opportunity | `ashby-whereabouts/admission`, `ashby-office/admission` | One route, chain depth 2: page schedule → Stroud → Face to Face, Stroud's statement to Thorne (pressing, rapport 2) → Face to Face, Thorne's statement to Ashby. Four questions. |
 | means | `gloves`, `ashby-darkroom/admission`, `ashby-dummy/admission`, `ashby-returns/admission`, `pruett-hamper/admission` | The fixer-stained gloves found in his motoring coat, by themselves; or his admission about the gloves, the dummy or the returns hamper; or Pruett's sighting. |
-| motive | `ashby-depot/admission`, `calloway-plate/admission` | The whole print shown to Ashby (one question, and all three pieces first); or Calloway, pressed, once the docket has been shown to her. |
+| motive | `ashby-depot/admission`, `penhale-plate/admission` | The whole print shown to Ashby (one question, and all three pieces first); or Penhale, pressed, once the docket has been shown to her. |
 
 The print by itself is in no group: it names no one. It proves motive only through what Ashby says when he is
 shown it, which is the point of the mechanic (a piece cannot be shown to anybody).
 
 Cheapest solution: 5 questions (1 with Stroud, 2 with Thorne, 2 with Ashby). Par is 22. The walkthrough uses 14:
 two with Stroud, three with Thorne (one of them the confrontation), three with Ashby (one of them the
-confrontation), three with Calloway and three with Pruett.
+confrontation), three with Penhale and three with Pruett.
 
 Measured row (`scripts/build_cases.py --report`): difficulty 4, suspects 5, rooms 6, genuine 9, decoys 2, red
 herrings 3, chain depth 2 (one deep group), questions 8, groups 3 of 3, tell off, tutorial no, par 22, guarded 3
@@ -143,7 +143,7 @@ herrings 3, chain depth 2 (one deep group), questions 8, groups 3 of 3, tell off
 case 4 (20, four suspects) and case 5 (24, five suspects and seven questions each), and is well above 1.25 times
 the cheapest solution.
 
-The one free clock conflict is Calloway "in the darkroom from nine until twenty past ten" against the trunk call
+The one free clock conflict is Penhale "in the darkroom from nine until twenty past ten" against the trunk call
 docket's 10:06 to 10:14 in the newsroom. No other item carries whereabouts, so Stroud's, Thorne's, Pruett's and
 Ashby's stories show no mark until somebody admits something.
 
@@ -184,7 +184,8 @@ depot". The piece order in the file (a, b, c) is the order of his walk.
 
 Concealed: three, of which one is a piece (`gloves`, `stone-proof`, `print-piece-b`). In the staging a concealed
 piece is listed in `concealed` and `containers` under its own piece ID, beside the concealed items; `pieceRooms`
-gives the room of every piece.
+gives the room of every piece. `evidenceRooms` does not list `depot-print`: the torn item has no place of its own
+(D38).
 
 Prize: the Ludgate negative, a half-plate glass negative in a wooden plate holder. Home: the fifth clip of the
 drying rack in the darkroom (`darkroom`). Hidden: the returns hamper on the dispatch dock, under the unsold
@@ -204,7 +205,7 @@ Build, coat and hair differ across the five. Suggested looks:
 | `ashby` | newsroom, by the board where the print was pinned | tall, 1.04 | `coat4` | slick | shirtAndBowTie | none | bowTie |
 | `thorne` | editorsOffice, behind her desk | slight, 0.97 | `coat3` | bun | collarAndGlasses | clipboard | checkWatch |
 | `stroud` | composingRoom, at the stone | stout | `coat5` | bald | apron | tray | wringHands |
-| `calloway` | darkroom, by the drying rack | short, 0.94 | `coat8` | bob | scarf | none | smoothHair |
+| `penhale` | darkroom, by the drying rack | short, 0.94 | `coat8` | bob | scarf | none | smoothHair |
 | `pruett` | pressHall, at the folder end of the press | broad, 1.02 | `coat2` | flatCap | beltAndKeys | none | keys |
 
 Ashby stands in his shirt and bow tie: his check motoring coat hangs on the newsroom coat stand with a carnation
@@ -252,12 +253,12 @@ by three, five pairs follow from where the five stand:
 |---|---|---|
 | `editorsOffice` above `composingRoom` | Thorne and Stroud | Where they were, the glass negative, the depot picture, the stone and page one, the standing order, the back stair, the people of the Works |
 | `composingRoom` beside `pressHall` | Stroud and Pruett | Where they were, the glass negative, the back stair, the press, the people of the Works |
-| `newsroom` beside `darkroom` | Ashby and Calloway | Where they were, the glass negative, the depot picture, the darkroom, the coat and the gloves, tonight's edition, the people of the Works |
+| `newsroom` beside `darkroom` | Ashby and Penhale | Where they were, the glass negative, the depot picture, the darkroom, the coat and the gloves, tonight's edition, the people of the Works |
 | `editorsOffice` beside `newsroom` | Thorne and Ashby | Where they were, the glass negative, the depot picture, the darkroom, the advertising dummy, the standing order, tonight's edition, the people of the Works |
 | `newsroom` above `pressHall` | Ashby and Pruett | Where they were, the glass negative, the dispatch dock, the coat and the gloves, tonight's edition, the people of the Works |
 
 The first three should adjoin: Thorne and Stroud share the secret the case turns on, and the back stair joins
-their rooms; Stroud and Pruett are the lower floor; Ashby and Calloway share the darkroom door. Each speaker uses
+their rooms; Stroud and Pruett are the lower floor; Ashby and Penhale share the darkroom door. Each speaker uses
 only their own memory in its current state, so no pair gives anything away early.
 
 Five pairs is a lot of whispering for one case (case 6 has two). If the count is to come down, drop **Ashby and
@@ -284,11 +285,12 @@ All of it is in the two generated files already.
 - **The evidence count** on the scene needs no change: it counts notebook entries against `caseFile.evidence`,
   so the print counts once, when it is whole (9 genuine and 2 decoys here, 11 on the chip).
 - **Three props, not one.** The diorama needs a placement per piece: a glint and a tap target each, in three
-  rooms, one of them inside a container. `EvidencePlacement` is keyed by `EvidenceID` today; it needs a piece
-  form of itself, or a piece ID beside the evidence ID. The item `depot-print` has no prop of its own.
-- **Taking.** The scene's take action must call `collect(piece:)` for a piece. `GameState.collect(_:)` refuses a
-  torn item and refuses a piece's ID, so a wrong call adds nothing.
-- **The moment of joining.** `PieceFind.whole` is the hook for the animation and the line "the pieces fit".
+  rooms, one of them inside a container: a `PiecePlacement` per piece in `DioramaSpec.pieces`
+  (docs/features/torn-evidence.md). The item `depot-print` has no prop of its own.
+- **Taking.** The scene's take action calls `GameStore.take(piece:)`, which calls `collect(piece:)`.
+  `GameState.collect(_:)` refuses a torn item and refuses a piece's ID, so a wrong call adds nothing.
+- **The moment of joining.** `PieceFind.whole` is the hook for the animation and the line "the pieces fit"; the
+  store publishes it as `lastJoin`.
 - **Hints, the planner, the walkthrough console.** See section 12.
 - **Saves.** Found pieces are in `GameState` and therefore in the save. Opened containers are kept as before
   (`SavedGame.opened`), which covers `spentTypeBox`.
@@ -333,37 +335,30 @@ the copy it measures).
 **Authoring.** `torn(id, title, detail, [piece(id, title, fragment), ...])` in a case module. `staging` takes
 `piece_rooms={pieceID: room}` and accepts a piece ID in `concealed`. The lints mirror the validator and add the
 staging rules: every piece has a room and nothing else does, the pieces of one item lie in different rooms, a
-torn item is never concealed itself, and (the stopgap) `evidenceRooms` lists a torn item under the room of its
-last piece. The walkthrough takes pieces by ID with `take(...)`; taking the torn item itself is a lint error.
+torn item is never concealed itself, and `evidenceRooms` never lists a torn item (listing one is a lint error).
+The walkthrough takes pieces by ID with `take(...)`; taking the torn item itself is a lint error.
 `CaseCatalogTests.stagingPlacesEveryPieceOfATornItem` is the binding copy of the staging rules.
 
-## 12. The stopgap, and what replaces it
+## 12. Torn evidence in play (D38)
 
-`Engine/SolutionPlanner.swift` and `Engine/Monologue/**` were not touched this round. They still see a torn item
-as one item, found in one room.
+The stopgap the content round left is gone: `evidenceRooms` no longer lists `depot-print`, the lint forbids
+listing a torn item, and the test-only helper that took a torn item in one step is deleted. Everything below the
+views now handles pieces; docs/features/torn-evidence.md is the reference.
 
-- **In the staging**, `evidenceRooms` lists `depot-print` under `pressHall`, the room of its last piece, so the
-  planner has a room for it. The lint and the catalog test hold that line.
-- **The planner** therefore emits one step, `search(room: "pressHall")`, for the print. Its cost and the
-  validator's cheapest solution are right (finding is free); its steps are one find where the player makes three.
-- **The Sergeant** (`HintRoute`) emits `search(depot-print)` and would say "search the press hall", which finds
-  one piece of three.
-- **The test-side players** take every piece when they are asked to take a torn item: `EngineHarness.take(_:)`
-  in `AlibiTests/Catalog/CatalogHarness.swift` (used by the plan executor) and `SergeantDriver`, both through
-  `GameState.collectWhole(_:)` in `AlibiTests/Engine/TornEvidenceSupport.swift`. The helper is test code; the
-  app has no way to take a torn item in one step.
-
-What replaces it, in the round that builds the diorama:
-
-1. `PlanStep` gains a way to name a piece's room and container (one `search` or `open` per piece), and
-   `SolutionPlanner.plan` takes the piece rooms and containers beside the item rooms. `evidenceRooms` then stops
-   listing the torn item, and the lint and test line that require it are removed.
-2. `HintRoute` gains a step for a piece, and the Sergeant's words for it ("there is more of that photograph to
-   find" as a nudge; the room as a direction; the piece's title as an answer). A torn item with pieces missing is
-   not "found" for the purposes of a hint.
-3. `CatalogPlayer.execute` and `SergeantDriver` take the piece each step names; `collectWhole` is deleted.
-4. `Alibi/UI/Shell/ShellWalkthrough.swift` (the walkthrough console) learns that a `take` move may name a piece.
-   It already opens `staging.containers[id]` for the ID it is given, which is right for `print-piece-b`.
+- **The planner.** `SolutionPlanner.plan` takes `pieceRooms` and `pieceContainers` beside `evidenceRooms`,
+  `containers` and `darkRooms`. `search(room:)` and `open(container:room:)` take the pieces there along with the
+  items, so there is no new kind of step. For the print the plan is `search(room: "editorsOffice")`,
+  `open(container: "spentTypeBox", room: "composingRoom")`, `search(room: "pressHall")`, in the order of the
+  pieces, before the print is shown to Ashby. Its cost in questions is what it was.
+- **The Sergeant.** `HintRoute` has a step for a piece, `piece(PieceID)`, one per missing piece in the file's
+  order. His words for it are fixed, like the dark-room line. A nudge: "Something was torn up here. One of its
+  three pieces is in hand." A direction: "A piece of what was torn up is in the press hall." An answer: "A piece
+  of what was torn up is in the composing room, inside the box of spent type. Open it and take the piece." He
+  uses neither the piece's title nor the item's, so he never says what the whole will show.
+- **The test-side players** (`CatalogPlayer.execute`, `SergeantDriver`, `StoreDriver`) take what each step
+  names: the pieces of the room or the container, or the one piece.
+- **The walkthrough console** (`Alibi/UI/Shell/ShellWalkthrough.swift`): a `take` move may name a piece. It
+  opens `staging.containers[id]` first, which covers `print-piece-b`.
 
 ## 13. What the diorama author must extend
 
@@ -390,8 +385,9 @@ lists in `HeadlineTests` and a test that the masthead is *The Ludgate Dispatch*,
 Things in the app that become visible once case 7 is playable:
 
 - `CaseSelectView` and the store screenshots will want a seventh card.
-- `GameStore.collect` calls `GameState.collect(_:)`, which refuses the print. Until the scene takes pieces, the
-  print cannot be collected in the app at all, and with it neither the motive's first route nor three stars.
+- The print is collected through its pieces: `GameStore.take(piece:)`. The notebook's Pieces strip, the card
+  for a piece and the moment the pieces fit are not built yet (the views of D33).
 
-One name to know about: "Calloway" is the photographer's surname here, as the brief sets it. No suspect in cases
-1 to 6 has it, but case 4 has a company called Calloway Nurseries.
+The photographer is Iris Penhale (D39). She was first written as Calloway, which case 4 already uses for a
+nursery; no surname is used twice across the campaign, and "Penhale" appears in no other case and in no Cold
+Case name pool.
