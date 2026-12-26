@@ -14,6 +14,8 @@ struct Walkthrough: Decodable {
         var concealed: [String: String]
         var containers: [String: String]
         var prize: Prize
+        /// The room of every piece of a torn item (D33). Absent from a case with no torn evidence.
+        var pieceRooms: [String: String]?
     }
     struct Move: Decodable {
         var move: String
@@ -47,8 +49,20 @@ struct CatalogEntry {
     var evidenceRooms: [EvidenceID: String] {
         Dictionary(uniqueKeysWithValues: walkthrough.staging.evidenceRooms.map { (EvidenceID(rawValue: $0), $1) })
     }
+    /// The container of every concealed item. A concealed piece is in `pieceContainers`.
     var containers: [EvidenceID: String] {
-        Dictionary(uniqueKeysWithValues: walkthrough.staging.containers.map { (EvidenceID(rawValue: $0), $1) })
+        let items = Set(file.evidence.map(\.id))
+        return Dictionary(uniqueKeysWithValues: walkthrough.staging.containers
+            .map { (EvidenceID(rawValue: $0), $1) }.filter { items.contains($0.0) })
+    }
+    var pieces: [PieceID] { file.evidence.flatMap { $0.pieces ?? [] }.map(\.id) }
+    var pieceRooms: [PieceID: String] {
+        Dictionary(uniqueKeysWithValues: (walkthrough.staging.pieceRooms ?? [:]).map { (PieceID(rawValue: $0), $1) })
+    }
+    var pieceContainers: [PieceID: String] {
+        let pieces = Set(pieces)
+        return Dictionary(uniqueKeysWithValues: walkthrough.staging.containers
+            .map { (PieceID(rawValue: $0), $1) }.filter { pieces.contains($0.0) })
     }
 }
 
@@ -105,8 +119,16 @@ final class EngineHarness {
         return out
     }
 
+    /// Takes an item. Asked for a torn item, takes every piece of it: the planner still plans a torn item
+    /// as one find (the stopgap of docs/specs/CASE-ludgate-negative.md, section 12).
     func take(_ evidence: EvidenceID) {
-        _ = state.collect(evidence)
+        _ = state.collectWhole(evidence)
+    }
+
+    /// Takes one piece of a torn item, as a walkthrough's `take` move names it.
+    @discardableResult
+    func take(piece: PieceID) -> PieceFind? {
+        state.collect(piece: piece)
     }
 
     @discardableResult
@@ -200,8 +222,14 @@ enum CatalogPlayer {
             let tone = move.tone ?? .neutral
             switch move.move {
             case "take":
-                let id = EvidenceID(rawValue: try #require(move.evidence))
+                let name = try #require(move.evidence)
+                if game.state.item(of: PieceID(rawValue: name)) != nil {
+                    #expect(game.take(piece: PieceID(rawValue: name)) != nil, "\(label): piece already taken")
+                    break
+                }
+                let id = EvidenceID(rawValue: name)
                 #expect(file.evidence.contains { $0.id == id }, "\(label): unknown item")
+                #expect(!game.state.isTorn(id), "\(label): a torn item is taken piece by piece")
                 game.take(id)
             case "ask":
                 let suspect = SuspectID(rawValue: try #require(move.suspect))

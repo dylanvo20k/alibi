@@ -14,6 +14,9 @@ synthesized Codable:
     Fact.room                    Fact.who
     Solution.confession          Solution.nonConfession
 
+The one field left out when it is absent is `Evidence.pieces` (torn evidence, docs/DECISIONS.md D33):
+only a torn item carries it, so the files of cases without one are byte for byte what they were.
+
 Guarded memories (SF1) are a `withhold` plus `"guarded": {"opensAt": n}`. One opens once the
 suspect's rapport reaches `opensAt` and, when it lists proofs, one of them has been shown to the
 suspect; with no proofs, rapport alone opens it. The engine rules (Engine/Approach.swift,
@@ -52,6 +55,9 @@ DIFFICULTY = {
     6: dict(difficulty=4, suspects=4, rooms=6, genuine=8, decoys=2, redHerrings=2, chainDepth=1,
             deepGroups=None, questions=8, groupsNeeded=3, tell=False, tutorial=False, par=18, guarded=3,
             guardedRequired=1, concealed=3, freeConflicts=1),
+    7: dict(difficulty=4, suspects=5, rooms=6, genuine=9, decoys=2, redHerrings=3, chainDepth=2,
+            deepGroups=1, questions=8, groupsNeeded=3, tell=False, tutorial=False, par=22, guarded=3,
+            guardedRequired=1, concealed=3, freeConflicts=1),
 }
 
 ROOM_TONES = {"hall", "study", "service", "machinery", "stage", "glass", "vault", "carriage", "outdoors"}
@@ -77,6 +83,10 @@ def rapport_delta(temperament, tone, story_broken):
 
 # Word limits (PLAN-GAME 5.3).
 LIMITS = {"setting": 60, "narrative": 80, "claim": 45, "confession": 60, "tagline_chars": 60}
+
+# Torn evidence (D33), mirrored from Engine/CaseValidator.swift: pieces per torn item, torn items per case.
+PIECES_PER_ITEM = (2, 4)
+TORN_ITEMS_PER_CASE = 2
 
 
 # ---------------------------------------------------------------------------
@@ -179,6 +189,20 @@ def item(evidence_id, title, detail, places=(), decoy=False):
             "isDecoy": decoy, "whereabouts": list(places)}
 
 
+def piece(piece_id, title, detail):
+    """One piece of a torn item: its own short title and its own fragment of a description."""
+    return {"id": piece_id, "title": title, "detail": detail}
+
+
+def torn(evidence_id, title, detail, pieces, places=()):
+    """Evidence torn into pieces (D33). `title` and `detail` describe the whole item, which exists only
+    once every piece has been taken; `pieces` are two to four `piece(...)`, each found in its own room
+    (`staging(..., piece_rooms=...)`). A decoy is never torn."""
+    whole = item(evidence_id, title, detail, places)
+    whole["pieces"] = list(pieces)
+    return whole
+
+
 def contradiction(a, b, explanation):
     return {"a": a, "b": b, "explanation": explanation}
 
@@ -193,17 +217,24 @@ def solution(culprit, motive, method, narrative, groups, needed, confession, non
             "confession": confession, "nonConfession": non_confession}
 
 
-def staging(evidence_rooms, concealed, prize):
+def staging(evidence_rooms, concealed, prize, piece_rooms=None):
     """Where the diorama should put things, for the DIO authors, the planner and the walkthrough test.
-    `concealed`: {EvidenceID: (containerID, description)}; a container ID names the opening that
-    hides the item (`EvidencePlacement.concealedIn`, `SceneLayout.containers`).
+    `concealed`: {EvidenceID or PieceID: (containerID, description)}; a container ID names the opening
+    that hides the item or the piece (`EvidencePlacement.concealedIn`, `SceneLayout.containers`).
     `prize`: dict(name, home, hidden, container, containerID); `containerID` is the hiding place's
     opening (`SceneLayout.hidingContainer`). Emits `concealed` as descriptions and `containers` as
-    IDs, so readers of the descriptions are unchanged."""
-    return {"evidenceRooms": dict(evidence_rooms),
-            "concealed": {eid: desc for eid, (_, desc) in concealed.items()},
-            "containers": {eid: cid for eid, (cid, _) in concealed.items()},
-            "prize": dict(prize)}
+    IDs, so readers of the descriptions are unchanged.
+    `piece_rooms`: {PieceID: room} for a case with torn evidence (D33), emitted as `pieceRooms`; the
+    pieces of one item lie in different rooms. A torn item is never concealed itself (a piece may be),
+    and `evidence_rooms` lists it under the room of its last piece: a stopgap, so the planner has a room
+    for the item until it plans piece by piece."""
+    out = {"evidenceRooms": dict(evidence_rooms),
+           "concealed": {eid: desc for eid, (_, desc) in concealed.items()},
+           "containers": {eid: cid for eid, (cid, _) in concealed.items()},
+           "prize": dict(prize)}
+    if piece_rooms:
+        out["pieceRooms"] = dict(piece_rooms)
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -211,6 +242,8 @@ def staging(evidence_rooms, concealed, prize):
 # ---------------------------------------------------------------------------
 
 def take(evidence_id):
+    """Take an item, or one piece of a torn item by its piece ID. A torn item is taken piece by piece;
+    it joins the notebook with its last piece."""
     return {"move": "take", "evidence": evidence_id}
 
 
@@ -341,6 +374,20 @@ def all_claims(c):
             for d in states:
                 cid, text = render(m, d)
                 out[cid] = (s["id"], m, text)
+    return out
+
+
+def pieces_of(e):
+    """The pieces of a torn item; empty for an item that is not torn."""
+    return e.get("pieces") or []
+
+
+def piece_owners(c):
+    """{pieceID: evidenceID} over every torn item (the first owner, when an ID is repeated)."""
+    out = {}
+    for e in c["evidence"]:
+        for p in pieces_of(e):
+            out.setdefault(p["id"], e["id"])
     return out
 
 
@@ -599,6 +646,7 @@ def authored_texts(c, walk):
     out += [(f"topic {t['id']} label", t["label"]) for t in c["topics"]]
     out += [(f"fact {f['id']}", (f["place"] or "") + " " + f["text"]) for f in c["facts"]]
     out += [(f"evidence {e['id']}", e["title"] + " " + e["detail"]) for e in c["evidence"]]
+    out += [(f"piece {p['id']}", p["title"] + " " + p["detail"]) for e in c["evidence"] for p in pieces_of(e)]
     out += [(f"contradiction {x['a']}", x["explanation"]) for x in c["contradictions"]]
     sol = c["solution"]
     for key in ("motive", "method", "narrative", "confession", "nonConfession"):
@@ -741,6 +789,36 @@ def lint(built):
             check_place(w, f"evidence {e['id']}")
         if e["isDecoy"] and e["whereabouts"]:
             err(f"decoy {e['id']} must carry no whereabouts")
+    # Torn evidence (D33), the rules of CaseValidator.checkTorn.
+    torn_items = [e for e in c["evidence"] if "pieces" in e]
+    piece_owner = piece_owners(c)
+    if len(torn_items) > TORN_ITEMS_PER_CASE:
+        err(f"{len(torn_items)} items are torn; at most {TORN_ITEMS_PER_CASE}")
+    piece_ids = [p["id"] for e in torn_items for p in pieces_of(e)]
+    for pid in sorted({x for x in piece_ids if piece_ids.count(x) > 1}):
+        err(f"duplicate piece id {pid}")
+    for pid in sorted(set(piece_ids) & set(evidence)):
+        err(f"piece id {pid} is also an evidence id")
+    fold = lambda text: " ".join(tokenize(text))
+    for e in torn_items:
+        ps = pieces_of(e)
+        if not PIECES_PER_ITEM[0] <= len(ps) <= PIECES_PER_ITEM[1]:
+            err(f"torn item {e['id']} has {len(ps)} pieces; it must have {PIECES_PER_ITEM[0]} to {PIECES_PER_ITEM[1]}")
+        if e["isDecoy"]:
+            err(f"decoy {e['id']} is torn; a decoy is never torn")
+        if e["availableAtStart"]:
+            err(f"torn item {e['id']} is available at the start; its pieces are found")
+        seen_fragments = set()
+        for p in ps:
+            if not p["id"] or not fold(p["title"]):
+                err(f"a piece of {e['id']} has no id or no title")
+            if not fold(p["detail"]):
+                err(f"piece {p['id']} has no fragment text")
+            elif fold(p["detail"]) in seen_fragments:
+                err(f"piece {p['id']} repeats another piece's fragment text")
+            elif fold(e["detail"]) and fold(e["detail"]) in fold(p["detail"]):
+                err(f"piece {p['id']} contains the whole detail of {e['id']}")
+            seen_fragments.add(fold(p["detail"]))
     for x in c["contradictions"]:
         check_proof(cl(x["a"]), "contradiction")
         check_proof(cl(x["b"]), "contradiction")
@@ -783,8 +861,23 @@ def lint(built):
         if r not in rooms:
             err(f"staging puts {eid} in unknown room {r}")
     for eid in st["concealed"]:
-        if eid not in evidence:
+        if eid not in evidence and eid not in piece_owner:
             err(f"staging conceals unknown item {eid}")
+        if eid in evidence and "pieces" in evidence[eid]:
+            err(f"staging conceals torn item {eid}; conceal a piece instead")
+    piece_rooms = st.get("pieceRooms", {})
+    if set(piece_rooms) != set(piece_owner):
+        err("staging.pieceRooms must place every piece, and nothing else")
+    for pid, r in piece_rooms.items():
+        if r not in rooms:
+            err(f"staging puts piece {pid} in unknown room {r}")
+    for e in torn_items:
+        placed = [piece_rooms.get(p["id"]) for p in pieces_of(e)]
+        if len(set(placed)) != len(placed):
+            err(f"the pieces of {e['id']} must lie in different rooms")
+        # Stopgap until the planner plans piece by piece: the item's room is its last piece's.
+        if placed and st["evidenceRooms"].get(e["id"]) != placed[-1]:
+            err(f"staging.evidenceRooms must list torn item {e['id']} under the room of its last piece ({placed[-1]})")
     ident = re.compile(r"^[a-z][A-Za-z0-9]*$")
     containers = list(st["containers"].values()) + [st["prize"].get("containerID", "")]
     for cid in containers:
@@ -838,6 +931,9 @@ def simulate(c, walk):
     shown = {sid: set() for sid in suspects}
     used = {sid: 0 for sid in suspects}
     taken, pinned, replies = set(), [], []
+    owners = piece_owners(c)
+    torn_items = {e["id"]: [p["id"] for p in pieces_of(e)] for e in c["evidence"] if pieces_of(e)}
+    found = set()
     cap = c["questionsPerSuspect"]
 
     def register(where, sid, mv):
@@ -860,9 +956,18 @@ def simulate(c, walk):
         where = f"walkthrough move {n} ({mv['move']})"
         kind = mv["move"]
         if kind == "take":
-            if mv["evidence"] not in {e["id"] for e in c["evidence"]}:
-                errors.append(f"{where}: unknown item {mv['evidence']}")
-            taken.add(mv["evidence"])
+            target = mv["evidence"]
+            if target in owners:
+                # GameState.collect(piece:): the last piece makes the item whole.
+                found.add(target)
+                if set(torn_items[owners[target]]) <= found:
+                    taken.add(owners[target])
+            elif target in torn_items:
+                errors.append(f"{where}: {target} is torn; take its pieces")
+            elif target not in {e["id"] for e in c["evidence"]}:
+                errors.append(f"{where}: unknown item {target}")
+            else:
+                taken.add(target)
         elif kind == "ask":
             sid = mv["suspect"]
             register(where, sid, mv)

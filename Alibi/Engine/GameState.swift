@@ -15,12 +15,21 @@ struct GameState: Codable, Sendable {
     private(set) var modifiers: CaseModifiers
     /// Questions each suspect started with, after modifiers.
     private(set) var questionCap: Int
+    /// The case's torn items and their pieces, in the case's order (D33). Nil for a case with none, so its
+    /// saves are written as they were before torn evidence existed.
+    private var torn: [TornItem]?
+    /// Pieces found so far, in the order found. Nil until the first is found, and in a save made before torn
+    /// evidence existed (which therefore loads with no pieces found).
+    private var pieces: [PieceID]?
 
     init(caseFile: CaseFile, modifiers: CaseModifiers = []) {
         let cap = Self.questionCap(for: caseFile, modifiers: modifiers)
-        notebook = caseFile.evidence.filter(\.availableAtStart).map {
+        let torn = caseFile.evidence.compactMap(TornItem.init)
+        // A torn item is never in hand at the start: it exists only once its pieces are found.
+        notebook = caseFile.evidence.filter { $0.availableAtStart && !$0.isTorn }.map {
             NotebookEntry(id: UUID(), content: .evidence($0.id))
         }
+        self.torn = torn.isEmpty ? nil : torn
         transcripts = Dictionary(caseFile.suspects.map { ($0.id, []) }, uniquingKeysWith: { first, _ in first })
         questionsLeft = Dictionary(caseFile.suspects.map { ($0.id, cap) }, uniquingKeysWith: { first, _ in first })
         verdict = nil
@@ -73,8 +82,55 @@ struct GameState: Codable, Sendable {
         notebook.contains { if case .evidence(evidence) = $0.content { true } else { false } }
     }
 
-    /// Adds found evidence to the notebook. Nil when it was already collected.
+    /// Adds found evidence to the notebook. Nil when it was already collected, and when the item is torn:
+    /// a torn item is collected only by finding its pieces (`collect(piece:)`). A piece's own ID is refused
+    /// too, so a piece can never become an entry.
     mutating func collect(_ evidence: EvidenceID) -> NotebookEntry? {
+        guard !isTorn(evidence), item(of: PieceID(rawValue: evidence.rawValue)) == nil else { return nil }
+        return addToNotebook(evidence)
+    }
+
+    // MARK: Torn evidence (D33)
+
+    /// Pieces found so far, in the order found. A found piece is not a notebook entry: it cannot be shown
+    /// to a suspect, compared or cited, and it does not count as evidence found.
+    var foundPieces: [PieceID] { pieces ?? [] }
+
+    /// True when the item is authored as torn into pieces.
+    func isTorn(_ evidence: EvidenceID) -> Bool {
+        torn?.contains { $0.item == evidence } ?? false
+    }
+
+    /// The pieces the item is torn into, in the case's order. Empty for an item that is not torn.
+    func pieces(of evidence: EvidenceID) -> [PieceID] {
+        torn?.first { $0.item == evidence }?.pieces ?? []
+    }
+
+    /// The torn item a piece belongs to. Nil for an ID that is not a piece of this case.
+    func item(of piece: PieceID) -> EvidenceID? {
+        torn?.first { $0.pieces.contains(piece) }?.item
+    }
+
+    func hasFound(_ piece: PieceID) -> Bool {
+        pieces?.contains(piece) ?? false
+    }
+
+    /// The item's pieces still to be found, in the case's order.
+    func missingPieces(of evidence: EvidenceID) -> [PieceID] {
+        pieces(of: evidence).filter { !hasFound($0) }
+    }
+
+    /// Records a found piece. Nil when it is not a piece of this case or was already found. When it is the
+    /// last piece of its item, the whole item joins the notebook exactly as `collect(_:)` adds any other, and
+    /// the result carries that entry.
+    mutating func collect(piece: PieceID) -> PieceFind? {
+        guard let item = item(of: piece), !hasFound(piece) else { return nil }
+        pieces = foundPieces + [piece]
+        let whole = missingPieces(of: item).isEmpty ? addToNotebook(item) : nil
+        return PieceFind(piece: piece, item: item, whole: whole)
+    }
+
+    private mutating func addToNotebook(_ evidence: EvidenceID) -> NotebookEntry? {
         guard !hasCollected(evidence) else { return nil }
         let entry = NotebookEntry(id: UUID(), content: .evidence(evidence))
         notebook.append(entry)
@@ -183,4 +239,31 @@ struct GameState: Codable, Sendable {
         }
         return nil
     }
+}
+
+/// What taking a piece of a torn item did (D33).
+struct PieceFind: Sendable, Hashable {
+    var piece: PieceID
+    /// The torn item the piece belongs to.
+    var item: EvidenceID
+    /// The whole item's notebook entry, when this was its last piece.
+    var whole: NotebookEntry?
+}
+
+/// A torn item and its pieces, as `GameState` keeps them from the case file.
+struct TornItem: Codable, Sendable, Hashable {
+    var item: EvidenceID
+    var pieces: [PieceID]
+
+    /// Nil for an item that is not torn.
+    init?(_ evidence: Evidence) {
+        guard let pieces = evidence.pieces, !pieces.isEmpty else { return nil }
+        item = evidence.id
+        self.pieces = pieces.map(\.id)
+    }
+}
+
+extension Evidence {
+    /// True when the item is authored as torn into pieces (D33).
+    var isTorn: Bool { !(pieces ?? []).isEmpty }
 }

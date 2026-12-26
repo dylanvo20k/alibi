@@ -46,7 +46,7 @@ struct CampaignStoreTests {
     @Test func storeStartsAtTheTitleWithTheCatalog() {
         let store = CoreFixtures.store()
         #expect(store.phase == .title)
-        #expect(store.catalog.map(\.meta.order) == [1, 2, 3, 4, 5, 6])
+        #expect(store.catalog.map(\.meta.order) == [1, 2, 3, 4, 5, 6, 7])
         #expect(store.isUnlocked(Self.halley))
         #expect(!store.isUnlocked("kestrel-violin"))
         #expect(store.continueSummary == nil)

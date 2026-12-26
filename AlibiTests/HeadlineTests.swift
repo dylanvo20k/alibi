@@ -176,7 +176,8 @@ import Testing
     // MARK: Every case (SGT)
 
     /// The paper of every bundled case, in all three outcomes and against every wrong suspect, passes the guard.
-    @Test(arguments: ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart", "fairweather-cup"])
+    @Test(arguments: ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart", "fairweather-cup",
+                      "ludgate-negative"])
     func everyCasesTemplatePassesTheGuard(_ id: String) async throws {
         let caseFile = try CaseRepository().loadCase(id: id)
         let culprit = caseFile.solution.culprit
@@ -253,6 +254,14 @@ import Testing
         #expect(HeadlineBrief.masthead(for: six.meta, caseID: six.id) == "The Gull Beacon")
     }
 
+    /// D34: case 7's Morning Paper is the paper in its own story.
+    @Test func caseSevensPaperIsTheLudgateDispatch() throws {
+        let seven = try CaseRepository().loadCase(id: "ludgate-negative")
+        #expect(seven.meta.order == 7)
+        #expect(seven.meta.location == "Ludgate Print Works")
+        #expect(HeadlineBrief.masthead(for: seven.meta, caseID: seven.id) == "The Ludgate Dispatch")
+    }
+
     /// A generated case still draws from the first five titles, so a cold case's paper keeps the name it
     /// had before the campaign grew.
     @Test func generatedCasesKeepTheirMastheads() {
@@ -272,7 +281,8 @@ import Testing
     }
 
     @Test func everyCampaignPaperHasItsOwnMasthead() throws {
-        let ids = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart", "fairweather-cup"]
+        let ids = ["halley-lens", "kestrel-violin", "prompt-book", "ghost-orchid", "wren-chart", "fairweather-cup",
+                   "ludgate-negative"]
         let mastheads = try ids.map { id in
             let file = try CaseRepository().loadCase(id: id)
             return HeadlineBrief.masthead(for: file.meta, caseID: file.id)

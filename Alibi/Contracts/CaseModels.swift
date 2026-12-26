@@ -128,6 +128,18 @@ struct Evidence: Codable, Sendable, Identifiable {
     var availableAtStart: Bool
     var isDecoy: Bool = false            // looks like evidence, proves and breaks nothing
     var whereabouts: [Whereabouts] = []  // what the item itself records about who was where
+    var pieces: [EvidencePiece]? = nil   // set when the item is torn (D33); absent from files without one
+}
+
+/// "<name>", unique in a case across pieces and evidence. A piece is never a `Proof`.
+struct PieceID: RawRepresentable, Hashable, Codable, Sendable { var rawValue: String }
+
+/// One piece of a torn item (D33). Found like an item, each in its own room; when the last one is taken
+/// the pieces become the whole `Evidence`. Until then a piece cannot be shown, compared or cited.
+struct EvidencePiece: Codable, Sendable, Identifiable, Hashable {
+    var id: PieceID
+    var title: String
+    var detail: String                   // what this fragment shows by itself
 }
 
 struct AuthoredContradiction: Codable, Sendable {
