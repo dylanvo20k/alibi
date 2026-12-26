@@ -9,6 +9,8 @@ import simd
     var dioramaRoot: Entity
     var figures: [SuspectID: Entity] = [:]
     var evidenceProps: [EvidenceID: Entity] = [:]
+    /// The props of the pieces of torn items (D33).
+    var pieceProps: [PieceID: Entity] = [:]
     var interactables: [SceneTarget: Entity] = [:]
     var lamps: [RoomID: Entity] = [:]
     var glows: [RoomID: [Entity]] = [:]
@@ -155,6 +157,7 @@ import simd
                 case .joint: break
                 case .figure(let id): scene.figures[id] = entity
                 case .evidenceProp(let id): scene.evidenceProps[id] = entity
+                case .pieceProp(let id): scene.pieceProps[id] = entity
                 case .roomShell(let room): scene.roomShells[room] = entity
                 case .dioramaRoot: scene.dioramaRoot = entity
                 case .prize: scene.prize = entity
@@ -195,6 +198,7 @@ import simd
             case .room(let room): return "Room: \(room.rawValue)"
             case .suspect(let id): return "Suspect: \(id.rawValue)"
             case .evidence(let id): return "Evidence: \(id.rawValue)"
+            case .piece(let id): return "Piece: \(id.rawValue)"
             case .background: return "Scene"
             case .wing(let wing): return "Wing: \(wing.rawValue)"
             case .container(let id): return "Container: \(id)"

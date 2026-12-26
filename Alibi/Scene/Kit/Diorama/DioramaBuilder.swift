@@ -101,6 +101,14 @@ enum DioramaBuilder {
                 out.append("evidence \(e.id.rawValue) is hidden in unknown container \(c)")
             }
         }
+        var pieces = Set<PieceID>()
+        for p in spec.pieces {
+            if !pieces.insert(p.id).inserted { out.append("piece \(p.id.rawValue) is placed twice") }
+            if rooms[p.room] == nil { out.append("piece \(p.id.rawValue) lies in unknown room \(p.room.rawValue)") }
+            if let c = p.concealedIn, !containers.contains(c) {
+                out.append("piece \(p.id.rawValue) is hidden in unknown container \(c)")
+            }
+        }
         if rooms[spec.prize.homeRoom] == nil { out.append("the prize's home room is unknown") }
         if rooms[spec.prize.hidingRoom] == nil { out.append("the prize's hiding room is unknown") }
         if !containers.contains(spec.prize.hiddenIn) { out.append("the prize's container \(spec.prize.hiddenIn) is unknown") }
@@ -114,10 +122,34 @@ enum DioramaBuilder {
         return out
     }
 
+    /// The same, with the spec held against the case it stages (D33, D38): every piece of every torn item is
+    /// placed exactly once, the pieces of one item lie in different rooms, and the torn item itself is not
+    /// placed (it has no prop: it exists only once its pieces are found). A placement for a piece the case
+    /// does not have is passed over, like one for an item it does not have.
+    static func problems(in spec: DioramaSpec, caseFile: CaseFile) -> [String] {
+        var out = problems(in: spec)
+        for item in caseFile.evidence where item.isTorn {
+            if spec.evidence.contains(where: { $0.id == item.id }) {
+                out.append("torn item \(item.id.rawValue) is placed whole; only its pieces are placed")
+            }
+            var rooms: [RoomID] = []
+            for piece in item.pieces ?? [] {
+                // Placed twice is a problem of the spec alone, reported above.
+                let placements = spec.pieces.filter { $0.id == piece.id }
+                if placements.isEmpty { out.append("piece \(piece.id.rawValue) of \(item.id.rawValue) is not placed") }
+                if let first = placements.first { rooms.append(first.room) }
+            }
+            if Set(rooms).count != rooms.count {
+                out.append("the pieces of \(item.id.rawValue) must lie in different rooms")
+            }
+        }
+        return out
+    }
+
     // MARK: Build
 
     static func blueprint(for spec: DioramaSpec, caseFile: CaseFile) -> SceneBlueprint? {
-        guard problems(in: spec).isEmpty else { return nil }
+        guard problems(in: spec, caseFile: caseFile).isEmpty else { return nil }
         return build(spec, caseFile: caseFile)
     }
 
@@ -128,6 +160,7 @@ enum DioramaBuilder {
         var containers: [String: SceneLayout.Box] = [:]
         var containerFixed: [String: SceneLayout.Box] = [:]
         var containerRoom: [String: RoomID] = [:]
+        var containerTitle: [String: String] = [:]
         var feet: [SuspectID: (room: RoomID, at: SIMD3<Float>)] = [:]
     }
 
@@ -150,11 +183,19 @@ enum DioramaBuilder {
         }
 
         // Evidence: concealed items sit in their container; the plugin keeps them hidden until it opens.
-        let concealing = Set(spec.evidence.filter { evidenceIDs.contains($0.id) }.compactMap(\.concealedIn))
+        var concealing = Set(spec.evidence.filter { evidenceIDs.contains($0.id) }.compactMap(\.concealedIn))
         for e in spec.evidence where evidenceIDs.contains(e.id) {
             let parts = e.parts ?? PropBuilder.evidence(e.form)
             let scale = e.scale ?? (e.parts == nil ? PropBuilder.evidenceScale(for: e.form) : 1)
             placed.rooms[e.room]?.evidence(e.id, parts, at: e.at, yaw: e.yawDegrees, scale: scale)
+        }
+        // The pieces of torn items (D33): each a prop with its own tap target, concealed like an item.
+        let pieceIDs = Set(caseFile.evidence.flatMap { $0.pieces ?? [] }.map(\.id))
+        for p in spec.pieces where pieceIDs.contains(p.id) {
+            let parts = p.parts ?? PropBuilder.evidence(p.form)
+            let scale = p.scale ?? (p.parts == nil ? PropBuilder.evidenceScale(for: p.form) : 1)
+            placed.rooms[p.room]?.actor(pieceNode(p.id, parts, at: p.at, yaw: p.yawDegrees, scale: scale))
+            if let container = p.concealedIn { concealing.insert(container) }
         }
         // Tap boxes for containers that hide evidence (the prize's container opens only in the reveal).
         for id in concealing.sorted() {
@@ -212,6 +253,25 @@ enum DioramaBuilder {
         return SceneBlueprint(root: root, layout: layout, caseID: spec.caseID, theme: spec.theme)
     }
 
+    /// A piece's prop standing on a surface at `base` (room space), under its own tap target: what
+    /// `RoomBuilder.evidence` builds for an item, with the piece's target and role.
+    static func pieceNode(_ id: PieceID, _ parts: Parts, at base: SIMD3<Float>, yaw: Float, scale: Float) -> NodeSpec {
+        let rot = MeshMath.rotation(yaw: yaw)
+        let m = MeshMath.transform(position: base, rotation: rot, scale: SIMD3(repeating: scale))
+        let corners = parts.bounds.map(MeshMath.corners(of:)) ?? [base]
+        let box = MeshMath.box(around: corners.map { p in
+            let v = m * SIMD4(p, 1)
+            return SIMD3(v.x, v.y, v.z)
+        }) ?? SceneLayout.Box(center: base, size: .zero)
+        let collision = simd_max(box.size + SIMD3(repeating: 0.16), SIMD3(repeating: 0.36))
+        let name = "piece.\(id.rawValue)"
+        var prop = parts.group("\(name).prop", position: base - box.center, rotation: rot, role: .pieceProp(id))
+        prop.scale = SIMD3(repeating: scale)
+        return NodeSpec(name: name, position: box.center,
+                        role: .interactable(.piece(id), collision: .box(size: collision, cornerRadius: 0)),
+                        children: [prop])
+    }
+
     private static func makeRoom(_ room: RoomSpec, in wing: WingSpec, placed: inout Placed) -> RoomBuilder {
         let span = max(room.columnSpan, 1)
         let interior = wing.interior(column: room.column, span: span)
@@ -245,6 +305,7 @@ enum DioramaBuilder {
             if let box = whole.bounds { placed.containers[opening.id] = above(floor, transformed(box, by: toWorld)) }
             if let box = prop.parts.bounds { placed.containerFixed[opening.id] = above(floor, transformed(box, by: toWorld)) }
             placed.containerRoom[opening.id] = room.id
+            placed.containerTitle[opening.id] = opening.title
         }
         if let lamp = room.lamp {
             builder.lamp(lamp.lamp, at: lamp.at, yaw: lamp.yawDegrees, intensity: lamp.intensity)
@@ -375,6 +436,8 @@ enum DioramaBuilder {
         var suspectRoom: [SuspectID: RoomID] = [:]
         var evidence: [EvidenceID: SceneLayout.Box] = [:]
         var evidenceRoom: [EvidenceID: RoomID] = [:]
+        var pieces: [PieceID: SceneLayout.Box] = [:]
+        var pieceRoom: [PieceID: RoomID] = [:]
         var wingBounds: [WingID: SceneLayout.Box] = [:]
         var bounds: SceneLayout.Box?
 
@@ -391,6 +454,9 @@ enum DioramaBuilder {
             case .evidenceProp(let id)?:
                 evidence[id] = MeshMath.worldBounds(of: node, parent: parent)
                 evidenceRoom[id] = room
+            case .pieceProp(let id)?:
+                pieces[id] = MeshMath.worldBounds(of: node, parent: parent)
+                pieceRoom[id] = room
             default: break
             }
             for child in node.children { visit(child, world, room: room) }
@@ -409,9 +475,13 @@ enum DioramaBuilder {
         for e in spec.evidence where evidenceIDs.contains(e.id) {
             if let c = e.concealedIn { evidenceContainer[e.id] = c }
         }
+        var pieceContainer: [PieceID: String] = [:]
+        for p in spec.pieces where pieces[p.id] != nil {
+            if let c = p.concealedIn { pieceContainer[p.id] = c }
+        }
         let hiding = placed.containers[spec.prize.hiddenIn]
             ?? SceneLayout.Box(center: roomBoxes[spec.prize.hidingRoom]?.center ?? .zero, size: SIMD3(repeating: 0.4))
-        return SceneLayout(
+        var layout = SceneLayout(
             bounds: bounds ?? SceneLayout.Box(center: .zero, size: .one), rooms: roomBoxes,
             suspects: suspects, suspectRoom: suspectRoom, evidence: evidence, evidenceRoom: evidenceRoom,
             hidingPlace: hiding, prizeHome: prizeHome,
@@ -419,10 +489,16 @@ enum DioramaBuilder {
             wings: spec.wings.map(\.id), wingBounds: wingBounds,
             wingTitles: Dictionary(uniqueKeysWithValues: spec.wings.map { ($0.id, $0.title) }),
             roomWing: placed.roomWing,
-            guestSpot: guestSpots(placed: placed, suspects: Set(suspects.keys), evidence: evidence),
+            guestSpot: guestSpots(placed: placed, suspects: Set(suspects.keys),
+                                  props: Array(evidence.values) + Array(pieces.values)),
             evidenceContainer: evidenceContainer, containers: placed.containers, containerRoom: placed.containerRoom,
             hidingContainer: spec.prize.hiddenIn, prizeRoom: spec.prize.homeRoom, hidingRoom: spec.prize.hidingRoom,
             briefingRoom: spec.briefingRoom)
+        layout.containerTitles = placed.containerTitle
+        layout.pieces = pieces
+        layout.pieceRoom = pieceRoom
+        layout.pieceContainer = pieceContainer
+        return layout
     }
 
     // MARK: Guest spots (SF2)
@@ -434,7 +510,7 @@ enum DioramaBuilder {
 
     /// For each figure: the first clear floor point beside it (right, left, in front, then diagonals).
     private static func guestSpots(placed: Placed, suspects: Set<SuspectID>,
-                                   evidence: [EvidenceID: SceneLayout.Box]) -> [SuspectID: SIMD3<Float>] {
+                                   props: [SceneLayout.Box]) -> [SuspectID: SIMD3<Float>] {
         var out: [SuspectID: SIMD3<Float>] = [:]
         let others = placed.feet.filter { suspects.contains($0.key) }
         for (id, home) in others.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
@@ -452,7 +528,7 @@ enum DioramaBuilder {
                     let ow = (placed.rooms[o.room]?.origin ?? .zero) + o.at
                     if simd_distance(SIMD2(world.x, world.z), SIMD2(ow.x, ow.z)) < guestClearance { return false }
                 }
-                for box in evidence.values where abs(box.center.y - world.y) < 2.5 {
+                for box in props where abs(box.center.y - world.y) < 2.5 {
                     if simd_distance(SIMD2(world.x, world.z), SIMD2(box.center.x, box.center.z)) < guestClearance * 0.6 {
                         return false
                     }

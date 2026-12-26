@@ -18,6 +18,9 @@ struct DioramaSpec: Sendable {
     var briefingRoom: RoomID
     /// Rooms that start unlit (decision D26). Each needs a room lamp: the player lights it with a tap.
     var darkRooms: [RoomID] = []
+    /// The pieces of the case's torn items (D33), one placement each. A torn item has no `EvidencePlacement`:
+    /// it exists only once its pieces are found.
+    var pieces: [PiecePlacement] = []
 }
 
 /// The only bespoke geometry per case, built by the case's own function (about 150 lines).
@@ -136,6 +139,20 @@ struct EvidencePlacement: Sendable {
     var yawDegrees: Float = 0
     var concealedIn: String?              // an `OpeningSpec.id`
     var parts: Parts?                     // a bespoke prop instead of the form, when the case needs one
+    /// Scale of the prop. Default: `PropBuilder.evidenceScale` for a form, 1 for bespoke parts (built to size).
+    var scale: Float?
+}
+
+/// One piece of a torn item (D33): a prop of its own with its own tap target, found like an item. The pieces
+/// of one item lie in different rooms. The fields are `EvidencePlacement`'s, keyed by the piece.
+struct PiecePlacement: Sendable {
+    var id: PieceID
+    var form: EvidenceForm
+    var room: RoomID
+    var at: SIMD3<Float>                  // room space
+    var yawDegrees: Float = 0
+    var concealedIn: String?              // an `OpeningSpec.id`
+    var parts: Parts?                     // a bespoke prop instead of the form
     /// Scale of the prop. Default: `PropBuilder.evidenceScale` for a form, 1 for bespoke parts (built to size).
     var scale: Float?
 }

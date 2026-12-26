@@ -8,6 +8,7 @@ struct SceneDirector: Sendable {
     static func snapshot(from input: SceneInput, layout: SceneLayout? = nil) -> SceneSnapshot {
         var snapshot = SceneSnapshot()
         snapshot.evidence = evidenceVisuals(input)
+        snapshot.pieces = pieceVisuals(input)
         switch input.phase {
         case .title:
             snapshot.focus = .title
@@ -192,6 +193,19 @@ struct SceneDirector: Sendable {
                 result[item.id] = .collected
             } else {
                 result[item.id] = .undiscovered
+            }
+        }
+        return result
+    }
+
+    /// The pieces of torn items (D33): each glints where it lies until it is taken. Empty for a case with
+    /// none. The torn item itself has no prop; it is in `evidence` like any item, collected once whole.
+    private static func pieceVisuals(_ input: SceneInput) -> [PieceID: EvidenceVisual] {
+        guard let caseFile = input.caseFile else { return [:] }
+        var result: [PieceID: EvidenceVisual] = [:]
+        for item in caseFile.evidence {
+            for piece in item.pieces ?? [] {
+                result[piece.id] = input.state?.hasFound(piece.id) == true ? .collected : .undiscovered
             }
         }
         return result

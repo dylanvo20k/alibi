@@ -73,6 +73,7 @@ import os
         case .room(let r): return "room:\(r.rawValue)"
         case .suspect(let s): return "suspect:\(s.rawValue)"
         case .evidence(let e): return "evidence:\(e.rawValue)"
+        case .piece(let p): return "piece:\(p.rawValue)"
         case .background: return "background"
         case .wing(let w): return "wing:\(w.rawValue)"
         case .container(let c): return "container:\(c)"
@@ -106,6 +107,7 @@ import os
             states += Mood.allCases.map { "suspect-\(s.rawValue)-\($0.rawValue)" }
         }
         states += layout.evidence.keys.map(\.rawValue).sorted().map { "examine-\($0)" }
+        states += layout.pieces.keys.map(\.rawValue).sorted().map { "piece-\($0)" }
         states += layout.containers.keys.sorted().map { "open-\($0)" }
         states += ["present-hit", "lineup"]
         states += RevealBeat.allCases.map { "reveal-\(name(of: $0))" }
@@ -127,7 +129,23 @@ import os
         let suspects = layout.suspects.keys.sorted { $0.rawValue < $1.rawValue }
         let evidence = layout.evidence.keys.sorted { $0.rawValue < $1.rawValue }
         guard let who = culprit ?? suspects.first else { return nil }
-        return snapshot(for: state, culprit: who, suspects: suspects, evidence: evidence, briefingRoom: layout.briefingRoom)
+        let pieceState = "piece-"
+        if state.hasPrefix(pieceState) {
+            // A piece has no close-up of its own yet: its room, with its container standing open.
+            let id = PieceID(rawValue: String(state.dropFirst(pieceState.count)))
+            guard let room = layout.pieceRoom[id],
+                  var s = snapshot(for: "room-\(room.rawValue)", culprit: who, suspects: suspects, evidence: evidence,
+                                   briefingRoom: layout.briefingRoom) else { return nil }
+            for piece in layout.pieces.keys { s.pieces[piece] = .undiscovered }
+            if let container = layout.pieceContainer[id] { s.opened = [container] }
+            return s
+        }
+        guard var s = snapshot(for: state, culprit: who, suspects: suspects, evidence: evidence,
+                               briefingRoom: layout.briefingRoom) else { return nil }
+        // Where a state shows everything taken (the lineup, the reveal), the pieces are taken too.
+        let taken = !s.evidence.isEmpty && s.evidence.values.allSatisfy { $0 == .collected }
+        for piece in layout.pieces.keys { s.pieces[piece] = taken ? .collected : .undiscovered }
+        return s
     }
 
     /// The snapshot a state name stands for, or nil for an unknown name.

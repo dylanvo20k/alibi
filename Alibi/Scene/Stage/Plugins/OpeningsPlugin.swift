@@ -30,6 +30,10 @@ import simd
         for (evidence, container) in layout.evidenceContainer {
             if let entity = scene.interactables[.evidence(evidence)] { concealed[container, default: []].append(entity) }
         }
+        // A concealed piece of a torn item is hidden with its container, exactly as an item is (D38).
+        for (piece, container) in layout.pieceContainer {
+            if let entity = scene.interactables[.piece(piece)] { concealed[container, default: []].append(entity) }
+        }
     }
 
     func apply(old: SceneSnapshot?, new: SceneSnapshot, options: StageOptions) {

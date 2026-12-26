@@ -21,6 +21,7 @@ enum SceneTarget: Hashable, Sendable {
     case room(RoomID)
     case suspect(SuspectID)
     case evidence(EvidenceID)
+    case piece(PieceID)              // one piece of a torn item (D33); a tap takes it
     case background
     case wing(WingID)                // the inactive wing's proxy
     case container(String)           // something that opens (a drawer, a lid, a coat)
@@ -76,6 +77,7 @@ struct SceneSnapshot: Hashable, Sendable {
     var lighting: SceneLighting = .title
     var suspects: [SuspectID: SuspectVisual] = [:]
     var evidence: [EvidenceID: EvidenceVisual] = [:]
+    var pieces: [PieceID: EvidenceVisual] = [:]     // pieces of torn items (D33): undiscovered, then collected
     var presented: PresentedProp?
     var accused: SuspectID?          // lineup and reveal
     var culprit: SuspectID?          // set only from RevealBeat.restored onward

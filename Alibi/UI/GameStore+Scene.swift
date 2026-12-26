@@ -65,6 +65,10 @@ extension GameStore {
             out[.evidence(evidence.id)] = .init(label: evidence.title,
                                                 value: room(of: .evidence(evidence.id)).map(roomTitle) ?? "")
         }
+        // A piece of a torn item reads as its own title, never the whole item's (D33).
+        for piece in caseFile.evidence.flatMap({ $0.pieces ?? [] }) {
+            out[.piece(piece.id)] = .init(label: piece.title, value: room(of: .piece(piece.id)).map(roomTitle) ?? "")
+        }
         let dark = features.darkRooms.dark(in: self)
         for room in sceneLayout?.orderedRooms ?? [] {
             // The stage has no hint of its own: a dark room says so in its label, and its value is the hint.
@@ -129,6 +133,8 @@ extension GameStore {
             select(id)
         case .evidence(let id):
             examine(id)
+        case .piece(let id):
+            take(piece: id)   // no close-up yet: a tap takes it
         case .room(let room):
             if focusedRoom == room && examining == nil && selectedSuspect == nil { return }
             focusRoom(room)
@@ -149,6 +155,7 @@ extension GameStore {
         case .room(let room): room
         case .suspect(let id): sceneLayout?.suspectRoom[id]
         case .evidence(let id): sceneLayout?.evidenceRoom[id]
+        case .piece(let id): sceneLayout?.pieceRoom[id]
         case .background, .wing, .caseModel, .coldCaseDrawer: nil
         case .container(let id): sceneLayout?.containerRoom[id]
         }

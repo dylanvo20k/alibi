@@ -105,6 +105,14 @@ import simd
                     room.sparkles.append(sparkle)
                 }
             }
+            // The pieces of torn items lying here keep to themselves in the dark, like the items (D38).
+            for (piece, at) in layout.pieceRoom where at == id {
+                if let target = scene.interactables[.piece(piece)] { room.targets.append(target) }
+                let name = "stage.glint.\(piece.rawValue)"
+                if let sparkle = scene.pieceProps[piece]?.children.first(where: { $0.name == name }) {
+                    room.sparkles.append(sparkle)
+                }
+            }
             for (container, at) in layout.containerRoom where at == id {
                 if let target = scene.interactables[.container(container)] { room.targets.append(target) }
             }

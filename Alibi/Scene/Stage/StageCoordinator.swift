@@ -139,6 +139,7 @@ import simd
 
         lights.apply(new, animated: !frozen && !firstApply)
         effects.apply(evidence: new.evidence, frozen: frozen)
+        effects.apply(pieces: new.pieces)
         effects.apply(presented: new.presented, frozen: frozen)
         effects.apply(prize: new.prize, frozen: frozen)
         effects.apply(snapshot: new, frozen: frozen)
@@ -149,6 +150,7 @@ import simd
         if DEBUG_STAGE {
             for id in new.suspects.keys where realized.figures[id] == nil { StageDebug.warnOnce("no figure for \(id.rawValue)") }
             for id in new.evidence.keys where realized.evidenceProps[id] == nil { StageDebug.warnOnce("no prop for \(id.rawValue)") }
+            for id in new.pieces.keys where realized.pieceProps[id] == nil { StageDebug.warnOnce("no prop for piece \(id.rawValue)") }
         }
     }
 
@@ -337,10 +339,15 @@ import simd
         return DarkRoomsDirector.darkRoom(of: target, dark: dark, layout: layout) != nil
     }
 
-    /// Hit order: nearest suspect or evidence; else the snap candidate; else the nearest container, the other
-    /// wing's proxy, or room, in that order; else background.
+    /// Hit order: nearest suspect, evidence or piece of a torn item; else the snap candidate; else the nearest
+    /// container, the other wing's proxy, or room, in that order; else background.
     static func resolve(hits: [SceneTarget], snap: SceneTarget?) -> SceneTarget {
-        if let small = hits.first(where: { if case .suspect = $0 { return true }; if case .evidence = $0 { return true }; return false }) {
+        if let small = hits.first(where: { target in
+            switch target {
+            case .suspect, .evidence, .piece: true
+            default: false
+            }
+        }) {
             return small
         }
         if let snap { return snap }
@@ -365,7 +372,7 @@ import simd
         var best: (SceneTarget, Float)?
         for (target, entity) in realized.interactables {
             switch target {
-            case .suspect, .evidence, .container: break
+            case .suspect, .evidence, .piece, .container: break
             default: continue
             }
             guard entity.isEnabledInHierarchy, !isInTheDark(target),

@@ -26,6 +26,7 @@ enum TutorialDirector {
         guard let layout else { return true }
         switch target {
         case .evidence(let id): return layout.evidence[id] != nil
+        case .piece(let id): return layout.pieces[id] != nil
         case .suspect(let id): return layout.suspects[id] != nil
         case .room(let id): return layout.rooms[id] != nil
         case .container(let id): return layout.containers[id] != nil

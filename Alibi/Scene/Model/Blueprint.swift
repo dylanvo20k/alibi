@@ -56,6 +56,7 @@ enum NodeRole: Hashable, Sendable {
     case joint(FigureJoint)
     case figure(SuspectID)
     case evidenceProp(EvidenceID)
+    case pieceProp(PieceID)          // the prop of one piece of a torn item (D33)
     case roomShell(RoomID)
     case dioramaRoot                 // what the turntable drag rotates
     case prize                       // the case's missing object

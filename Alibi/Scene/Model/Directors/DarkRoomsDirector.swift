@@ -44,14 +44,15 @@ enum DarkRoomsDirector {
         return snapshot
     }
 
-    /// The dark room that keeps `target` out of reach: an item or a container cannot be examined, taken or
-    /// opened while its room is dark. Nil for everything else; a suspect standing in the dark can always be
-    /// selected and questioned.
+    /// The dark room that keeps `target` out of reach: an item, a piece of a torn item or a container cannot
+    /// be examined, taken or opened while its room is dark. Nil for everything else; a suspect standing in
+    /// the dark can always be selected and questioned.
     static func darkRoom(of target: SceneTarget, dark: Set<RoomID>, evidenceRoom: [EvidenceID: RoomID],
-                         containerRoom: [String: RoomID]) -> RoomID? {
+                         containerRoom: [String: RoomID], pieceRoom: [PieceID: RoomID] = [:]) -> RoomID? {
         guard !dark.isEmpty else { return nil }
         let room: RoomID? = switch target {
         case .evidence(let id): evidenceRoom[id]
+        case .piece(let id): pieceRoom[id]
         case .container(let id): containerRoom[id]
         case .room, .suspect, .background, .wing, .caseModel, .coldCaseDrawer: nil
         }
@@ -59,7 +60,8 @@ enum DarkRoomsDirector {
     }
 
     static func darkRoom(of target: SceneTarget, dark: Set<RoomID>, layout: SceneLayout) -> RoomID? {
-        darkRoom(of: target, dark: dark, evidenceRoom: layout.evidenceRoom, containerRoom: layout.containerRoom)
+        darkRoom(of: target, dark: dark, evidenceRoom: layout.evidenceRoom, containerRoom: layout.containerRoom,
+                 pieceRoom: layout.pieceRoom)
     }
 
     /// The level each room's lamp is given: nothing while the room is dark. The lamp keeps its place in the

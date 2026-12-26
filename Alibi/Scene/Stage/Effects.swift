@@ -15,6 +15,9 @@ import simd
     private var propRest: [EvidenceID: Transform] = [:]
     private var glints: [EvidenceID: Entity] = [:]
     private var tags: [EvidenceID: Entity] = [:]
+    /// The same pair for each piece of a torn item (D33): it glints until taken, then carries a tag.
+    private var pieceGlints: [PieceID: Entity] = [:]
+    private var pieceTags: [PieceID: Entity] = [:]
     private var examining: EvidenceID?
     private var examineAngle: Float = 0
     private var presentedEntity: Entity?
@@ -48,10 +51,11 @@ import simd
         let tagMaterial = materials.material(MaterialSpec(color: .paper, finish: .matte))
         let bar = MeshResource.generateBox(size: [0.11, 0.018, 0.004])
         let tagMesh = MeshResource.generateBox(size: [0.07, 0.045, 0.006])
-        for (index, (id, prop)) in scene.evidenceProps.sorted(by: { $0.key.rawValue < $1.key.rawValue }).enumerated() {
+        /// A sparkle and a paper tag on one prop. `name` is the item's or the piece's ID.
+        func mark(_ prop: Entity, _ name: String, index: Int) -> (glint: Entity, tag: Entity) {
             let top = prop.visualBounds(relativeTo: prop).max.y
             let glint = Entity()
-            glint.name = "stage.glint.\(id.rawValue)"
+            glint.name = "stage.glint.\(name)"
             for angle in [Float.pi / 4, -Float.pi / 4] {
                 let arm = Entity()
                 arm.components.set(ModelComponent(mesh: bar, materials: [sparkleMaterial]))
@@ -63,16 +67,35 @@ import simd
             glint.components.set(GlintComponent(phase: Double(index) * 0.9))
             glint.components.set(OpacityComponent(opacity: 1))
             prop.addChild(glint)
-            glints[id] = glint
 
             let tag = Entity()
-            tag.name = "stage.tag.\(id.rawValue)"
+            tag.name = "stage.tag.\(name)"
             tag.components.set(ModelComponent(mesh: tagMesh, materials: [tagMaterial]))
             tag.position = [0.08, top + 0.03, 0.05]
             tag.orientation = simd_quatf(angle: -0.3, axis: [0, 0, 1])
             tag.isEnabled = false
             prop.addChild(tag)
-            tags[id] = tag
+            return (glint, tag)
+        }
+        for (index, (id, prop)) in scene.evidenceProps.sorted(by: { $0.key.rawValue < $1.key.rawValue }).enumerated() {
+            let made = mark(prop, id.rawValue, index: index)
+            glints[id] = made.glint
+            tags[id] = made.tag
+        }
+        // The pieces of torn items glint like items, after them in phase.
+        for (index, (id, prop)) in scene.pieceProps.sorted(by: { $0.key.rawValue < $1.key.rawValue }).enumerated() {
+            let made = mark(prop, id.rawValue, index: scene.evidenceProps.count + index)
+            pieceGlints[id] = made.glint
+            pieceTags[id] = made.tag
+        }
+    }
+
+    /// A piece of a torn item glints until it is taken, then carries a tag, like an item (D33).
+    func apply(pieces: [PieceID: EvidenceVisual]) {
+        for id in scene.pieceProps.keys {
+            let taken = pieces[id] == .collected
+            pieceGlints[id]?.isEnabled = !taken
+            pieceTags[id]?.isEnabled = taken
         }
     }
 
@@ -242,7 +265,7 @@ import simd
 
     func tick(dt: Double, frozen: Bool) {
         clock += dt
-        for glint in glints.values where glint.isEnabled {
+        for glint in Array(glints.values) + Array(pieceGlints.values) where glint.isEnabled {
             let phase = glint.components[GlintComponent.self]?.phase ?? 0
             if frozen {
                 glint.transform.scale = .one

@@ -79,14 +79,12 @@ import Observation
         guard !dark.isEmpty else { return nil }
         let staging = staging(for: store.caseFile)
         return DarkRoomsDirector.darkRoom(of: target, dark: dark, evidenceRoom: staging.evidenceRoom,
-                                          containerRoom: staging.containerRoom)
+                                          containerRoom: staging.containerRoom, pieceRoom: staging.pieceRoom)
     }
 
     /// The dark room that keeps a piece of a torn item out of reach, if any.
     func darkRoom(of piece: PieceID, in store: GameStore) -> RoomID? {
-        let dark = dark(in: store)
-        guard !dark.isEmpty, let room = staging(for: store.caseFile).pieceRoom[piece] else { return nil }
-        return dark.contains(room) ? room : nil
+        darkRoom(of: .piece(piece), in: store)
     }
 
     /// Titles of the dark rooms that hold something still to be found, by item, as the Sergeant says them.

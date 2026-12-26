@@ -161,7 +161,8 @@ enum ShellWalkthrough {
             + "refunded=\(refunded ? "yes" : "no") text=\(text)"
     }
 
-    private static func perform(_ move: Move, file: File, store: GameStore) async throws {
+    /// Plays one move through the store. Internal so a test can drive a fixture that has no bundled file.
+    static func perform(_ move: Move, file: File, store: GameStore) async throws {
         switch move.move {
         case "take":
             let name = try required(move.evidence, "evidence")
@@ -173,7 +174,7 @@ enum ShellWalkthrough {
                     emit("light \(room.rawValue)")
                 }
                 if let container = file.staging.containers[name] { store.open(container: container) }
-                store.take(piece: piece)
+                store.handleSceneTap(.piece(piece))
                 guard store.hasTaken(piece: piece) else { throw Failure(description: "Could not take piece \(name)") }
                 break
             }
