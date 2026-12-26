@@ -18,10 +18,12 @@ Status on 2026-12-25, after the first round of work on this list.
 
 - [x] Cases 1 to 5, each with its own diorama and a three-star walkthrough (`docs/FULL-GAME-REPORT.md`).
 - [x] Daily Cold Case with a seven-day shelf.
-- [ ] Case 6, The Fairweather Cup. Content and diorama done and the case is playable
-      (`docs/specs/CASE-fairweather-cup.md`, `docs/specs/DIO-fairweather.md`); open: its three dark rooms
-      switched on (D26), a storm sky with no moon, five draws of headroom.
-- [ ] Case 7, The Ludgate Negative, at the Ludgate Print Works: content, diorama, torn evidence (D17, D33).
+- [ ] Case 6, The Fairweather Cup. Playable with its three dark rooms and solved by its walkthrough
+      (`docs/specs/CASE-fairweather-cup.md`, `docs/specs/DIO-fairweather.md`, `docs/features/dark-rooms.md`);
+      open: a storm sky with no moon (D36), five draws of headroom.
+- [ ] Case 7, The Ludgate Negative, at the Ludgate Print Works. Content done and torn evidence works in the
+      engine (`docs/specs/CASE-ludgate-negative.md`); open: torn evidence in play and on screen (D33, D38),
+      the diorama.
 - [ ] Case 8, the station house finale: content, diorama, working alone (D17).
 - [ ] Cold Case locations for the three new settings (stretch; cut first if time runs short).
 
@@ -47,8 +49,11 @@ Status on 2026-12-25, after the first round of work on this list.
 - [ ] On an iPhone 16 Pro Max the first tap on the question field brought no keyboard straight after a
       suspect was chosen in the scene (seen by the UI tests only; not yet tried by hand).
 - [ ] In-case panel and chat visual pass, including the largest text sizes.
-- [ ] Scene framing pass over every case: two-wing wide shots (the second wing is cut and sits under the
-      Duo's status clock on the title and case select), close-ups and the lineup on all three devices.
+- [ ] Scene framing pass over every case: two-wing wide shots (D37), the moon cut by the screen edge on the
+      lighthouse title (D36), the last reveal beat when home and culprit are far apart, close-ups and the
+      lineup on all three devices.
+- [ ] In-case copy and fit: the interview's opening line says "at the gala" in every case; the case title is
+      cut beside the back button on a small phone ("The Fairweath...").
 - [ ] VoiceOver: the scene reads names a person would say (it still reads raw identifiers), and case 1 can
       be played to its verdict by ear. Reduce Motion honoured everywhere.
 - [ ] Live model: every campaign case played with live suspects and the transcripts read. On simulators
@@ -244,3 +249,39 @@ wing, 4 pips. Its Morning Paper is the paper in the story, *The Ludgate Dispatch
 
 **D35. A dark-room hint is free.** When the Sergeant can only say that a room is still dark, it does not use
 one of the case's thoughts. Reason: lighting a lamp is free (D26), so being told to should be too.
+
+### 2026-12-26, end of round 2
+
+Accepted: the lighthouse's three dark rooms (case 6 is complete but for its sky and draw headroom), and
+case 7's content with torn evidence in the engine. **Case 7's par of 22 stands** (cheapest route 5 questions;
+case 4 is 20, case 5 is 24). In the dark boathouse the assistant keeper's own shuttered lantern stays lit:
+it is his light, not the room's lamp, and it is why he can be seen.
+
+**D36. A theme chooses its sky.** Clear (stars and a moon) or storm (low cloud, rain, no moon and no stars).
+Gull Rock Light is a storm; the other five are clear. On the title a moon is wholly on screen or not drawn at
+all; it is never cut by the screen's edge. Reason: a full moon over a storm reads as a mistake, and on the
+tall lighthouse the moon was pushed half off the left edge. Amends D21.
+
+**D37. Wide shots of a two-wing diorama.** On the title and on case select only the first wing is drawn,
+whole; the other wing is not shown there. Inside a case the overview keeps the other wing as its stand-in,
+because tapping it is how the player crosses over, but it sits clear of the status area and its far end
+fades into the night instead of being cut by the screen's edge. Reason: on the two-wing cases the second
+building was sliced by the right edge and sat under the Duo's status clock. Extends PLAN-GAME 4.5.
+
+**D38. Torn evidence in play** (completes D33).
+
+- Searching a room takes the pieces lying in it along with its items, so the planner needs no new kind of
+  step; the item is in hand when its last piece is.
+- The room list counts a piece as one thing to take in its room. The evidence count on the scene still counts
+  the item once, when whole.
+- The Sergeant: a nudge says something was torn up and how many pieces are in hand; a direction names the
+  room of a missing piece; an answer names where in the room. He never describes what the whole will show.
+- Pieces obey dark rooms and containers exactly as items do.
+
+**D39. Case 7's photographer is renamed.** Case 4 already has a Calloway (the nursery), and case 8 brings
+earlier names back, so no surname is used twice across the campaign. The new surname is one that appears in
+no case and no Cold Case name pool.
+
+**D40. At most two pieces of building work at a time**, and at most one of them taking a full set of
+screenshots. Reason: the disk filled twice in round 2. This is a working rule, kept here so the pace of
+later rounds is understood.
