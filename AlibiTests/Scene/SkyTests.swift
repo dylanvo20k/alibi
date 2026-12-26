@@ -525,7 +525,8 @@ import simd
     /// campaign title and display it is the same as the skyline of the whole model.
     @Test func whatTheRoomsHideNeverShapesTheSkyline() throws {
         for (blueprint, outline) in try Self.outlines() {
-            let whole = Sky.outline(of: blueprint.root)
+            // The whole of what the title draws: with two wings, the first one alone (decision D37).
+            let whole = Sky.outline(of: blueprint, withInteriors: true)
             #expect(outline.triangles.count * 10 < whole.triangles.count * 8,
                     "\(blueprint.caseID): \(outline.triangles.count / 3) of \(whole.triangles.count / 3) triangles kept")
             // One display of each shape is enough here: a tall phone, the outer display, a wide view.

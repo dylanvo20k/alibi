@@ -23,6 +23,12 @@ struct ShotPlanner: Sendable {
     /// the floor above: the pitch drops until the line of sight passes under the ceiling at the open front.
     static func shot(for focus: CameraFocus, layout: SceneLayout, aspect: Float,
                      covered: Covered, wing: WingID? = nil) -> CameraShot {
+        // A two-wing diorama: the title and case select show its first wing alone; the overview keeps a short
+        // stand-in for the other wing beside the active one (decision D37).
+        let wing = showsOneWingAlone(focus, layout: layout) ? layout.wings.first : wing
+        if case .overview = focus, let standIn = standIn(beside: wing, layout: layout) {
+            return overview(with: standIn, layout: layout, aspect: aspect, covered: covered, wing: wing)
+        }
         let (boxes, yaw, pitch, fov) = composition(for: focus, layout: layout, wing: wing)
         var degrees = pitch
         var shot = frame(boxes, yaw: radians(yaw), pitch: radians(degrees), fov: fov, aspect: aspect, covered: covered)
@@ -77,8 +83,10 @@ struct ShotPlanner: Sendable {
         return room.flatMap { layout.roomWing[$0] }
     }
 
-    /// The one active wing: the wing of the focused thing, else the snapshot's, else the layout's first.
+    /// The one active wing: the wing of the focused thing, else the snapshot's, else the layout's first. On the
+    /// title and on case select it is always the first (decision D37).
     static func activeWing(for snapshot: SceneSnapshot, layout: SceneLayout) -> WingID? {
+        if showsOneWingAlone(snapshot.focus, layout: layout) { return layout.wings.first }
         if let w = wing(of: snapshot.focus, layout: layout, accused: snapshot.accused) { return w }
         if let w = snapshot.wing, layout.wings.contains(w) { return w }
         return layout.wings.first
@@ -90,6 +98,182 @@ struct ShotPlanner: Sendable {
             return layout.bounds
         }
         return box
+    }
+
+    // MARK: Wide shots of two wings (decision D37)
+
+    /// True for the wide shots that draw a two-wing diorama's first wing alone, whole and centred like a
+    /// one-wing case: the title and case select. The other wing's stand-in is not drawn there.
+    static func showsOneWingAlone(_ focus: CameraFocus, layout: SceneLayout) -> Bool {
+        guard layout.wings.count > 1 else { return false }
+        switch focus {
+        case .title, .cabinet: return true
+        default: return false
+        }
+    }
+
+    /// The node an envelope gives each wing of a two-wing diorama to stand on: a plinth of its own under the
+    /// wing and the piece that joins it to the other. The stage shows the active wing's and never the long
+    /// plinth under both, so no wide shot shows a plinth running on under a wing that is not drawn.
+    static func wingPlinthName(_ wing: WingID) -> String { "plinth.wing.\(wing.rawValue)" }
+    /// Nodes whose names start with this are drawn only while a wing stands alone (what ends the joining piece).
+    static let aloneNamePrefix = "alone."
+
+    /// What stands when the first wing of a two-wing diorama stands alone: the wing, the piece that joins it to
+    /// the other (up to where the other begins), and its own plinth. Nil with one wing.
+    static func aloneBox(_ layout: SceneLayout) -> SceneLayout.Box? {
+        guard layout.wings.count > 1, let first = layout.wings.first, let wing = layout.wingBounds[first],
+              let other = layout.wings.dropFirst().compactMap({ layout.wingBounds[$0] }).first else { return nil }
+        let all = (lo: layout.bounds.center - layout.bounds.size / 2, hi: layout.bounds.center + layout.bounds.size / 2)
+        var lo = wing.center - wing.size / 2, hi = wing.center + wing.size / 2
+        // The plinth's foot stands out beyond the wing by as much as the whole plinth does at its outer end.
+        if other.center.x > wing.center.x {
+            let foot = max(lo.x - all.lo.x, 0)
+            lo.x -= foot
+            hi.x = other.center.x - other.size.x / 2 + foot
+        } else {
+            let foot = max(all.hi.x - hi.x, 0)
+            hi.x += foot
+            lo.x = other.center.x + other.size.x / 2 - foot
+        }
+        // Down to the plinth's base, and as deep as the plinth.
+        lo.y = min(lo.y, all.lo.y)
+        lo.z = min(lo.z, all.lo.z)
+        hi.z = max(hi.z, all.hi.z)
+        return .init(center: (lo + hi) / 2, size: hi - lo)
+    }
+
+    /// The most of the other wing an overview shows beside the active one: this many metres of its near end.
+    /// An envelope's proxy is this long.
+    static let standInLength: Float = 1.1
+    /// The share of the stand-in's length over which it fades into the night, at its far end.
+    static let standInFade: Float = 0.7
+    /// The active wing keeps at least this share of the size it has when framed on its own.
+    static let standInWingScale: Float = 0.9
+    /// Margin kept at the active wing's outer side when a stand-in shares the shot (fraction of the visible
+    /// half width; a wing framed on its own keeps `defaultMargin`).
+    static let standInOuterMargin: Float = 0.03
+    /// The room a stand-in has, as a share of the active wing's width: what the wing frees beside itself, in a
+    /// view that its width fills, by standing at `standInWingScale` of its size against its outer margin. The
+    /// gap between the wings comes out of it first.
+    static let standInRoom: Float = 0.185
+
+    /// How much of the other wing fits beside an active wing `width` metres wide, `gap` metres away: short on
+    /// purpose, because the stand-in has to lie inside the uncovered part of the view without the active wing
+    /// giving up more than a tenth of its size. Beside a narrow wing little more than the joining piece fits.
+    static func standInLength(beside width: Float, gap: Float) -> Float {
+        min(max(width * standInRoom - max(gap, 0), 0), standInLength)
+    }
+
+    /// The other wing's stand-in in an overview: which wing it stands for, the part of it that is drawn, and
+    /// the box a tap on it must hit (the drawn part and the gap between the wings).
+    struct StandIn: Hashable, Sendable {
+        var wing: WingID
+        /// The drawn part: the near end of the wing's box, `standInLength(beside:gap:)` long.
+        var box: SceneLayout.Box
+        /// The drawn part with the piece that joins the wings.
+        var tapBox: SceneLayout.Box
+        /// True when it stands to the right of the active wing (towards +x).
+        var isTrailing: Bool
+        /// World x where the fade begins and where it ends (the drawn part's far end).
+        var fadeFrom: Float
+        var fadeTo: Float
+    }
+
+    /// The stand-in drawn beside `active` (nil: the layout's first wing), or nil with one wing.
+    static func standIn(beside active: WingID?, layout: SceneLayout) -> StandIn? {
+        guard layout.wings.count > 1, let active = active ?? layout.wings.first, let own = layout.wingBounds[active],
+              let other = layout.wings.first(where: { $0 != active }), let far = layout.wingBounds[other] else { return nil }
+        let trailing = far.center.x > own.center.x
+        let near = trailing ? far.center.x - far.size.x / 2 : far.center.x + far.size.x / 2
+        let ownEdge = trailing ? own.center.x + own.size.x / 2 : own.center.x - own.size.x / 2
+        let length = min(standInLength(beside: own.size.x, gap: abs(near - ownEdge)), far.size.x)
+        let end = trailing ? near + length : near - length
+        func slab(_ a: Float, _ b: Float) -> SceneLayout.Box {
+            .init(center: [(a + b) / 2, far.center.y, far.center.z], size: [abs(b - a), far.size.y, far.size.z])
+        }
+        let fade = length * standInFade
+        return StandIn(wing: other, box: slab(near, end), tapBox: slab(ownEdge, end), isTrailing: trailing,
+                       fadeFrom: trailing ? end - fade : end + fade, fadeTo: end)
+    }
+
+    /// The overview of a two-wing diorama: the active wing as it is framed on its own, moved back by no more
+    /// than `standInWingScale` allows and aside until the stand-in's drawn part lies inside the uncovered part
+    /// of the view, so nothing of it is under the Duo's status area and its faded end, not the screen's edge,
+    /// is where it stops. Where the active wing's own framing already has room for it, nothing moves.
+    static func overview(with standIn: StandIn, layout: SceneLayout, aspect: Float, covered: Covered,
+                         wing: WingID?) -> CameraShot {
+        let (boxes, yaw, pitch, fov) = composition(for: .overview, layout: layout, wing: wing)
+        let own = frame(boxes, yaw: radians(yaw), pitch: radians(pitch), fov: fov, aspect: aspect, covered: covered)
+        let aspect = max(aspect, 0.05)
+        let rect = visibleRect(covered)
+        let half = (rect.max.x - rect.min.x) / 2
+        let rotation = orientation(yaw: own.yaw, pitch: own.pitch)
+        let right = rotation.act([1, 0, 0])
+        let tanH = tan(radians(fov) / 2) * aspect
+        let wingCorners = boxes.flatMap(corners), standInCorners = corners(standIn.box)
+        let centre = union(boxes).center
+        // Sliding the camera `s` to the right moves a point at depth `z` by -s / (z tanH) on screen. `fits`
+        // gives the range of `s` that keeps the wing inside its outer margin and everything inside the
+        // uncovered part of the view, when there is one.
+        func slide(at distance: Float) -> (shot: CameraShot, range: ClosedRange<Float>?) {
+            let shot = CameraShot(target: own.target + (centre - own.target) * (1 - distance / own.distance),
+                                  yaw: own.yaw, pitch: own.pitch, distance: distance, fieldOfViewDegrees: fov)
+            let camera = cameraPosition(shot)
+            func span(_ point: SIMD3<Float>) -> (x: Float, reach: Float)? {
+                let local = rotation.inverse.act(point - camera)
+                guard local.z < -0.001 else { return nil }
+                return (local.x, -local.z * tanH)
+            }
+            var low = -Float.infinity, high = Float.infinity
+            for (points, isWing) in [(wingCorners, true), (standInCorners, false)] {
+                for point in points {
+                    guard let p = span(point) else { return (shot, nil) }
+                    if standIn.isTrailing {
+                        low = max(low, p.x - rect.max.x * p.reach)
+                        if isWing { high = min(high, p.x - (rect.min.x + half * standInOuterMargin) * p.reach) }
+                    } else {
+                        high = min(high, p.x - rect.min.x * p.reach)
+                        if isWing { low = max(low, p.x - (rect.max.x - half * standInOuterMargin) * p.reach) }
+                    }
+                }
+            }
+            return (shot, low <= high ? low...high : nil)
+        }
+        func moved(_ shot: CameraShot, by s: Float) -> CameraShot {
+            var out = shot
+            out.target += right * s
+            return out
+        }
+        // The farthest the camera may stand: the nearest corner of the wing, which is where it is drawn largest,
+        // still at `standInWingScale` of its size.
+        let eye = cameraPosition(own)
+        let forward = rotation.act([0, 0, -1])
+        let nearest = max(wingCorners.map { simd_dot($0 - eye, forward) }.min() ?? own.distance, 0.1)
+        let farthest = own.distance + nearest * (1 / standInWingScale - 1)
+        var distance = own.distance
+        while true {
+            let (shot, range) = slide(at: distance)
+            if let range { return moved(shot, by: min(max(0, range.lowerBound), range.upperBound)) }
+            if distance >= farthest { break }
+            distance = min(distance * 1.01, farthest)
+        }
+        // No room even at the smallest the wing may be: the wing keeps its outer margin and the stand-in's
+        // faded end runs on past the uncovered part.
+        let (shot, _) = slide(at: farthest)
+        let camera = cameraPosition(shot)
+        var s: Float = standIn.isTrailing ? .infinity : -.infinity
+        for point in wingCorners {
+            let local = rotation.inverse.act(point - camera)
+            guard local.z < -0.001 else { continue }
+            let reach = -local.z * tanH
+            if standIn.isTrailing {
+                s = min(s, local.x - (rect.min.x + half * standInOuterMargin) * reach)
+            } else {
+                s = max(s, local.x - (rect.max.x - half * standInOuterMargin) * reach)
+            }
+        }
+        return moved(shot, by: s.isFinite ? s : 0)
     }
 
     /// The suspects a lineup shows: all of them, or with two wings those standing in the active wing.
@@ -104,8 +288,10 @@ struct ShotPlanner: Sendable {
         let wide = wideBox(layout, wing: wing)
         switch focus {
         case .title:
-            return ([wide], 24, 8, 34)
-        case .overview, .cabinet:
+            return ([aloneBox(layout) ?? wide], 24, 8, 34)
+        case .cabinet:
+            return ([aloneBox(layout) ?? wide], 0, 12, 34)
+        case .overview:
             return ([wide], 0, 12, 34)
         case .container(let id):
             guard let box = layout.containers[id] else { return ([layout.bounds], 0, 12, 34) }

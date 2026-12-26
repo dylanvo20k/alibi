@@ -331,7 +331,8 @@ enum Sky {
     /// `rooms` are the layout's room boxes. What stands wholly inside a room (figures, furniture, evidence) is
     /// left out: from in front, the room's own shell always rises higher on screen, so it never shapes the
     /// outline, and it is most of the model's triangles. Things that reach a room's top are kept.
-    static func outline(of root: NodeSpec, rooms: [SceneLayout.Box] = []) -> Outline {
+    static func outline(of root: NodeSpec, rooms: [SceneLayout.Box] = [],
+                        skipping isLeftOut: (NodeSpec) -> Bool = { _ in false }) -> Outline {
         var outline = Outline()
         let interiors = rooms.map { box -> (lo: SIMD3<Float>, hi: SIMD3<Float>) in
             let half = box.size / 2
@@ -362,7 +363,7 @@ enum Sky {
             }
         }
         func visit(_ node: NodeSpec, _ parent: simd_float4x4) {
-            guard node.name != skyName else { return }
+            guard node.name != skyName, !isLeftOut(node) else { return }
             let world = parent * MeshMath.transform(of: node)
             if let shape = node.shape {
                 if case .text = shape {
@@ -377,9 +378,26 @@ enum Sky {
         return outline
     }
 
-    /// A blueprint's outline, without what its rooms hide.
-    static func outline(of blueprint: SceneBlueprint) -> Outline {
-        outline(of: blueprint.root, rooms: Array(blueprint.layout.rooms.values))
+    /// A blueprint's outline as the title draws it, without what its rooms hide (`withInteriors` keeps that
+    /// too). A two-wing diorama stands there as its first wing alone (decision D37): the other wing, both
+    /// proxies, the hidden prize and every plinth but the first wing's own are left out.
+    static func outline(of blueprint: SceneBlueprint, withInteriors: Bool = false) -> Outline {
+        let layout = blueprint.layout
+        let rooms = withInteriors ? [] : Array(layout.rooms.values)
+        guard layout.wings.count > 1, let first = layout.wings.first else { return outline(of: blueprint.root, rooms: rooms) }
+        let own = ShotPlanner.wingPlinthName(first)
+        let hasOwnPlinth = blueprint.root.children.contains { $0.children.contains { $0.name == own } }
+        return outline(of: blueprint.root, rooms: rooms) { node in
+            switch node.role {
+            case .wing(let id)?: return id != first
+            case .wingProxy?: return true
+            // The prize is in its hiding place, which may be in the wing that is not drawn; the title never shows it.
+            case .prize?: return true
+            default: break
+            }
+            // The plinth under both wings and the other wing's own; the first wing's own plinth stays.
+            return hasOwnPlinth && node.name.hasPrefix("plinth.") && !node.name.hasPrefix(own)
+        }
     }
 
     /// The outline as `shot` sees it in a view of `viewSize`. Every triangle's edges are walked across the

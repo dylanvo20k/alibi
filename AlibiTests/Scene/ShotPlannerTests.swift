@@ -237,9 +237,11 @@ import simd
     @Test func wideShotsFrameTheActiveWing() throws {
         let l = try KitFixtures.blueprint().layout
         for wing in l.wings {
-            for focus in [CameraFocus.overview, .title] {
-                let boxes = ShotPlanner.composition(for: focus, layout: l, wing: wing).boxes
-                #expect(boxes == [l.wingBounds[wing]!], "\(focus) \(wing.rawValue)")
+            let boxes = ShotPlanner.composition(for: .overview, layout: l, wing: wing).boxes
+            #expect(boxes == [l.wingBounds[wing]!], "overview \(wing.rawValue)")
+            // The title and case select frame the first wing alone, whichever wing is asked for (decision D37).
+            for focus in [CameraFocus.title, .cabinet] {
+                #expect(ShotPlanner.composition(for: focus, layout: l, wing: wing).boxes == [try #require(ShotPlanner.aloneBox(l))])
             }
             let lineup = ShotPlanner.composition(for: .lineup, layout: l, wing: wing).boxes
             let here = l.suspects.filter { l.roomWing[l.suspectRoom[$0.key]!] == wing }

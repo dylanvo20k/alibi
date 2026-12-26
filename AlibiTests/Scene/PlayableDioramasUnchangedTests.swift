@@ -62,8 +62,10 @@ struct PlayableDioramasUnchangedTests {
         "halley-lens": Record(stats: [180, 129, 38160, 16, 10, 2], fingerprint: 3725870894520094038),
         "kestrel-violin": Record(stats: [179, 124, 41026, 16, 9, 2], fingerprint: 4718869256830257198),
         "prompt-book": Record(stats: [212, 145, 40402, 17, 10, 2], fingerprint: 4388221719114052419),
-        "ghost-orchid": Record(stats: [280, 195, 61478, 19, 12, 2], fingerprint: 13327184265781557035),
-        "wren-chart": Record(stats: [324, 223, 55586, 18, 14, 2], fingerprint: 16991532228912986805),
+        // Cases 4 and 5 were recorded again when wide shots of two wings changed (D37): each wing has a plinth
+        // of its own, a proxy is only the near end of its wing, and the Orchid's link has a rail for its end.
+        "ghost-orchid": Record(stats: [288, 200, 63282, 19, 12, 2], fingerprint: 17721547898561273053),
+        "wren-chart": Record(stats: [330, 227, 56898, 18, 14, 2], fingerprint: 8319980952970985141),
         "fairweather-cup": Record(stats: [226, 149, 47056, 17, 10, 2], fingerprint: 12710257513014415008),
     ]
 
